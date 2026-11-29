@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#f3f6f2"/>
+  <path d="M0 0h430v630H0z" fill="#062a2e"/>
+  <circle cx="382" cy="104" r="180" fill="#059ea9" opacity=".14"/>
+  <circle cx="37" cy="595" r="174" fill="#ed1c24" opacity=".12"/>
+  <rect x="70" y="160" width="290" height="310" rx="28" fill="#fff"/>
+  <image href="web-app-manifest-512x512.png" x="85" y="175" width="260" height="280" preserveAspectRatio="xMidYMid meet"/>
+  <rect x="500" y="190" width="7" height="54" rx="3.5" fill="#ed1c24"/>
+  <text x="535" y="222" fill="#062a2e" font-family="Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="4">NEU NATUSZ HEALTHCARE</text>
+  <text x="500" y="330" fill="#062a2e" font-family="Georgia, serif" font-size="66">Skin care,</text>
+  <text x="500" y="408" fill="#062a2e" font-family="Georgia, serif" font-size="66" font-style="italic">practised with care.</text>
+  <text x="503" y="478" fill="#526866" font-family="Arial, sans-serif" font-size="25">Thoughtful skin care and dermatology products</text>
+  <path d="M503 527h44" stroke="#059ea9" stroke-width="5" stroke-linecap="round"/>
+  <text x="503" y="570" fill="#526866" font-family="Arial, sans-serif" font-size="19" letter-spacing="1">DOMBIVLI · THANE · MAHARASHTRA</text>
+</svg>
