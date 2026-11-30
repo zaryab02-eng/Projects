@@ -1,20 +1,10 @@
 import { useEffect, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db, siteId } from "@/lib/firebase";
-import { galleryImages, galleryCategories } from "@/data/gallery";
-import {
-  restorationProjects,
-  restorationCategories,
-} from "@/data/restorations";
+import { galleryImages } from "@/data/gallery";
+import { restorationProjects } from "@/data/restorations";
 import { products } from "@/data/products";
-import type {
-  GalleryImage,
-  GalleryCategory,
-  RestorationProject,
-  RestorationCategory,
-  Product,
-  ProductCategory,
-} from "@/types";
+import type { GalleryImage, RestorationProject, Product } from "@/types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Raw = { id: string; [key: string]: any };
@@ -30,14 +20,11 @@ function load(name: string): Promise<Raw[]> {
   let p = cache.get(name);
   if (!p) {
     p = getDocs(collection(db, "sites", siteId, name))
-      .then((snap) => {
-        console.log(
-          `[shams] ${name}: ${snap.size} items from sites/${siteId}/${name}`,
-        );
-        return snap.docs
+      .then((snap) =>
+        snap.docs
           .map((d) => ({ id: d.id, ...d.data() }) as Raw)
-          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-      })
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+      )
       .catch((e) => {
         console.error(`[shams] ${name} failed:`, e);
         return [];
@@ -47,32 +34,67 @@ function load(name: string): Promise<Raw[]> {
   return p;
 }
 
+// Product category names (id -> name) from the site document, read once.
+let siteCategoriesPromise: Promise<Record<string, string>> | null = null;
+function loadSiteCategories(): Promise<Record<string, string>> {
+  if (!db) return Promise.resolve({});
+  if (!siteCategoriesPromise) {
+    siteCategoriesPromise = getDoc(doc(db, "sites", siteId))
+      .then((snap) => {
+        const list: { id?: string; name?: string }[] = Array.isArray(
+          snap.data()?.categories,
+        )
+          ? snap.data()!.categories
+          : [];
+        const map: Record<string, string> = {};
+        list.forEach((c) => {
+          if (c.id && c.name) map[c.id] = c.name;
+        });
+        return map;
+      })
+      .catch(() => ({}));
+  }
+  return siteCategoriesPromise;
+}
+
+interface Live<T> {
+  items: T[];
+  loading: boolean;
+}
+
 /**
- * Starts empty when Firebase is set up (so sample photos never flash),
- * then shows the live content. If Firebase has nothing or fails,
- * the built-in data files are used instead.
+ * Starts empty while loading (so sample data never flashes) and then shows
+ * the live content. The built-in data files are used only when Firebase
+ * is not configured at all.
  */
 function useLive<T>(
   name: string,
   fallback: T[],
   map: (r: Raw) => T | null,
-): T[] {
-  const [items, setItems] = useState<T[]>(db ? [] : fallback);
+): Live<T> {
+  const [state, setState] = useState<Live<T>>({
+    items: db ? [] : fallback,
+    loading: Boolean(db),
+  });
   useEffect(() => {
     if (!db) return;
     let alive = true;
     load(name).then((rows) => {
       if (!alive) return;
-      const mapped = rows.map(map).filter((x): x is T => x !== null);
-      setItems(mapped);
+      setState({
+        items: rows.map(map).filter((x): x is T => x !== null),
+        loading: false,
+      });
     });
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name]);
-  return items;
+  return state;
 }
+
+const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
 /* ---------- Gallery ---------- */
 const toGallery = (r: Raw): GalleryImage | null =>
@@ -81,9 +103,7 @@ const toGallery = (r: Raw): GalleryImage | null =>
         id: r.id,
         src: r.src,
         alt: r.title || r.description || "Workshop photo",
-        category: (galleryCategories.includes(r.category)
-          ? r.category
-          : "Workshop") as GalleryCategory,
+        category: text(r.category),
       }
     : null;
 
@@ -93,10 +113,7 @@ const toRestoration = (r: Raw): RestorationProject | null =>
     ? {
         id: r.id,
         title: r.title || "Restoration project",
-        category: (r.category !== "All" &&
-        restorationCategories.includes(r.category)
-          ? r.category
-          : "Full Restoration") as RestorationCategory,
+        category: text(r.category),
         beforeImage: r.beforeImage,
         afterImage: r.afterImage,
         description: r.description || "",
@@ -104,21 +121,9 @@ const toRestoration = (r: Raw): RestorationProject | null =>
       }
     : null;
 
-/* ---------- Accessories ---------- */
-// Same ids as the admin app's list for this website (sitePresets.js).
-const productCategoryNames: Record<string, ProductCategory> = {
-  caps: "Caps",
-  holsters: "Holsters",
-  "gun-bags": "Gun Bags",
-  "cleaning-kits": "Cleaning Kits",
-  "gun-oils": "Gun Oils",
-  slings: "Slings",
-  targets: "Targets",
-  "ear-protection": "Ear Protection",
-  "eye-protection": "Eye Protection",
-  gloves: "Gloves",
-  merchandise: "Merchandise",
-};
+/* ---------- Products ---------- */
+const prettify = (id: string) =>
+  id.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 // The admin app saves the price as a detail named "Price".
 function priceOf(r: Raw): number {
@@ -132,12 +137,14 @@ function priceOf(r: Raw): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-const toProduct = (r: Raw): Product | null =>
+const toProduct = (r: Raw, names: Record<string, string>): Product | null =>
   r.name && r.visible !== false
     ? {
         id: r.id,
         name: r.name,
-        category: productCategoryNames[r.category] || "Merchandise",
+        category: r.category
+          ? names[r.category] || prettify(String(r.category))
+          : "",
         price: priceOf(r),
         image: r.image || "/logo.png",
         description: r.description || "",
@@ -147,4 +154,29 @@ const toProduct = (r: Raw): Product | null =>
 export const useGallery = () => useLive("gallery", galleryImages, toGallery);
 export const useRestorations = () =>
   useLive("restorations", restorationProjects, toRestoration);
-export const useProducts = () => useLive("products", products, toProduct);
+
+export function useProducts(): Live<Product> {
+  const [state, setState] = useState<Live<Product>>({
+    items: db ? [] : products,
+    loading: Boolean(db),
+  });
+  useEffect(() => {
+    if (!db) return;
+    let alive = true;
+    Promise.all([load("products"), loadSiteCategories()]).then(
+      ([rows, names]) => {
+        if (!alive) return;
+        setState({
+          items: rows
+            .map((r) => toProduct(r, names))
+            .filter((x): x is Product => x !== null),
+          loading: false,
+        });
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return state;
+}

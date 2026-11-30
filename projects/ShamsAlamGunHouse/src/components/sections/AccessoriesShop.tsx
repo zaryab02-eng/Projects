@@ -1,61 +1,59 @@
 import { useMemo, useState } from "react";
 import { useProducts } from "@/lib/useContent";
-import type { ProductCategory } from "@/types";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
+import { FilterBar } from "@/components/ui/FilterBar";
 import { ProductCard } from "@/components/shared/ProductCard";
 
 export function AccessoriesShop() {
-  const products = useProducts();
-  const [activeCategory, setActiveCategory] = useState<ProductCategory | "All">(
-    "All",
+  const { items, loading } = useProducts();
+  const [category, setCategory] = useState("All");
+  const [query, setQuery] = useState("");
+
+  const categories = useMemo(
+    () => Array.from(new Set(items.map((p) => p.category).filter(Boolean))),
+    [items],
   );
 
-  const allCategories = useMemo(
-    () => Array.from(new Set(products.map((p) => p.category))),
-    [products],
-  );
-
-  const filtered = useMemo(
-    () =>
-      activeCategory === "All"
-        ? products
-        : products.filter((p) => p.category === activeCategory),
-    [activeCategory, products],
-  );
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return items.filter(
+      (p) =>
+        (category === "All" || p.category === category) &&
+        (!q ||
+          `${p.name} ${p.description} ${p.category}`.toLowerCase().includes(q)),
+    );
+  }, [items, category, query]);
 
   return (
-    <section id="shop" className="py-16 sm:py-20 bg-charcoal">
+    <section id="shop" className="py-16 sm:py-20 bg-iron">
       <div className="container-px">
         <SectionHeading
           eyebrow="Accessories Shop"
           title="Field-Ready Gear"
-          description="Every accessory we stock is legal for civilian purchase in India. Tap Buy to order via WhatsApp — no online payment required."
+          description="Every accessory we stock is legal for civilian purchase in India. Tap Buy to order on WhatsApp. No online payment needed."
         />
 
-        <div className="flex flex-wrap justify-center gap-3 mb-8">
-          {(["All", ...allCategories] as const).map((category) => (
-            <button
-              key={category}
-              onClick={() => setActiveCategory(category)}
-              className={`font-mono text-xs uppercase tracking-widest2 px-5 py-2.5 rounded-sm border transition-colors ${
-                activeCategory === category
-                  ? "border-brass bg-brass/10 text-brass-light"
-                  : "border-white/10 text-ash hover:border-brass/40 hover:text-ivory"
-              }`}
-            >
-              {category}
-            </button>
-          ))}
-        </div>
+        <FilterBar
+          categories={categories}
+          category={category}
+          onCategory={setCategory}
+          query={query}
+          onQuery={setQuery}
+          placeholder="Search products"
+          count={filtered.length}
+        />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {filtered.map((product, i) => (
-            <RevealOnScroll key={product.id} delay={(i % 4) * 0.08}>
-              <ProductCard product={product} />
-            </RevealOnScroll>
-          ))}
-        </div>
+        {loading ? (
+          <p className="py-16 text-center text-ash">Loading products…</p>
+        ) : filtered.length === 0 ? (
+          <p className="py-16 text-center text-ash">No products found.</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {filtered.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

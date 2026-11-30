@@ -42,7 +42,7 @@ export type RestorationCategory =
 export interface RestorationProject {
   id: string;
   title: string;
-  category: RestorationCategory;
+  category: string;
   beforeImage: string;
   afterImage: string;
   description: string;
@@ -61,7 +61,7 @@ export interface GalleryImage {
   id: string;
   src: string;
   alt: string;
-  category: GalleryCategory;
+  category: string;
 }
 
 export type ProductCategory =
@@ -80,7 +80,7 @@ export type ProductCategory =
 export interface Product {
   id: string;
   name: string;
-  category: ProductCategory;
+  category: string;
   price: number;
   image: string;
   description: string;

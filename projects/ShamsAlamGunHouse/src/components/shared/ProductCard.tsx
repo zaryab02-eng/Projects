@@ -1,51 +1,59 @@
-import type { Product } from '@/types'
-import { siteConfig } from '@/data/siteConfig'
+import type { Product } from "@/types";
+import { siteConfig } from "@/data/siteConfig";
 
-interface ProductCardProps {
-  product: Product
-}
-
-const currencyFormatter = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
+const currencyFormatter = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
   maximumFractionDigits: 0,
-})
+});
 
 /**
- * Product card for the Accessories Shop. The "Buy" button does not
- * process payments — it opens WhatsApp with the product name and price
- * pre-filled, per the brief. To wire up real checkout later, swap the
- * `href` below for your payment provider's link.
+ * Compact product card (marketplace style). The Buy button opens WhatsApp
+ * with the product name and price pre-filled. No online payment.
  */
-export function ProductCard({ product }: ProductCardProps) {
-  const message = `Hello, I'd like to buy: ${product.name} (${currencyFormatter.format(product.price)})`
+export function ProductCard({ product }: { product: Product }) {
+  const hasPrice = product.price > 0;
+  const message = `Hello, I'd like to buy: ${product.name}${
+    hasPrice ? ` (${currencyFormatter.format(product.price)})` : ""
+  }`;
 
   return (
-    <div className="card-surface group overflow-hidden flex flex-col">
-      <div className="aspect-square overflow-hidden">
+    <div className="card-surface group flex flex-col overflow-hidden">
+      <div className="aspect-square overflow-hidden bg-white/5">
         <img
           src={product.image}
           alt={product.name}
           loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
       </div>
-      <div className="p-6 flex flex-col flex-1">
-        <span className="font-mono text-[11px] uppercase tracking-widest2 text-brass">{product.category}</span>
-        <h3 className="font-display text-lg text-ivory mt-2 mb-1">{product.name}</h3>
-        <p className="text-sm text-ash mb-4 flex-1">{product.description}</p>
-        <div className="flex items-center justify-between mt-auto">
-          <span className="font-mono text-base text-ivory">{currencyFormatter.format(product.price)}</span>
+      <div className="flex flex-1 flex-col p-3">
+        {product.category && (
+          <span className="truncate font-mono text-[10px] uppercase tracking-widest2 text-brass">
+            {product.category}
+          </span>
+        )}
+        <h3 className="mt-1 line-clamp-2 min-h-[2.5rem] text-sm font-medium leading-snug text-ivory">
+          {product.name}
+        </h3>
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <span
+            className={`font-mono ${
+              hasPrice ? "text-base text-ivory" : "text-xs text-ash"
+            }`}
+          >
+            {hasPrice ? currencyFormatter.format(product.price) : "Ask price"}
+          </span>
           <a
             href={siteConfig.contact.whatsappHref(message)}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-mono text-xs uppercase tracking-widest2 text-iron bg-brass-gradient px-5 py-2.5 rounded-sm transition-transform hover:scale-105"
+            className="rounded-sm bg-brass-gradient px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest2 text-iron transition-transform hover:scale-105"
           >
             Buy
           </a>
         </div>
       </div>
     </div>
-  )
+  );
 }
