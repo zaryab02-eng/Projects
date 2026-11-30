@@ -4,7 +4,7 @@
 
 @layer base {
   html {
-    font-size: 18px;
+    font-size: 16px;
   }
   html,
   body,
@@ -30,10 +30,10 @@
 
 @layer components {
   .input {
-    @apply w-full rounded-2xl border-2 border-ink/20 bg-white px-4 py-3.5 text-base text-ink outline-none transition placeholder:text-ink/40 focus:border-brand-dark;
+    @apply w-full rounded-xl border border-ink/15 bg-white px-3.5 py-3 text-base text-ink outline-none transition placeholder:text-ink/40 focus:border-brand-dark focus:ring-2 focus:ring-brand/20;
   }
   .btn {
-    @apply inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl px-6 py-3 text-base font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-[15px] font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
     @apply btn bg-brand-dark text-white hover:bg-ink;
@@ -42,10 +42,17 @@
     @apply btn bg-rose text-white hover:bg-[#c9141b];
   }
   .btn-ghost {
-    @apply btn border-2 border-ink/25 bg-white text-ink hover:bg-mist;
+    @apply btn border border-ink/20 bg-white text-ink hover:bg-mist;
   }
   .btn-danger {
-    @apply btn border-2 border-rose/40 bg-white text-[#b4141a] hover:bg-rose/10;
+    @apply btn border border-rose/30 bg-white text-[#b4141a] hover:bg-rose/10;
+  }
+  /* smaller button, put after the colour class: class="btn-ghost btn-sm" */
+  .btn-sm {
+    @apply min-h-[40px] px-3.5 text-sm;
+  }
+  .card {
+    @apply rounded-2xl border border-ink/10 bg-white shadow-sm;
   }
   .safe-bottom {
     padding-bottom: env(safe-area-inset-bottom);

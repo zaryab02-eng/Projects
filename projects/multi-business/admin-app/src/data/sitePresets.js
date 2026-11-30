@@ -1,22 +1,44 @@
-// Extra settings for one website. Natusz needs none.
-// For a new website that needs extra screens, add a block here with its site id.
+// Words and options for each website. Natusz uses the defaults.
+// For a new website, add a block below with its site id. Only write what is different.
+
+// What each section is called (tab name, and the word used in buttons and messages)
+export const defaultLabels = {
+  products: { tab: "Products", one: "product", many: "products" },
+  gallery: { tab: "Photos", one: "photo", many: "photos" },
+  restorations: { tab: "Projects", one: "project", many: "projects" },
+};
+
+// Which extras the forms show
+export const defaultOptions = {
+  samples: true, // "Add sample products" in Settings
+  featured: true, // "Show on home page" switch on products
+  categoryBlurb: true, // short description on each category
+  detailSuggestions: ["Pack size", "Composition", "Form", "How to use"],
+  namePlaceholder: "e.g. Hydra Moist Cream",
+};
+
 export const sitePresets = {
   shamsalam: {
+    // features: "restorations" (own tab), "gallery-categories" (category on photos),
+    // "product-whatsapp" (own WhatsApp number per product)
     features: ["restorations", "gallery-categories", "product-whatsapp"],
-    galleryCategories: [
-      "Workshop",
-      "Tools",
-      "Restoration Process",
-      "Repair Work",
-      "Finished Projects",
-      "Accessories",
-    ],
-    restorationCategories: [
-      "Antique Firearms",
-      "Wooden Stocks",
-      "Metal Refinishing",
-      "Full Restoration",
-    ],
+    labels: {
+      products: { tab: "Accessories", one: "accessory", many: "accessories" },
+      gallery: { tab: "Gallery", one: "photo", many: "photos" },
+      restorations: {
+        tab: "Restorations",
+        one: "restoration",
+        many: "restorations",
+      },
+    },
+    options: {
+      samples: false,
+      featured: false,
+      categoryBlurb: false,
+      detailSuggestions: ["Brand", "Size", "Material", "Colour"],
+      namePlaceholder: "e.g. Leather gun bag",
+    },
+    // Used only until the owner saves his own list in Settings → Categories
     categories: [
       { id: "caps", name: "Caps", blurb: "", color: "#B08D57" },
       { id: "holsters", name: "Holsters", blurb: "", color: "#B08D57" },

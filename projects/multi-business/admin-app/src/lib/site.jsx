@@ -3,7 +3,11 @@ import { signOut } from "firebase/auth";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "../firebase";
 import { categories as defaultCategories } from "../data/products";
-import { sitePresets } from "../data/sitePresets";
+import {
+  sitePresets,
+  defaultLabels,
+  defaultOptions,
+} from "../data/sitePresets";
 import { Spinner } from "../components/ui";
 
 /**
@@ -27,7 +31,7 @@ function Gate({ title, text, spinner }) {
         <Spinner className="h-8 w-8 text-brand" />
       ) : (
         <>
-          <h1 className="text-3xl">{title}</h1>
+          <h1 className="text-2xl">{title}</h1>
           <p className="mt-3 max-w-sm text-paper/70">{text}</p>
           <button onClick={() => signOut(auth)} className="btn-rose mt-8">
             Sign out
@@ -82,14 +86,26 @@ export function SiteProvider({ user, children }) {
     const categories = customSaved
       ? site.categories
       : preset.categories || defaultCategories;
+    const labels = {
+      products: { ...defaultLabels.products, ...preset.labels?.products },
+      gallery: { ...defaultLabels.gallery, ...preset.labels?.gallery },
+      restorations: {
+        ...defaultLabels.restorations,
+        ...preset.labels?.restorations,
+      },
+    };
     return {
       siteId,
       siteName: site.name || siteId,
       categories,
       hasCustomCategories: customSaved || Boolean(preset.categories),
       getCategory: (id) => categories.find((c) => c.id === id),
-      // extra screens / lists (empty for websites that don't need them)
+      // which extra screens / boxes this website has
       features: site.features || preset.features || [],
+      // the words this website uses for its sections
+      labels,
+      options: { ...defaultOptions, ...preset.options },
+      // photos and projects use the same list as products (saved by NAME)
       galleryCategories: categories.map((c) => c.name),
       restorationCategories: categories.map((c) => c.name),
     };

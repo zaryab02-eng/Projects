@@ -6,9 +6,9 @@ import { useSite, slugify } from "../lib/site";
 import useCollection from "../lib/useCollection";
 import { Sheet, Spinner, friendlyError } from "./ui";
 
-/** Edit the list of product categories for this website. */
+/** Edit the list of categories for this website (used by products, photos and projects). */
 export default function Categories({ onClose, notify }) {
-  const { siteId, categories } = useSite();
+  const { siteId, categories, labels, options } = useSite();
   const { items: products } = useCollection("products");
   const [rows, setRows] = useState(categories.map((c) => ({ ...c })));
   const [busy, setBusy] = useState(false);
@@ -28,7 +28,7 @@ export default function Categories({ onClose, notify }) {
     const used = c.id ? products.filter((p) => p.category === c.id).length : 0;
     if (used > 0)
       return notify(
-        `${used} product(s) use “${c.name}”. Move them to another category first.`,
+        `${used} ${labels.products.many} use “${c.name}”. Move them to another category first.`,
         "error",
       );
     setRows((r) => r.filter((_, j) => j !== i));
@@ -70,8 +70,8 @@ export default function Categories({ onClose, notify }) {
     }
   };
 
-  const small =
-    "flex h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-bold hover:bg-mist disabled:opacity-30";
+  const iconBtn =
+    "flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-ink/70 hover:bg-mist disabled:opacity-25";
 
   return (
     <Sheet
@@ -83,48 +83,50 @@ export default function Categories({ onClose, notify }) {
         </button>
       }
     >
-      <div className="space-y-4">
+      <div className="space-y-2">
         {rows.map((r, i) => (
-          <div
-            key={r.id || `new-${i}`}
-            className="rounded-2xl border-2 border-ink/10 bg-white p-3"
-          >
-            <input
-              className="input"
-              placeholder="Category name"
-              aria-label="Category name"
-              value={r.name}
-              onChange={(e) => update(i, { name: e.target.value })}
-            />
-            <input
-              className="input mt-2"
-              placeholder="Short description (optional)"
-              aria-label="Short description"
-              value={r.blurb || ""}
-              onChange={(e) => update(i, { blurb: e.target.value })}
-            />
-            <div className="mt-2 flex flex-wrap items-center gap-1">
+          <div key={r.id || `new-${i}`} className="card p-2.5">
+            <div className="flex items-center gap-1">
+              <input
+                className="input"
+                placeholder="Category name"
+                aria-label="Category name"
+                value={r.name}
+                onChange={(e) => update(i, { name: e.target.value })}
+              />
               <button
                 onClick={() => move(i, -1)}
                 disabled={i === 0}
-                className={small}
+                className={iconBtn}
+                aria-label="Move up"
               >
-                <ArrowUp className="h-4 w-4" /> Up
+                <ArrowUp className="h-4 w-4" />
               </button>
               <button
                 onClick={() => move(i, 1)}
                 disabled={i === rows.length - 1}
-                className={small}
+                className={iconBtn}
+                aria-label="Move down"
               >
-                <ArrowDown className="h-4 w-4" /> Down
+                <ArrowDown className="h-4 w-4" />
               </button>
               <button
                 onClick={() => remove(i)}
-                className={`${small} ml-auto text-[#b4141a]`}
+                className={`${iconBtn} text-[#b4141a]`}
+                aria-label="Delete category"
               >
-                <Trash2 className="h-4 w-4" /> Delete
+                <Trash2 className="h-4 w-4" />
               </button>
             </div>
+            {options.categoryBlurb && (
+              <input
+                className="input mt-2"
+                placeholder="Short description (optional)"
+                aria-label="Short description"
+                value={r.blurb || ""}
+                onChange={(e) => update(i, { blurb: e.target.value })}
+              />
+            )}
           </div>
         ))}
         <button

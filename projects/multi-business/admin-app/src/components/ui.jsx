@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, Camera, Loader2, Check } from "lucide-react";
+import { ChevronLeft, Camera, Loader2, Check, Plus } from "lucide-react";
+
+/** "accessory" -> "Accessory" */
+export const cap = (s = "") => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Full-height bottom sheet used for editing. */
 export function Sheet({ title, onClose, children, footer }) {
@@ -17,22 +20,22 @@ export function Sheet({ title, onClose, children, footer }) {
       aria-modal="true"
       aria-label={title}
     >
-      <div className="absolute inset-0 bg-ink/60" onClick={onClose} />
-      <div className="relative flex max-h-[96dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl bg-paper sm:rounded-3xl">
-        <div className="flex items-center gap-2 border-b-2 border-ink/10 bg-white px-3 py-3">
+      <div className="absolute inset-0 bg-ink/50" onClick={onClose} />
+      <div className="relative flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-paper shadow-2xl sm:rounded-2xl">
+        <div className="flex items-center gap-2 border-b border-ink/10 bg-white px-2 py-2">
           <button
             onClick={onClose}
-            className="flex h-12 items-center gap-1 rounded-xl px-3 text-base font-bold text-brand-dark hover:bg-mist"
+            className="flex h-10 items-center gap-0.5 rounded-lg pl-1 pr-3 text-sm font-semibold text-brand-dark hover:bg-mist"
           >
-            <ChevronLeft className="h-6 w-6" /> Back
+            <ChevronLeft className="h-5 w-5" /> Back
           </button>
-          <h2 className="min-w-0 flex-1 truncate text-right text-xl pr-2">
+          <h2 className="min-w-0 flex-1 truncate pr-3 text-right text-base">
             {title}
           </h2>
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-6">{children}</div>
+        <div className="flex-1 overflow-y-auto px-4 py-5">{children}</div>
         {footer && (
-          <div className="safe-bottom border-t-2 border-ink/10 bg-white px-5 pb-4 pt-3">
+          <div className="safe-bottom border-t border-ink/10 bg-white px-4 pb-3 pt-3">
             {footer}
           </div>
         )}
@@ -44,14 +47,14 @@ export function Sheet({ title, onClose, children, footer }) {
 export function Field({ label, hint, children }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-base font-bold">{label}</span>
+      <span className="mb-1.5 block text-sm font-semibold">{label}</span>
       {children}
-      {hint && <span className="mt-1.5 block text-sm text-ink/70">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-ink/65">{hint}</span>}
     </label>
   );
 }
 
-/** Big on/off switch with a Yes / No word, so nobody has to guess. */
+/** On / off switch. */
 export function Switch({ checked, onChange, label, hint }) {
   return (
     <button
@@ -59,27 +62,20 @@ export function Switch({ checked, onChange, label, hint }) {
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="flex w-full items-center justify-between gap-4 rounded-2xl border-2 border-ink/15 bg-white px-4 py-4 text-left"
+      className="flex w-full items-center justify-between gap-4 rounded-xl border border-ink/15 bg-white px-4 py-3 text-left"
     >
       <span className="min-w-0">
-        <span className="block text-base font-bold">{label}</span>
+        <span className="block text-[15px] font-semibold">{label}</span>
         {hint && (
-          <span className="mt-0.5 block text-sm text-ink/70">{hint}</span>
+          <span className="mt-0.5 block text-xs text-ink/65">{hint}</span>
         )}
       </span>
-      <span className="flex shrink-0 items-center gap-2">
+      <span
+        className={`relative h-7 w-12 shrink-0 rounded-full transition ${checked ? "bg-brand-dark" : "bg-ink/25"}`}
+      >
         <span
-          className={`w-8 text-sm font-bold ${checked ? "text-brand-dark" : "text-ink/60"}`}
-        >
-          {checked ? "Yes" : "No"}
-        </span>
-        <span
-          className={`relative h-8 w-14 rounded-full transition ${checked ? "bg-brand-dark" : "bg-ink/25"}`}
-        >
-          <span
-            className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${checked ? "left-[30px]" : "left-1"}`}
-          />
-        </span>
+          className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? "left-[26px]" : "left-1"}`}
+        />
       </span>
     </button>
   );
@@ -121,19 +117,25 @@ export function ImagePicker({
       />
       {shown ? (
         <div>
-          <div className={`overflow-hidden rounded-2xl bg-mist ${aspect}`}>
+          <div
+            className={`overflow-hidden rounded-xl border border-ink/10 bg-mist ${aspect}`}
+          >
             <img src={shown} alt="" className="h-full w-full object-contain" />
           </div>
-          <div className="mt-3 flex gap-3">
+          <div className="mt-2 flex gap-2">
             <button
               type="button"
               onClick={() => input.current?.click()}
-              className="btn-ghost flex-1"
+              className="btn-ghost btn-sm flex-1"
             >
-              <Camera className="h-5 w-5" /> Change photo
+              <Camera className="h-4 w-4" /> Change photo
             </button>
             {removable && (
-              <button type="button" onClick={onClear} className="btn-danger">
+              <button
+                type="button"
+                onClick={onClear}
+                className="btn-danger btn-sm"
+              >
                 Remove
               </button>
             )}
@@ -143,10 +145,10 @@ export function ImagePicker({
         <button
           type="button"
           onClick={() => input.current?.click()}
-          className={`flex w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-ink/30 bg-white text-ink/70 transition hover:border-brand-dark hover:text-brand-dark ${aspect === "aspect-square" ? "py-12" : aspect}`}
+          className={`flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-ink/25 bg-white text-ink/65 transition hover:border-brand-dark hover:text-brand-dark ${aspect === "aspect-square" ? "py-10" : aspect}`}
         >
-          <Camera className="h-10 w-10" strokeWidth={1.6} />
-          <span className="text-base font-bold">{label}</span>
+          <Camera className="h-8 w-8" strokeWidth={1.6} />
+          <span className="text-sm font-semibold">{label}</span>
         </button>
       )}
     </div>
@@ -155,6 +157,59 @@ export function ImagePicker({
 
 export function Spinner({ className = "h-5 w-5" }) {
   return <Loader2 className={`${className} animate-spin`} />;
+}
+
+export function Loading() {
+  return (
+    <div className="mt-16 flex justify-center text-brand-dark">
+      <Spinner className="h-7 w-7" />
+    </div>
+  );
+}
+
+/** Small message box. kind: "info" | "error" */
+export function Notice({ kind = "info", children }) {
+  return (
+    <div
+      className={`rounded-xl px-4 py-3 text-sm ${
+        kind === "error"
+          ? "bg-[#b4141a] font-semibold text-white"
+          : "bg-mist text-ink/80"
+      }`}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Shown when a list has nothing yet. */
+export function Empty({ icon: Icon, title, children }) {
+  return (
+    <div className="mt-8 rounded-2xl border border-dashed border-ink/25 bg-white px-6 py-10 text-center">
+      {Icon && (
+        <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-mist text-brand-dark">
+          <Icon className="h-6 w-6" />
+        </span>
+      )}
+      <h3 className="text-lg">{title}</h3>
+      <p className="mx-auto mt-1 max-w-xs text-sm text-ink/65">{children}</p>
+    </div>
+  );
+}
+
+/** The main "Add" button, floating above the bottom bar. */
+export function Fab({ onClick, icon: Icon = Plus, disabled, children }) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className="fixed left-1/2 z-30 flex h-12 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-brand-dark px-5 text-[15px] font-semibold text-white shadow-lg transition active:scale-95 disabled:opacity-90"
+      style={{ bottom: "calc(env(safe-area-inset-bottom) + 76px)" }}
+    >
+      <Icon className="h-5 w-5" strokeWidth={2.4} />
+      {children}
+    </button>
+  );
 }
 
 /** Message at the top of the screen (always visible, even over a form). */
@@ -169,15 +224,15 @@ export function useToast() {
   const node = toast ? (
     <div
       className="pointer-events-none fixed inset-x-0 top-0 z-[80] flex justify-center px-4"
-      style={{ paddingTop: "calc(env(safe-area-inset-top) + 12px)" }}
+      style={{ paddingTop: "calc(env(safe-area-inset-top) + 10px)" }}
     >
       <div
         role="status"
-        className={`flex max-w-md items-center gap-3 rounded-2xl px-5 py-4 text-base font-bold text-white shadow-xl ${
+        className={`flex max-w-md items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-xl ${
           toast.kind === "error" ? "bg-[#b4141a]" : "bg-brand-dark"
         }`}
       >
-        {toast.kind !== "error" && <Check className="h-6 w-6 shrink-0" />}
+        {toast.kind !== "error" && <Check className="h-5 w-5 shrink-0" />}
         <span>{toast.text}</span>
       </div>
     </div>
@@ -202,13 +257,13 @@ export function useConfirm() {
   };
   const node = state ? (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/70 p-5"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/60 p-5"
       role="alertdialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-sm rounded-3xl bg-white p-6">
-        <p className="text-xl font-bold leading-snug">{state.message}</p>
-        <div className="mt-6 space-y-3">
+      <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
+        <p className="text-base font-semibold leading-snug">{state.message}</p>
+        <div className="mt-5 space-y-2">
           <button
             onClick={() => done(true)}
             className={

@@ -7,7 +7,7 @@ import {
   setDoc,
   writeBatch,
 } from "firebase/firestore";
-import { Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import { Wrench, ChevronLeft, ChevronRight } from "lucide-react";
 import { db } from "../firebase";
 import { uploadImage } from "../lib/upload";
 import useCollection from "../lib/useCollection";
@@ -17,12 +17,18 @@ import {
   Field,
   ImagePicker,
   Spinner,
+  Loading,
+  Notice,
+  Empty,
+  Fab,
+  cap,
   friendlyError,
   useConfirm,
 } from "./ui";
 
 function ProjectForm({ item, items, onClose, notify }) {
-  const { siteId, restorationCategories } = useSite();
+  const { siteId, restorationCategories, labels } = useSite();
+  const L = labels.restorations;
   const isNew = !item.id;
   const [confirmNode, ask] = useConfirm();
   const [title, setTitle] = useState(item.title || "");
@@ -72,7 +78,7 @@ function ProjectForm({ item, items, onClose, notify }) {
           merge: true,
         });
       }
-      notify("Saved");
+      notify(isNew ? `${cap(L.one)} added` : "Saved");
       onClose();
     } catch (e) {
       notify(friendlyError(e), "error");
@@ -81,7 +87,7 @@ function ProjectForm({ item, items, onClose, notify }) {
   };
 
   const remove = async () => {
-    const yes = await ask("Remove this project from your website?", {
+    const yes = await ask(`Remove this ${L.one} from your website?`, {
       yes: "Yes, remove it",
       no: "No, keep it",
     });
@@ -89,7 +95,7 @@ function ProjectForm({ item, items, onClose, notify }) {
     setBusy(true);
     try {
       await deleteDoc(doc(db, "sites", siteId, "restorations", item.id));
-      notify("Project removed");
+      notify(`${cap(L.one)} removed`);
       onClose();
     } catch (e) {
       notify(friendlyError(e), "error");
@@ -121,10 +127,10 @@ function ProjectForm({ item, items, onClose, notify }) {
   return (
     <>
       <Sheet
-        title={isNew ? "Add before & after" : "Edit project"}
+        title={isNew ? `New ${L.one}` : `Edit ${L.one}`}
         onClose={busy ? () => {} : onClose}
         footer={
-          <div className="flex gap-3">
+          <div className="flex gap-2">
             {!isNew && (
               <button onClick={remove} disabled={busy} className="btn-danger">
                 Delete
@@ -135,38 +141,38 @@ function ProjectForm({ item, items, onClose, notify }) {
               disabled={busy}
               className="btn-primary flex-1"
             >
-              {busy ? <Spinner /> : "Save"}
+              {busy ? <Spinner /> : isNew ? `Add ${L.one}` : "Save"}
             </button>
           </div>
         }
       >
-        <div className="space-y-6">
-          <div>
-            <p className="mb-2 text-base font-bold">Before photo</p>
-            <ImagePicker
-              url={item.beforeImage}
-              file={beforeFile}
-              onPick={setBeforeFile}
-              onClear={() => setBeforeFile(null)}
-              aspect="aspect-[4/3]"
-              label="Tap to add the BEFORE photo"
-              removable={Boolean(beforeFile)}
-            />
-          </div>
-          <div>
-            <p className="mb-2 text-base font-bold">After photo</p>
-            <ImagePicker
-              url={item.afterImage}
-              file={afterFile}
-              onPick={setAfterFile}
-              onClear={() => setAfterFile(null)}
-              aspect="aspect-[4/3]"
-              label="Tap to add the AFTER photo"
-              removable={Boolean(afterFile)}
-            />
-            <p className="mt-2 text-sm text-ink/70">
-              Tip: take both photos from the same angle so the slider lines up.
-            </p>
+        <div className="space-y-5">
+          <div className="space-y-4">
+            <Field label="Before photo">
+              <ImagePicker
+                url={item.beforeImage}
+                file={beforeFile}
+                onPick={setBeforeFile}
+                onClear={() => setBeforeFile(null)}
+                aspect="aspect-[4/3]"
+                label="Tap to add the BEFORE photo"
+                removable={Boolean(beforeFile)}
+              />
+            </Field>
+            <Field
+              label="After photo"
+              hint="Tip: take both photos from the same angle."
+            >
+              <ImagePicker
+                url={item.afterImage}
+                file={afterFile}
+                onPick={setAfterFile}
+                onClear={() => setAfterFile(null)}
+                aspect="aspect-[4/3]"
+                label="Tap to add the AFTER photo"
+                removable={Boolean(afterFile)}
+              />
+            </Field>
           </div>
           <Field label="Title">
             <input
@@ -191,7 +197,7 @@ function ProjectForm({ item, items, onClose, notify }) {
               </select>
             </Field>
           )}
-          <Field label="About this project (optional)">
+          <Field label="About (optional)">
             <textarea
               className="input"
               rows={3}
@@ -201,7 +207,7 @@ function ProjectForm({ item, items, onClose, notify }) {
           </Field>
           <Field
             label="Work done (optional)"
-            hint="Write one thing per line, e.g. Rust removal."
+            hint="One thing per line, e.g. Rust removal."
           >
             <textarea
               className="input"
@@ -212,21 +218,23 @@ function ProjectForm({ item, items, onClose, notify }) {
           </Field>
           {!isNew && (
             <div>
-              <p className="mb-2 text-base font-bold">Order on the website</p>
-              <div className="flex gap-3">
+              <p className="mb-1.5 text-sm font-semibold">
+                Order on the website
+              </p>
+              <div className="flex gap-2">
                 <button
                   onClick={() => move(-1)}
                   disabled={busy || index <= 0}
-                  className="btn-ghost flex-1"
+                  className="btn-ghost btn-sm flex-1"
                 >
-                  <ChevronLeft className="h-5 w-5" /> Earlier
+                  <ChevronLeft className="h-4 w-4" /> Earlier
                 </button>
                 <button
                   onClick={() => move(1)}
                   disabled={busy || index >= items.length - 1}
-                  className="btn-ghost flex-1"
+                  className="btn-ghost btn-sm flex-1"
                 >
-                  Later <ChevronRight className="h-5 w-5" />
+                  Later <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
             </div>
@@ -239,7 +247,8 @@ function ProjectForm({ item, items, onClose, notify }) {
 }
 
 export default function Restorations({ notify }) {
-  const { siteId, restorationCategories } = useSite();
+  const { siteId, restorationCategories, labels } = useSite();
+  const L = labels.restorations;
   const { items, loading, error } = useCollection("restorations");
   const [editing, setEditing] = useState(null);
   const stale = items.filter(
@@ -261,67 +270,59 @@ export default function Restorations({ notify }) {
   };
 
   return (
-    <div className="px-4 pb-40 pt-4">
-      {items.length > 0 && (
-        <p className="text-base text-ink/70">
-          Tap a project to change its photos or remove it.
-        </p>
-      )}
-      {error && (
-        <p className="mt-4 rounded-2xl bg-[#b4141a] p-4 text-base font-semibold text-white">
-          {friendlyError(error)}
-        </p>
-      )}
+    <div className="px-4 pb-32 pt-4">
+      {error && <Notice kind="error">{friendlyError(error)}</Notice>}
+      {loading && <Loading />}
+
       {stale.length > 0 && restorationCategories.length > 0 && (
-        <div className="mt-3 rounded-2xl bg-mist p-4">
-          <p className="text-base text-ink/80">
-            {stale.length} project(s) have a category that no longer exists.
+        <div className="mb-3 rounded-xl bg-mist p-3">
+          <p className="text-sm text-ink/80">
+            {stale.length} {stale.length === 1 ? L.one : L.many} with a category
+            that no longer exists.
           </p>
-          <button onClick={fixAll} className="btn-primary mt-3 w-full">
-            Move them to “{restorationCategories[0]}”
+          <button onClick={fixAll} className="btn-primary btn-sm mt-2 w-full">
+            Move to “{restorationCategories[0]}”
           </button>
-        </div>
-      )}
-      {loading && (
-        <div className="mt-16 flex justify-center text-brand-dark">
-          <Spinner className="h-8 w-8" />
         </div>
       )}
 
       {!loading && items.length === 0 && !error && (
-        <div className="mt-10 rounded-3xl border-2 border-dashed border-ink/25 bg-white p-8 text-center">
-          <h3 className="text-2xl">No projects yet</h3>
-          <p className="mx-auto mt-2 max-w-xs text-base text-ink/70">
-            Tap <b>Add before &amp; after</b> below. Add a photo from before the
-            work and one from after.
-          </p>
-        </div>
+        <Empty icon={Wrench} title={`No ${L.many} yet`}>
+          Tap <b>Add {L.one}</b>. Add a photo from before the work and one from
+          after.
+        </Empty>
       )}
 
-      <div className="mt-4 space-y-3">
+      {items.length > 0 && (
+        <p className="mb-3 text-xs text-ink/65">
+          {items.length} {items.length === 1 ? L.one : L.many} · tap one to edit
+        </p>
+      )}
+
+      <div className="space-y-2">
         {items.map((r) => (
           <button
             key={r.id}
             onClick={() => setEditing(r)}
-            className="flex w-full items-center gap-3 rounded-2xl border-2 border-ink/10 bg-white p-3 text-left"
+            className="card flex w-full items-center gap-3 p-2.5 text-left transition active:scale-[0.99]"
           >
-            <div className="grid w-28 shrink-0 grid-cols-2 gap-1">
+            <div className="grid w-24 shrink-0 grid-cols-2 gap-1">
               <img
                 src={r.beforeImage}
                 alt="Before"
                 loading="lazy"
-                className="aspect-square w-full rounded-lg bg-mist object-cover"
+                className="aspect-square w-full rounded-md bg-mist object-cover"
               />
               <img
                 src={r.afterImage}
                 alt="After"
                 loading="lazy"
-                className="aspect-square w-full rounded-lg bg-mist object-cover"
+                className="aspect-square w-full rounded-md bg-mist object-cover"
               />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-lg font-bold">{r.title}</p>
-              <p className="truncate text-base text-ink/70">
+              <p className="truncate text-[15px] font-semibold">{r.title}</p>
+              <p className="truncate text-sm text-ink/65">
                 {restorationCategories.includes(r.category)
                   ? r.category
                   : "No category"}
@@ -331,13 +332,7 @@ export default function Restorations({ notify }) {
         ))}
       </div>
 
-      <button
-        onClick={() => setEditing({})}
-        className="fixed bottom-28 left-1/2 z-30 flex h-16 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-brand-dark px-8 text-lg font-bold text-white shadow-xl transition active:scale-95"
-        style={{ marginBottom: "env(safe-area-inset-bottom)" }}
-      >
-        <Plus className="h-6 w-6" /> Add before &amp; after
-      </button>
+      <Fab onClick={() => setEditing({})}>Add {L.one}</Fab>
 
       {editing && (
         <ProjectForm

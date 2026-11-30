@@ -17,14 +17,36 @@ import {
 import { useSite } from "../lib/site";
 import Categories from "./Categories";
 import useInstall from "../lib/useInstall";
-import { Spinner, friendlyError, useConfirm } from "./ui";
+import { Spinner, Notice, friendlyError, useConfirm } from "./ui";
 
-const rowClass =
-  "flex w-full items-center gap-4 rounded-2xl border-2 border-ink/10 bg-white p-4 text-left text-lg font-bold";
+function Row({ icon: Icon, label, hint, onClick, href }) {
+  const cls =
+    "card flex w-full items-center gap-3 px-4 py-3.5 text-left transition active:scale-[0.99]";
+  const inner = (
+    <>
+      <Icon className="h-5 w-5 shrink-0 text-brand-dark" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold">{label}</span>
+        {hint && <span className="block text-xs text-ink/65">{hint}</span>}
+      </span>
+      <ChevronRight className="h-5 w-5 shrink-0 text-ink/40" />
+    </>
+  );
+  return href ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
+      {inner}
+    </a>
+  ) : (
+    <button onClick={onClick} className={cls}>
+      {inner}
+    </button>
+  );
+}
 
 export default function Settings({ user, notify }) {
   const { canInstall, install, installed, isIOS } = useInstall();
-  const { siteId, siteName, hasCustomCategories } = useSite();
+  const { siteId, siteName, hasCustomCategories, categories, labels, options } =
+    useSite();
   const [confirmNode, ask] = useConfirm();
   const [seeding, setSeeding] = useState(false);
   const [editCats, setEditCats] = useState(false);
@@ -34,7 +56,7 @@ export default function Settings({ user, notify }) {
     const snap = await getDocs(collection(db, "sites", siteId, "products"));
     if (snap.size > 0) {
       const yes = await ask(
-        "You already have products. Loading the samples will ADD them to your list. Continue?",
+        `You already have ${labels.products.many}. Loading the samples will ADD them to your list. Continue?`,
         { yes: "Yes, add samples", no: "Cancel", danger: false },
       );
       if (!yes) return;
@@ -58,7 +80,7 @@ export default function Settings({ user, notify }) {
         });
       });
       await batch.commit();
-      notify("Sample products loaded");
+      notify("Samples added");
     } catch (e) {
       notify(friendlyError(e), "error");
     }
@@ -66,44 +88,38 @@ export default function Settings({ user, notify }) {
   };
 
   return (
-    <div className="space-y-4 px-4 pb-32 pt-4">
-      <div className="rounded-2xl bg-mist p-5">
-        <p className="text-sm font-bold text-ink/70">Your website</p>
-        <p className="mt-1 text-2xl font-bold">{siteName}</p>
+    <div className="space-y-3 px-4 pb-10 pt-4">
+      <div className="rounded-2xl bg-ink p-5 text-paper">
+        <p className="text-xs text-paper/70">Managing</p>
+        <p className="mt-0.5 text-xl font-bold">{siteName}</p>
       </div>
 
-      <button onClick={() => setEditCats(true)} className={rowClass}>
-        <Tags className="h-6 w-6 shrink-0 text-brand-dark" />
-        <span className="flex-1">Product categories</span>
-        <ChevronRight className="h-6 w-6 text-ink/50" />
-      </button>
+      <Row
+        icon={Tags}
+        label="Categories"
+        hint={`${categories.length} in your website`}
+        onClick={() => setEditCats(true)}
+      />
 
       {siteUrl && (
-        <a
-          href={siteUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={rowClass}
-        >
-          <ExternalLink className="h-6 w-6 shrink-0 text-brand-dark" />
-          <span className="flex-1">See my website</span>
-          <ChevronRight className="h-6 w-6 text-ink/50" />
-        </a>
+        <Row icon={ExternalLink} label="See my website" href={siteUrl} />
       )}
 
       {!cloudinaryReady && (
-        <p className="rounded-2xl bg-[#b4141a] p-4 text-base font-semibold text-white">
+        <Notice kind="error">
           Photo uploads are not set up yet. Please contact the person who made
           your website.
-        </p>
+        </Notice>
       )}
 
-      <div className="rounded-2xl border-2 border-ink/10 bg-white p-5">
-        <p className="text-sm font-bold text-ink/70">Signed in as</p>
-        <p className="mt-1 break-all text-lg font-bold">{user.email}</p>
+      <div className="card p-4">
+        <p className="text-xs text-ink/65">Signed in as</p>
+        <p className="mt-0.5 break-all text-[15px] font-semibold">
+          {user.email}
+        </p>
         <button
           onClick={() => signOut(auth)}
-          className="btn-danger mt-4 w-full"
+          className="btn-danger btn-sm mt-3 w-full"
         >
           Sign out
         </button>
@@ -114,56 +130,62 @@ export default function Settings({ user, notify }) {
         <button
           onClick={() => setMore((m) => !m)}
           aria-expanded={more}
-          className="flex w-full items-center justify-between px-2 py-3 text-base font-bold text-ink/70"
+          className="flex w-full items-center justify-between px-1 py-3 text-sm font-semibold text-ink/65"
         >
           More options
           <ChevronDown
-            className={`h-6 w-6 transition ${more ? "rotate-180" : ""}`}
+            className={`h-5 w-5 transition ${more ? "rotate-180" : ""}`}
           />
         </button>
 
         {more && (
-          <div className="space-y-4">
-            <div className="rounded-2xl border-2 border-ink/10 bg-white p-5">
-              <h3 className="text-lg">Put this app on your phone</h3>
+          <div className="space-y-3">
+            <div className="card p-4">
+              <h3 className="text-[15px]">Put this app on your phone</h3>
               {installed && (
-                <p className="mt-2 text-base text-ink/70">
+                <p className="mt-1.5 text-sm text-ink/65">
                   It is already installed on this phone.
                 </p>
               )}
               {!installed && canInstall && (
-                <button onClick={install} className="btn-primary mt-3 w-full">
-                  <Download className="h-5 w-5" /> Install app
+                <button
+                  onClick={install}
+                  className="btn-primary btn-sm mt-3 w-full"
+                >
+                  <Download className="h-4 w-4" /> Install app
                 </button>
               )}
               {!installed && !canInstall && isIOS && (
-                <p className="mt-2 text-base text-ink/70">
-                  On iPhone: tap <Share className="mx-1 inline h-5 w-5" /> Share
+                <p className="mt-1.5 text-sm text-ink/65">
+                  On iPhone: tap <Share className="mx-1 inline h-4 w-4" /> Share
                   in Safari, then <b>Add to Home Screen</b>.
                 </p>
               )}
               {!installed && !canInstall && !isIOS && (
-                <p className="mt-2 text-base text-ink/70">
+                <p className="mt-1.5 text-sm text-ink/65">
                   In Chrome, open the ⋮ menu and tap <b>Install app</b> (or{" "}
                   <b>Add to Home screen</b>).
                 </p>
               )}
             </div>
 
-            <div className="rounded-2xl border-2 border-ink/10 bg-white p-5">
-              <h3 className="text-lg">Add sample products</h3>
-              <p className="mt-2 text-base text-ink/70">
-                Adds a ready-made list of sample products that you can edit or
-                delete.
-              </p>
-              <button
-                onClick={seed}
-                disabled={seeding}
-                className="btn-ghost mt-3 w-full"
-              >
-                {seeding ? <Spinner /> : "Add samples"}
-              </button>
-            </div>
+            {options.samples && (
+              <div className="card p-4">
+                <h3 className="text-[15px]">
+                  Add sample {labels.products.many}
+                </h3>
+                <p className="mt-1.5 text-sm text-ink/65">
+                  Adds a ready-made list that you can edit or delete.
+                </p>
+                <button
+                  onClick={seed}
+                  disabled={seeding}
+                  className="btn-ghost btn-sm mt-3 w-full"
+                >
+                  {seeding ? <Spinner /> : "Add samples"}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

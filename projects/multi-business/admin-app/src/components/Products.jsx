@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { addDoc, collection, deleteDoc, doc, setDoc } from "firebase/firestore";
-import { Plus, Search, EyeOff, ChevronDown } from "lucide-react";
+import { Package, Search, EyeOff, ChevronDown } from "lucide-react";
 import { db } from "../firebase";
 import { useSite } from "../lib/site";
 import { uploadImage } from "../lib/upload";
@@ -11,6 +11,11 @@ import {
   Switch,
   ImagePicker,
   Spinner,
+  Loading,
+  Notice,
+  Empty,
+  Fab,
+  cap,
   friendlyError,
   useConfirm,
 } from "./ui";
@@ -24,9 +29,6 @@ const emptyProduct = {
   visible: true,
   image: "",
 };
-
-// Quick suggestions for the extra details. The owner can also type any label of their own.
-const SUGGESTIONS = ["Pack size", "Composition", "Form", "How to use"];
 
 const isPriceLabel = (l) => /^\s*price\s*$/i.test(l || "");
 
@@ -67,7 +69,7 @@ function Thumb({ p }) {
     );
   return (
     <div
-      className="flex h-full w-full items-center justify-center text-2xl font-bold text-white"
+      className="flex h-full w-full items-center justify-center text-xl font-bold text-white"
       style={{ background: cat?.color || "#059EA9" }}
     >
       {p.name?.[0]?.toUpperCase() || "?"}
@@ -76,7 +78,8 @@ function Thumb({ p }) {
 }
 
 function ProductForm({ product, onClose, notify }) {
-  const { siteId, categories, features } = useSite();
+  const { siteId, categories, features, labels, options } = useSite();
+  const L = labels.products;
   const hasWa = features.includes("product-whatsapp");
   const [wa, setWa] = useState(product.whatsapp || "");
   const [confirmNode, ask] = useConfirm();
@@ -112,13 +115,13 @@ function ProductForm({ product, onClose, notify }) {
     setF((s) => ({ ...s, details: s.details.filter((_, j) => j !== i) }));
 
   const usedLabels = f.details.map((d) => d.label.trim().toLowerCase());
-  const freeSuggestions = SUGGESTIONS.filter(
+  const freeSuggestions = options.detailSuggestions.filter(
     (s) => !usedLabels.includes(s.toLowerCase()),
   );
   const extraCount = f.details.filter((d) => d.value.trim()).length;
 
   const save = async () => {
-    if (!f.name.trim()) return notify("Please type the product name", "error");
+    if (!f.name.trim()) return notify(`Please type the ${L.one} name`, "error");
     setBusy(true);
     try {
       let image = f.image;
@@ -160,7 +163,9 @@ function ProductForm({ product, onClose, notify }) {
           merge: true,
         });
       }
-      notify(isNew ? "Product added. It is now on your website." : "Saved");
+      notify(
+        isNew ? `${cap(L.one)} added. It is now on your website.` : "Saved",
+      );
       onClose();
     } catch (e) {
       notify(friendlyError(e), "error");
@@ -176,7 +181,7 @@ function ProductForm({ product, onClose, notify }) {
     setBusy(true);
     try {
       await deleteDoc(doc(db, "sites", siteId, "products", product.id));
-      notify("Product deleted");
+      notify(`${cap(L.one)} deleted`);
       onClose();
     } catch (e) {
       notify(friendlyError(e), "error");
@@ -187,10 +192,10 @@ function ProductForm({ product, onClose, notify }) {
   return (
     <>
       <Sheet
-        title={isNew ? "New product" : "Edit product"}
+        title={isNew ? `New ${L.one}` : `Edit ${L.one}`}
         onClose={busy ? () => {} : onClose}
         footer={
-          <div className="flex gap-3">
+          <div className="flex gap-2">
             {!isNew && (
               <button
                 type="button"
@@ -207,12 +212,12 @@ function ProductForm({ product, onClose, notify }) {
               disabled={busy}
               className="btn-primary flex-1"
             >
-              {busy ? <Spinner /> : isNew ? "Add product" : "Save"}
+              {busy ? <Spinner /> : isNew ? `Add ${L.one}` : "Save"}
             </button>
           </div>
         }
       >
-        <div className="space-y-6">
+        <div className="space-y-5">
           <Field
             label="Photo"
             hint="The whole photo is kept, nothing is cut off."
@@ -228,57 +233,55 @@ function ProductForm({ product, onClose, notify }) {
             />
           </Field>
 
-          <Field label="Product name">
+          <Field label={`${cap(L.one)} name`}>
             <input
               className="input"
               value={f.name}
               onChange={set("name")}
-              placeholder="e.g. Hydra Moist Cream"
+              placeholder={options.namePlaceholder}
             />
           </Field>
 
-          <Field
-            label="Price (₹)"
-            hint="Just the number, like 250. Leave empty if you do not want to show a price."
-          >
-            <input
-              className="input"
-              inputMode="decimal"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              placeholder="e.g. 250"
-            />
-          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Price (₹)" hint="Just the number, like 250.">
+              <input
+                className="input"
+                inputMode="decimal"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                placeholder="250"
+              />
+            </Field>
+            <Field label="Category">
+              <select
+                className="input"
+                value={f.category}
+                onChange={set("category")}
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+                {!hasOthers && <option value="others">Others</option>}
+              </select>
+            </Field>
+          </div>
 
           {hasWa && (
             <Field
-              label="WhatsApp number for this product (optional)"
-              hint="Buyers will message this number. Leave empty to use the shop's main number. Example: 9415281681"
+              label="WhatsApp number (optional)"
+              hint="Buyers of this item message this number. Empty = the shop's main number."
             >
               <input
                 className="input"
                 inputMode="tel"
                 value={wa}
                 onChange={(e) => setWa(e.target.value)}
-                placeholder="e.g. 9415281681"
+                placeholder="9415281681"
               />
             </Field>
           )}
-
-          <Field label="Category">
-            <select
-              className="input"
-              value={f.category}
-              onChange={set("category")}
-            >
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-              {!hasOthers && <option value="others">Others</option>}
-            </select>
-          </Field>
 
           <Field label="Short description">
             <textarea
@@ -286,7 +289,7 @@ function ProductForm({ product, onClose, notify }) {
               rows={3}
               value={f.description}
               onChange={set("description")}
-              placeholder="One or two lines about this product"
+              placeholder={`One or two lines about this ${L.one}`}
             />
           </Field>
 
@@ -303,31 +306,27 @@ function ProductForm({ product, onClose, notify }) {
               type="button"
               onClick={() => setMore((m) => !m)}
               aria-expanded={more}
-              className="flex w-full items-center justify-between rounded-2xl border-2 border-ink/20 bg-white px-4 py-4 text-left text-base font-bold"
+              className="flex w-full items-center justify-between rounded-xl border border-ink/15 bg-white px-4 py-3 text-left text-[15px] font-semibold"
             >
               <span>More details{extraCount ? ` (${extraCount})` : ""}</span>
               <ChevronDown
-                className={`h-6 w-6 transition ${more ? "rotate-180" : ""}`}
+                className={`h-5 w-5 transition ${more ? "rotate-180" : ""}`}
               />
             </button>
 
             {more && (
-              <div className="mt-4 space-y-5">
-                <p className="text-sm text-ink/70">
-                  Add pack size, composition or anything else people should
-                  know. It is shown on the website.
+              <div className="mt-3 space-y-4">
+                <p className="text-xs text-ink/65">
+                  Anything else people should know. It is shown on the website.
                 </p>
 
                 {f.details.map((d, i) => (
-                  <div
-                    key={i}
-                    className="space-y-2 rounded-2xl border-2 border-ink/10 bg-white p-3"
-                  >
+                  <div key={i} className="card space-y-2 p-3">
                     <input
                       className="input"
                       value={d.label}
                       onChange={(e) => setDetail(i, "label", e.target.value)}
-                      placeholder="Name, e.g. Pack size"
+                      placeholder={`Name, e.g. ${options.detailSuggestions[0]}`}
                       aria-label="Detail name"
                     />
                     <textarea
@@ -335,13 +334,13 @@ function ProductForm({ product, onClose, notify }) {
                       rows={2}
                       value={d.value}
                       onChange={(e) => setDetail(i, "value", e.target.value)}
-                      placeholder="e.g. 50 g"
+                      placeholder="Value"
                       aria-label="Detail value"
                     />
                     <button
                       type="button"
                       onClick={() => removeDetail(i)}
-                      className="h-11 rounded-xl px-2 text-sm font-bold text-[#b4141a]"
+                      className="h-9 rounded-lg px-1 text-xs font-semibold text-[#b4141a]"
                     >
                       Remove this detail
                     </button>
@@ -354,7 +353,7 @@ function ProductForm({ product, onClose, notify }) {
                       key={s}
                       type="button"
                       onClick={() => addDetail(s)}
-                      className="min-h-[44px] rounded-full border-2 border-ink/20 bg-white px-4 text-sm font-bold"
+                      className="min-h-[40px] rounded-full border border-ink/20 bg-white px-3.5 text-sm font-semibold"
                     >
                       + {s}
                     </button>
@@ -362,18 +361,20 @@ function ProductForm({ product, onClose, notify }) {
                   <button
                     type="button"
                     onClick={() => addDetail("")}
-                    className="min-h-[44px] rounded-full border-2 border-brand-dark bg-mist px-4 text-sm font-bold text-brand-dark"
+                    className="min-h-[40px] rounded-full border border-brand-dark bg-mist px-3.5 text-sm font-semibold text-brand-dark"
                   >
-                    + Other detail
+                    + Other
                   </button>
                 </div>
 
-                <Switch
-                  checked={f.featured}
-                  onChange={(v) => setF((s) => ({ ...s, featured: v }))}
-                  label="Show on home page"
-                  hint="The first 4 chosen products appear on the Home page."
-                />
+                {options.featured && (
+                  <Switch
+                    checked={f.featured}
+                    onChange={(v) => setF((s) => ({ ...s, featured: v }))}
+                    label="Show on home page"
+                    hint="The first 4 chosen are shown on the Home page."
+                  />
+                )}
               </div>
             )}
           </div>
@@ -385,6 +386,8 @@ function ProductForm({ product, onClose, notify }) {
 }
 
 export default function Products({ notify }) {
+  const { labels } = useSite();
+  const L = labels.products;
   const catName = useCategoryName();
   const { items, loading, error } = useCollection("products");
   const [query, setQuery] = useState("");
@@ -409,47 +412,36 @@ export default function Products({ notify }) {
   }, [items, query]);
 
   return (
-    <div className="px-4 pb-40 pt-4">
+    <div className="px-4 pb-32 pt-4">
       {items.length > 8 && (
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink/50" />
+        <div className="relative mb-3">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/50" />
           <input
-            className="input pl-12"
+            className="input pl-10"
             type="search"
-            placeholder="Search products"
+            placeholder={`Search ${L.many}`}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
       )}
 
-      {error && (
-        <p className="mt-4 rounded-2xl bg-[#b4141a] p-4 text-base font-semibold text-white">
-          {friendlyError(error)}
-        </p>
-      )}
-      {loading && (
-        <div className="mt-16 flex justify-center text-brand-dark">
-          <Spinner className="h-8 w-8" />
-        </div>
-      )}
+      {error && <Notice kind="error">{friendlyError(error)}</Notice>}
+      {loading && <Loading />}
 
       {!loading && items.length === 0 && !error && (
-        <div className="mt-10 rounded-3xl border-2 border-dashed border-ink/25 bg-white p-8 text-center">
-          <h3 className="text-2xl">No products yet</h3>
-          <p className="mx-auto mt-2 max-w-xs text-base text-ink/70">
-            Tap <b>Add product</b> below to add your first one.
-          </p>
-        </div>
+        <Empty icon={Package} title={`No ${L.many} yet`}>
+          Tap <b>Add {L.one}</b> to add your first one.
+        </Empty>
       )}
 
       {!loading && items.length > 0 && filtered.length === 0 && (
-        <p className="mt-8 text-center text-base text-ink/70">
+        <p className="mt-8 text-center text-sm text-ink/65">
           Nothing found for “{query}”.
         </p>
       )}
 
-      <ul className={`space-y-3 ${items.length > 8 ? "mt-4" : ""}`}>
+      <ul className="space-y-2">
         {filtered.map((p) => {
           const price = detailsFromProduct(p).find((d) =>
             isPriceLabel(d.label),
@@ -458,21 +450,21 @@ export default function Products({ notify }) {
             <li key={p.id}>
               <button
                 onClick={() => setEditing(p)}
-                className="flex w-full items-center gap-4 rounded-2xl border-2 border-ink/10 bg-white p-3 text-left transition active:scale-[0.99]"
+                className="card flex w-full items-center gap-3 p-2.5 text-left transition active:scale-[0.99]"
               >
-                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-mist">
+                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-mist">
                   <Thumb p={p} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-lg font-bold leading-snug">{p.name}</p>
-                  <p className="mt-0.5 truncate text-base text-ink/70">
+                  <p className="truncate text-[15px] font-semibold">{p.name}</p>
+                  <p className="mt-0.5 truncate text-sm text-ink/65">
                     {[money(price), catName(p.category)]
                       .filter(Boolean)
-                      .join(" · ")}
+                      .join(" · ") || "No price"}
                   </p>
                   {p.visible === false && (
-                    <p className="mt-1 flex items-center gap-1.5 text-sm font-bold text-[#b4141a]">
-                      <EyeOff className="h-4 w-4" /> Hidden from website
+                    <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-[#b4141a]">
+                      <EyeOff className="h-3.5 w-3.5" /> Hidden from website
                     </p>
                   )}
                 </div>
@@ -482,13 +474,7 @@ export default function Products({ notify }) {
         })}
       </ul>
 
-      <button
-        onClick={() => setEditing({})}
-        className="fixed bottom-28 left-1/2 z-30 flex h-16 -translate-x-1/2 items-center gap-2 rounded-full bg-brand-dark px-8 text-lg font-bold text-white shadow-xl transition active:scale-95"
-        style={{ marginBottom: "env(safe-area-inset-bottom)" }}
-      >
-        <Plus className="h-6 w-6" strokeWidth={2.6} /> Add product
-      </button>
+      <Fab onClick={() => setEditing({})}>Add {L.one}</Fab>
 
       {editing && (
         <ProductForm

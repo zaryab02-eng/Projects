@@ -7,7 +7,7 @@ import {
   setDoc,
   writeBatch,
 } from "firebase/firestore";
-import { ImagePlus, ChevronLeft, ChevronRight } from "lucide-react";
+import { ImagePlus, Images, ChevronLeft, ChevronRight } from "lucide-react";
 import { db } from "../firebase";
 import { uploadImage } from "../lib/upload";
 import useCollection from "../lib/useCollection";
@@ -17,12 +17,18 @@ import {
   Field,
   ImagePicker,
   Spinner,
+  Loading,
+  Notice,
+  Empty,
+  Fab,
+  cap,
   friendlyError,
   useConfirm,
 } from "./ui";
 
 function PhotoForm({ item, items, onClose, notify }) {
-  const { siteId, features, galleryCategories } = useSite();
+  const { siteId, features, galleryCategories, labels } = useSite();
+  const L = labels.gallery;
   const useCats =
     features.includes("gallery-categories") && galleryCategories.length > 0;
   const [confirmNode, ask] = useConfirm();
@@ -65,7 +71,7 @@ function PhotoForm({ item, items, onClose, notify }) {
   };
 
   const remove = async () => {
-    const yes = await ask("Remove this photo from your website?", {
+    const yes = await ask(`Remove this ${L.one} from your website?`, {
       yes: "Yes, remove it",
       no: "No, keep it",
     });
@@ -73,7 +79,7 @@ function PhotoForm({ item, items, onClose, notify }) {
     setBusy(true);
     try {
       await deleteDoc(doc(db, "sites", siteId, "gallery", item.id));
-      notify("Photo removed");
+      notify(`${cap(L.one)} removed`);
       onClose();
     } catch (e) {
       notify(friendlyError(e), "error");
@@ -106,10 +112,10 @@ function PhotoForm({ item, items, onClose, notify }) {
   return (
     <>
       <Sheet
-        title="Edit photo"
+        title={`Edit ${L.one}`}
         onClose={busy ? () => {} : onClose}
         footer={
-          <div className="flex gap-3">
+          <div className="flex gap-2">
             <button onClick={remove} disabled={busy} className="btn-danger">
               Delete
             </button>
@@ -123,7 +129,7 @@ function PhotoForm({ item, items, onClose, notify }) {
           </div>
         }
       >
-        <div className="space-y-6">
+        <div className="space-y-5">
           <ImagePicker
             url={item.src}
             file={file}
@@ -133,10 +139,7 @@ function PhotoForm({ item, items, onClose, notify }) {
             removable={Boolean(file)}
           />
           {useCats && (
-            <Field
-              label="Category"
-              hint="Used for the filter buttons on the website."
-            >
+            <Field label="Category" hint="Used for the filter on the website.">
               <select
                 className="input"
                 value={category}
@@ -152,7 +155,7 @@ function PhotoForm({ item, items, onClose, notify }) {
           )}
           <Field
             label="Title"
-            hint={`Shown large when someone opens the photo. ${title.length}/24`}
+            hint={`Shown when someone opens the ${L.one}. ${title.length}/24`}
           >
             <input
               className="input"
@@ -172,21 +175,21 @@ function PhotoForm({ item, items, onClose, notify }) {
             />
           </Field>
           <div>
-            <p className="mb-2 text-base font-bold">Order on the website</p>
-            <div className="flex gap-3">
+            <p className="mb-1.5 text-sm font-semibold">Order on the website</p>
+            <div className="flex gap-2">
               <button
                 onClick={() => move(-1)}
                 disabled={busy || index <= 0}
-                className="btn-ghost flex-1"
+                className="btn-ghost btn-sm flex-1"
               >
-                <ChevronLeft className="h-5 w-5" /> Earlier
+                <ChevronLeft className="h-4 w-4" /> Earlier
               </button>
               <button
                 onClick={() => move(1)}
                 disabled={busy || index >= items.length - 1}
-                className="btn-ghost flex-1"
+                className="btn-ghost btn-sm flex-1"
               >
-                Later <ChevronRight className="h-5 w-5" />
+                Later <ChevronRight className="h-4 w-4" />
               </button>
             </div>
           </div>
@@ -198,7 +201,8 @@ function PhotoForm({ item, items, onClose, notify }) {
 }
 
 export default function Gallery({ notify }) {
-  const { siteId, features, galleryCategories } = useSite();
+  const { siteId, features, galleryCategories, labels } = useSite();
+  const L = labels.gallery;
   const useCats =
     features.includes("gallery-categories") && galleryCategories.length > 0;
   const { items, loading, error } = useCollection("gallery");
@@ -249,11 +253,12 @@ export default function Gallery({ notify }) {
       }
     }
     setProgress(null);
-    if (done) notify(done === 1 ? "Photo added" : `${done} photos added`);
+    if (done)
+      notify(done === 1 ? `${cap(L.one)} added` : `${done} ${L.many} added`);
   };
 
   return (
-    <div className="px-4 pb-40 pt-4">
+    <div className="px-4 pb-32 pt-4">
       <input
         ref={input}
         type="file"
@@ -266,69 +271,51 @@ export default function Gallery({ notify }) {
         }}
       />
 
-      {items.length > 0 && (
-        <p className="text-base text-ink/70">
-          {useCats
-            ? "Tap a photo to change its category or title, or to remove it."
-            : "Tap a photo to give it a title or remove it."}
-        </p>
-      )}
-      {!loading && items.length > 0 && items.length < 8 && (
-        <p className="mt-3 rounded-2xl bg-mist p-4 text-base text-ink/80">
-          Tip: your website gallery looks best with 8 or more photos.
-        </p>
-      )}
-      {error && (
-        <p className="mt-4 rounded-2xl bg-[#b4141a] p-4 text-base font-semibold text-white">
-          {friendlyError(error)}
-        </p>
-      )}
-      {loading && (
-        <div className="mt-16 flex justify-center text-brand-dark">
-          <Spinner className="h-8 w-8" />
-        </div>
-      )}
+      {error && <Notice kind="error">{friendlyError(error)}</Notice>}
+      {loading && <Loading />}
+
       {stale.length > 0 && (
-        <div className="mt-3 rounded-2xl bg-mist p-4">
-          <p className="text-base text-ink/80">
-            {stale.length} photo(s) have a category that no longer exists.
+        <div className="mb-3 rounded-xl bg-mist p-3">
+          <p className="text-sm text-ink/80">
+            {stale.length} {stale.length === 1 ? L.one : L.many} with a category
+            that no longer exists.
           </p>
-          <button onClick={fixAll} className="btn-primary mt-3 w-full">
-            Move them to “{galleryCategories[0]}”
+          <button onClick={fixAll} className="btn-primary btn-sm mt-2 w-full">
+            Move to “{galleryCategories[0]}”
           </button>
         </div>
       )}
 
       {!loading && items.length === 0 && !error && (
-        <div className="mt-10 rounded-3xl border-2 border-dashed border-ink/25 bg-white p-8 text-center">
-          <h3 className="text-2xl">No photos yet</h3>
-          <p className="mx-auto mt-2 max-w-xs text-base text-ink/70">
-            Tap <b>Add photos</b> below. They will appear in your website
-            gallery.
-          </p>
-        </div>
+        <Empty icon={Images} title={`No ${L.many} yet`}>
+          Tap <b>Add {L.many}</b>. You can pick several at once.
+        </Empty>
       )}
 
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {items.length > 0 && (
+        <p className="mb-3 text-xs text-ink/65">
+          {items.length} {items.length === 1 ? L.one : L.many} · tap one to edit
+        </p>
+      )}
+
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
         {items.map((g) => (
           <button
             key={g.id}
             onClick={() => setEditing(g)}
-            className="relative aspect-square overflow-hidden rounded-2xl bg-mist text-left"
+            className="relative aspect-square overflow-hidden rounded-xl border border-ink/10 bg-mist text-left"
           >
             <img
               src={g.src}
-              alt={g.title || "Gallery photo"}
+              alt={g.title || cap(L.one)}
               loading="lazy"
               className="h-full w-full object-contain"
             />
-            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/85 to-transparent px-3 pb-2 pt-8 text-sm font-bold text-white">
+            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 to-transparent px-2 pb-1.5 pt-6 text-xs font-semibold text-white">
               <span className="block truncate">{g.title || "No title"}</span>
-              {useCats && (
-                <span className="block truncate font-semibold text-white/80">
-                  {galleryCategories.includes(g.category)
-                    ? g.category
-                    : "No category"}
+              {useCats && !galleryCategories.includes(g.category) && (
+                <span className="block truncate text-white/80">
+                  No category
                 </span>
               )}
             </span>
@@ -336,22 +323,19 @@ export default function Gallery({ notify }) {
         ))}
       </div>
 
-      <button
+      <Fab
+        icon={ImagePlus}
         onClick={() => input.current?.click()}
         disabled={Boolean(progress)}
-        className="fixed bottom-28 left-1/2 z-30 flex h-16 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-brand-dark px-8 text-lg font-bold text-white shadow-xl transition active:scale-95 disabled:opacity-90"
-        style={{ marginBottom: "env(safe-area-inset-bottom)" }}
       >
         {progress ? (
           <>
             <Spinner /> {progress}
           </>
         ) : (
-          <>
-            <ImagePlus className="h-6 w-6" /> Add photos
-          </>
+          `Add ${L.many}`
         )}
-      </button>
+      </Fab>
 
       {editing && (
         <PhotoForm

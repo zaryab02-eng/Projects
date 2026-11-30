@@ -10,28 +10,17 @@ import Settings from "./components/Settings";
 import { Spinner, useToast } from "./components/ui";
 import { SiteProvider, useSite } from "./lib/site";
 
-const allTabs = [
-  { id: "products", label: "Products", title: "Products", Icon: Package },
-  { id: "gallery", label: "Photos", title: "Photos", Icon: Images },
-  {
-    id: "restorations",
-    label: "Projects",
-    title: "Before & After",
-    Icon: Wrench,
-    feature: "restorations",
-  },
-  { id: "settings", label: "Settings", title: "Settings", Icon: Cog },
-];
+const TAB_IDS = ["products", "gallery", "restorations", "settings"];
 
 function SetupNeeded() {
   return (
     <div className="flex min-h-full flex-col justify-center bg-ink p-8 text-paper">
-      <h1 className="text-3xl">Almost there</h1>
+      <h1 className="text-2xl">Almost there</h1>
       <p className="mt-3 text-paper/80">
         The Firebase details are missing. Copy{" "}
         <code className="rounded bg-white/10 px-1.5">.env.example</code> to{" "}
         <code className="rounded bg-white/10 px-1.5">.env</code>, fill in the
-        values (README, section 1), then restart{" "}
+        values (README, section 4), then restart{" "}
         <code className="rounded bg-white/10 px-1.5">npm run dev</code>.
       </p>
     </div>
@@ -39,33 +28,46 @@ function SetupNeeded() {
 }
 
 function Shell({ user }) {
-  const { siteName, features } = useSite();
-  const tabs = allTabs.filter(
-    (t) => !t.feature || features.includes(t.feature),
-  );
-  const [tab, setTabState] = useState(() => {
+  const { siteName, features, labels } = useSite();
+
+  // Only the sections this website really has, named the way the website names them
+  const tabs = [
+    { id: "products", label: labels.products.tab, Icon: Package },
+    { id: "gallery", label: labels.gallery.tab, Icon: Images },
+    ...(features.includes("restorations")
+      ? [{ id: "restorations", label: labels.restorations.tab, Icon: Wrench }]
+      : []),
+    { id: "settings", label: "Settings", Icon: Cog },
+  ];
+
+  // Remember the tab, so a refresh keeps you where you were
+  const [saved, setSaved] = useState(() => {
     try {
-      const saved = sessionStorage.getItem("storepilot-tab");
-      return allTabs.some((t) => t.id === saved) ? saved : "products";
+      const s = sessionStorage.getItem("storepilot-tab");
+      return TAB_IDS.includes(s) ? s : "products";
     } catch {
       return "products";
     }
   });
+  const tab = tabs.some((t) => t.id === saved) ? saved : "products";
   const setTab = (id) => {
-    setTabState(id);
+    setSaved(id);
     try {
       sessionStorage.setItem("storepilot-tab", id);
     } catch {}
   };
+
   const [toastNode, notify] = useToast();
-  const title = tabs.find((t) => t.id === tab)?.title || "";
+  const title = tabs.find((t) => t.id === tab)?.label || "";
 
   return (
     <div className="flex h-full flex-col">
-      <header className="safe-top border-b-2 border-ink/10 bg-white">
-        <div className="px-5 py-3">
-          <h1 className="text-2xl">{title}</h1>
-          <p className="truncate text-sm text-ink/70">{siteName}</p>
+      <header className="safe-top border-b border-ink/10 bg-white">
+        <div className="flex items-baseline justify-between gap-3 px-4 py-3">
+          <h1 className="text-lg">{title}</h1>
+          <p className="min-w-0 truncate text-xs font-medium text-ink/60">
+            {siteName}
+          </p>
         </div>
       </header>
 
@@ -77,7 +79,7 @@ function Shell({ user }) {
       </main>
 
       <nav
-        className="safe-bottom z-40 border-t-2 border-ink/10 bg-white"
+        className="safe-bottom z-40 border-t border-ink/10 bg-white"
         aria-label="Sections"
       >
         <ul
@@ -90,13 +92,13 @@ function Shell({ user }) {
                 <button
                   onClick={() => setTab(id)}
                   aria-current={on ? "page" : undefined}
-                  className={`flex w-full flex-col items-center gap-1 border-t-4 py-2.5 text-base font-bold transition ${
+                  className={`flex w-full flex-col items-center gap-0.5 border-t-2 pb-2 pt-2 text-xs font-semibold transition ${
                     on
                       ? "border-brand-dark text-brand-dark"
-                      : "border-transparent text-ink/65"
+                      : "border-transparent text-ink/60"
                   }`}
                 >
-                  <Icon className="h-7 w-7" strokeWidth={on ? 2.4 : 1.8} />
+                  <Icon className="h-6 w-6" strokeWidth={on ? 2.3 : 1.7} />
                   {label}
                 </button>
               </li>

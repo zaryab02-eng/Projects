@@ -62,16 +62,16 @@ export default function Login() {
         <img
           src="/icon-192.png"
           alt=""
-          className="mb-6 h-16 w-16 rounded-2xl"
+          className="mb-5 h-14 w-14 rounded-2xl"
         />
-        <h1 className="text-4xl leading-tight">StorePilot</h1>
-        <p className="mt-2 text-lg text-paper/80">
-          Sign in to change your website.
+        <h1 className="text-3xl leading-tight">StorePilot</h1>
+        <p className="mt-1.5 text-[15px] text-paper/75">
+          Sign in to manage your website.
         </p>
 
-        <form onSubmit={submit} className="mt-8 space-y-5">
+        <form onSubmit={submit} className="mt-7 space-y-4">
           <label className="block">
-            <span className="mb-2 block text-base font-bold">Email</span>
+            <span className="mb-1.5 block text-sm font-semibold">Email</span>
             <input
               type="email"
               required
@@ -84,7 +84,7 @@ export default function Login() {
           </label>
 
           <label className="block">
-            <span className="mb-2 block text-base font-bold">Password</span>
+            <span className="mb-1.5 block text-sm font-semibold">Password</span>
             <div className="relative">
               <input
                 type={show ? "text" : "password"}
@@ -92,12 +92,12 @@ export default function Login() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="input pr-24"
+                className="input pr-20"
               />
               <button
                 type="button"
                 onClick={() => setShow((s) => !s)}
-                className="absolute right-2 top-1/2 h-11 -translate-y-1/2 rounded-xl px-3 text-base font-bold text-brand-dark"
+                className="absolute right-1.5 top-1/2 h-10 -translate-y-1/2 rounded-lg px-3 text-sm font-semibold text-brand-dark"
               >
                 {show ? "Hide" : "Show"}
               </button>
@@ -105,12 +105,12 @@ export default function Login() {
           </label>
 
           {error && (
-            <p className="rounded-2xl bg-[#b4141a] px-4 py-3 text-base font-semibold text-white">
+            <p className="rounded-xl bg-[#b4141a] px-4 py-3 text-sm font-semibold text-white">
               {error}
             </p>
           )}
           {info && (
-            <p className="rounded-2xl bg-brand-dark px-4 py-3 text-base font-semibold text-white">
+            <p className="rounded-xl bg-brand-dark px-4 py-3 text-sm font-semibold text-white">
               {info}
             </p>
           )}
@@ -125,7 +125,7 @@ export default function Login() {
           <button
             type="button"
             onClick={reset}
-            className="w-full py-3 text-base font-semibold text-paper/80 underline underline-offset-4"
+            className="w-full py-2.5 text-sm font-semibold text-paper/80 underline underline-offset-4"
           >
             Forgot password?
           </button>
