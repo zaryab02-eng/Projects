@@ -64,7 +64,7 @@ export default function Login() {
           alt=""
           className="mb-6 h-16 w-16 rounded-2xl"
         />
-        <h1 className="text-4xl leading-tight">Website Admin</h1>
+        <h1 className="text-4xl leading-tight">StorePilot</h1>
         <p className="mt-2 text-lg text-paper/80">
           Sign in to change your website.
         </p>
