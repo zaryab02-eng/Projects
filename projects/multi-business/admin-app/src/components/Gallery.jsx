@@ -22,10 +22,15 @@ import {
 } from "./ui";
 
 function PhotoForm({ item, items, onClose, notify }) {
-  const { siteId } = useSite();
+  const { siteId, features, galleryCategories } = useSite();
+  const useCats =
+    features.includes("gallery-categories") && galleryCategories.length > 0;
   const [confirmNode, ask] = useConfirm();
   const [title, setTitle] = useState(item.title || "");
   const [description, setDescription] = useState(item.description || "");
+  const [category, setCategory] = useState(
+    item.category || galleryCategories[0] || "",
+  );
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const index = items.findIndex((x) => x.id === item.id);
@@ -41,7 +46,12 @@ function PhotoForm({ item, items, onClose, notify }) {
         });
       await setDoc(
         doc(db, "sites", siteId, "gallery", item.id),
-        { src, title: title.trim(), description: description.trim() },
+        {
+          src,
+          title: title.trim(),
+          description: description.trim(),
+          ...(useCats ? { category } : {}),
+        },
         { merge: true },
       );
       notify("Saved");
@@ -120,6 +130,24 @@ function PhotoForm({ item, items, onClose, notify }) {
             aspect="aspect-[4/3]"
             removable={Boolean(file)}
           />
+          {useCats && (
+            <Field
+              label="Category"
+              hint="Used for the filter buttons on the website."
+            >
+              <select
+                className="input"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                {galleryCategories.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           <Field
             label="Title"
             hint={`Shown large when someone opens the photo. ${title.length}/24`}
@@ -129,7 +157,7 @@ function PhotoForm({ item, items, onClose, notify }) {
               maxLength={24}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Our clinic visit"
+              placeholder="e.g. Workshop bench"
             />
           </Field>
           <Field label="Caption (optional)" hint={`${description.length}/180`}>
@@ -168,7 +196,9 @@ function PhotoForm({ item, items, onClose, notify }) {
 }
 
 export default function Gallery({ notify }) {
-  const { siteId } = useSite();
+  const { siteId, features, galleryCategories } = useSite();
+  const useCats =
+    features.includes("gallery-categories") && galleryCategories.length > 0;
   const { items, loading, error } = useCollection("gallery");
   const [editing, setEditing] = useState(null);
   const [progress, setProgress] = useState(null);
@@ -189,6 +219,7 @@ export default function Gallery({ notify }) {
           src,
           title: "",
           description: "",
+          ...(useCats ? { category: galleryCategories[0] } : {}),
           order: Date.now() + i,
         });
         done++;
@@ -217,7 +248,9 @@ export default function Gallery({ notify }) {
 
       {items.length > 0 && (
         <p className="text-base text-ink/70">
-          Tap a photo to give it a title or remove it.
+          {useCats
+            ? "Tap a photo to change its category or title, or to remove it."
+            : "Tap a photo to give it a title or remove it."}
         </p>
       )}
       {!loading && items.length > 0 && items.length < 8 && (
@@ -259,8 +292,13 @@ export default function Gallery({ notify }) {
               loading="lazy"
               className="h-full w-full object-contain"
             />
-            <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-ink/85 to-transparent px-3 pb-2 pt-8 text-sm font-bold text-white">
-              {g.title || "No title"}
+            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/85 to-transparent px-3 pb-2 pt-8 text-sm font-bold text-white">
+              <span className="block truncate">{g.title || "No title"}</span>
+              {useCats && (
+                <span className="block truncate font-semibold text-white/80">
+                  {g.category || galleryCategories[0]}
+                </span>
+              )}
             </span>
           </button>
         ))}

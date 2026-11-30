@@ -1,14 +1,13 @@
 import { useState, useMemo } from "react";
-import {
-  restorationProjects,
-  restorationCategories,
-} from "@/data/restorations";
+import { restorationCategories } from "@/data/restorations";
+import { useRestorations } from "@/lib/useContent";
 import type { RestorationCategory } from "@/types";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
 import { BeforeAfterSlider } from "@/components/shared/BeforeAfterSlider";
 
 export function BeforeAfterGallery() {
+  const restorationProjects = useRestorations();
   const [activeCategory, setActiveCategory] =
     useState<RestorationCategory>("All");
 
@@ -17,7 +16,7 @@ export function BeforeAfterGallery() {
       activeCategory === "All"
         ? restorationProjects
         : restorationProjects.filter((p) => p.category === activeCategory),
-    [activeCategory],
+    [activeCategory, restorationProjects],
   );
 
   return (

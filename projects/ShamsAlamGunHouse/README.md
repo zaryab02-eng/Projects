@@ -15,6 +15,7 @@ This project presents a high-trust, heritage-style brand for firearm restoration
 - Framer Motion
 - React Router DOM
 - lucide-react
+- Firebase (Firestore, read-only on the website; content is edited from the admin app)
 
 ---
 
@@ -22,6 +23,7 @@ This project presents a high-trust, heritage-style brand for firearm restoration
 
 - Premium single-page marketing layout for a firearms workshop
 - Dedicated restoration and gallery pages
+- Gallery, before/after projects and accessories are edited from the phone admin app (Firebase + Cloudinary); the `data/*.ts` files are only the fallback
 - Floating WhatsApp CTA
 - Footer with contact and business hours
 - Centralized business settings in one config file
@@ -93,7 +95,8 @@ ShamsAlamGunHouse/
 │   │   │   ├── LegacyTimeline.tsx
 │   │   │   ├── Reviews.tsx
 │   │   │   ├── Services.tsx
-│   │   │   └── WhyChooseUs.tsx
+│   │   │   ├── WhyChooseUs.tsx
+│   │   │   └── WorkshopGallery.tsx
 │   │   ├── shared/
 │   │   │   ├── BeforeAfterSlider.tsx
 │   │   │   └── ProductCard.tsx
@@ -113,6 +116,9 @@ ShamsAlamGunHouse/
 │   ├── hooks/
 │   │   ├── useCountUp.ts
 │   │   └── useScrolled.ts
+│   ├── lib/
+│   │   ├── firebase.ts
+│   │   └── useContent.ts
 │   ├── pages/
 │   │   ├── GalleryPage.tsx
 │   │   ├── Home.tsx
@@ -157,23 +163,23 @@ The WhatsApp link is built dynamically from the number in `siteConfig`, so updat
 
 ### Business identity & founding story
 
-`siteConfig.ts` tracks three separate facts about the business's history — these are intentionally kept apart and should not be merged into a single date or number:
+`siteConfig.ts` tracks the business's history. The years of trust are always counted from 1935:
 
-| Field                                          | Value                           | Meaning                                                                                                                                                            |
-| ---------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `establishedYear`                              | `1958`                          | When the family craft took shape under this name                                                                                                                   |
-| `trustYears`                                   | `100+`                          | The business's overall trust figure, used in stats and copy. The craft itself predates 1958, carried through an earlier, older family shop before a later division |
-| `independentSince` / `independentSinceDisplay` | `2023-10-03` / `3 October 2023` | When this specific shop reopened independently after the family business division                                                                                  |
+| Field                                          | Value                             | Meaning                                                                           |
+| ---------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------- |
+| `establishedYear`                              | `1935`                            | When the family craft began                                                       |
+| `trustYears`                                   | `new Date().getFullYear() - 1935` | Years of trust, always counted from 1935 (91 in 2026). Updates itself every year  |
+| `independentSince` / `independentSinceDisplay` | `2023-10-03` / `3 October 2023`   | When this specific shop reopened independently after the family business division |
 
-These are consumed in: `AboutUs.tsx` (founding story paragraph + "Years of Trust" badge), `WhyChooseUs.tsx` (section description), and indirectly in `BusinessHighlights.tsx` via the stats in `reviews.ts`.
+These are consumed in: `AboutUs.tsx` (founding story, "Years of Trust" badge, Experience pillar), `WhyChooseUs.tsx` (section description) and `BusinessHighlights.tsx` (via `businessStats` in `reviews.ts`, which uses `siteConfig.trustYears`).
 
-When editing founding-story copy anywhere on the site, use `trustYears` for the "100+ years" trust narrative — never compute it as `currentYear - establishedYear`, since that undercounts against the intended story.
+When editing founding-story copy, use `trustYears` and `establishedYear` (1935). Do not write a fixed "100+" anywhere. The Hero text says "nine decades" and `index.html` says "over 90 years".
 
 ---
 
 ## Environment variables
 
-This project supports environment variables for dynamic contact and review values.
+This project supports environment variables for dynamic contact and review values, and for the connection to the admin app (Firebase).
 
 Create a `.env` file in the project root with values such as:
 
@@ -181,9 +187,40 @@ Create a `.env` file in the project root with values such as:
 VITE_WHATSAPP_NUMBER=919415281681
 VITE_GOOGLE_REVIEWS_URL=https://g.page/your-review-link
 VITE_GOOGLE_MAPS_EMBED_URL=https://www.google.com/maps?q=your+location
+
+# Admin app connection (same four Firebase values as the admin app)
+VITE_FIREBASE_API_KEY=...
+VITE_FIREBASE_AUTH_DOMAIN=...
+VITE_FIREBASE_PROJECT_ID=...
+VITE_FIREBASE_APP_ID=...
+VITE_SITE_ID=shamsalam
 ```
 
-If these are not set, the app falls back to the defaults in [src/data/siteConfig.ts](src/data/siteConfig.ts).
+If the WhatsApp, reviews or map values are not set, the app falls back to the defaults in [src/data/siteConfig.ts](src/data/siteConfig.ts). If the Firebase values or `VITE_SITE_ID` are missing, the site shows the built-in data files instead. After changing `.env`, stop `npm run dev` and start it again.
+
+On Vercel add the same five Firebase values (Project → Settings → Environment Variables), then redeploy. Values are baked in at build time.
+
+---
+
+## Content managed from the admin app
+
+The gallery, before/after projects and accessories are edited from the phone admin app (site id `shamsalam`), not in code. See `ADMIN-README.md` for the admin app.
+
+| Website section                           | Admin app tab | Firestore path                 | Read by (hook in `src/lib/useContent.ts`) |
+| ----------------------------------------- | ------------- | ------------------------------ | ----------------------------------------- |
+| Workshop gallery (`WorkshopGallery.tsx`)  | Photos        | `sites/shamsalam/gallery`      | `useGallery`                              |
+| Before & After (`BeforeAfterGallery.tsx`) | Projects      | `sites/shamsalam/restorations` | `useRestorations`                         |
+| Accessories shop (`AccessoriesShop.tsx`)  | Products      | `sites/shamsalam/products`     | `useProducts`                             |
+
+How it behaves:
+
+- The website reads the live content once per page load. If Firebase is not set up, is empty for that section, or fails, it shows the fallback data in `src/data/gallery.ts`, `restorations.ts` and `products.ts`.
+- As soon as a section has at least one item in Firebase, only the Firebase items are shown for that section. Upload everything for a section first.
+- Gallery category names and before/after category names must match the lists in `src/data/gallery.ts` / `restorations.ts` and the admin app's `src/data/sitePresets.js`. An unknown category falls back to "Workshop" (photos) or "Full Restoration" (projects).
+- Accessories: the price is read from the product detail named **Price** (a missing price shows 0). Product category ids are mapped to names in `productCategoryNames` inside `useContent.ts`, and must match the ids in the admin app's `sitePresets.js`. Products with "Show on website" off are hidden.
+- Photos are on Cloudinary (folders `shamsalam/gallery` and `shamsalam/restorations`), not in `public/`.
+
+Files: `src/lib/firebase.ts` (connection and site id) and `src/lib/useContent.ts` (loading and mapping).
 
 ---
 
@@ -195,10 +232,8 @@ Update text directly in the data files under [src/data](src/data):
 
 - [src/data/services.ts](src/data/services.ts)
 - [src/data/reviews.ts](src/data/reviews.ts)
-- [src/data/gallery.ts](src/data/gallery.ts)
-- [src/data/products.ts](src/data/products.ts)
 - [src/data/timeline.ts](src/data/timeline.ts)
-- [src/data/restorations.ts](src/data/restorations.ts)
+- [src/data/gallery.ts](src/data/gallery.ts), [src/data/restorations.ts](src/data/restorations.ts) and [src/data/products.ts](src/data/products.ts) are only the fallback now (see "Content managed from the admin app"); the category lists inside them are still used by the filter buttons.
 
 #### Google rating
 
@@ -207,28 +242,28 @@ Update text directly in the data files under [src/data](src/data):
 
 #### Business stats (Business Highlights section)
 
-Default `businessStats` in `src/data/reviews.ts`, scaled to match the 100+ year trust story:
+Default `businessStats` in `src/data/reviews.ts`:
 
-- Years of Trust: **100+**
+- Years of Trust: **calculated** from `siteConfig.trustYears` (counts from 1935; 91+ in 2026)
 - Repairs Completed: **12,500+**
 - Restorations Completed: **1,900+**
 - Happy Customers: **5,500+**
 
-Update the `value` field per stat in that array to change these; `suffix` (`"+"`) and `label` can also be edited per entry.
+Update the `value` field per stat in that array to change the fixed numbers; `suffix` (`"+"`) and `label` can also be edited per entry. Do not hard-code the Years of Trust value.
 
 ### Photos
 
-| What                            | File location                                                  | Path is set in                                                                                                                                                             |
-| ------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hero background                 | `public/logo.png`                                              | `Hero.tsx` (`backgroundImage` style)                                                                                                                                       |
-| About Us photo                  | `public/workshop/*.jpg`                                        | `AboutUs.tsx` (`<img src>`)                                                                                                                                                |
-| Family legacy photos            | `public/family/*.jpg`                                          | `photo` field per entry in `timeline.ts` (data exists but is not yet rendered in `LegacyTimeline.tsx` — add an `<img src={gen.photo}>` there if you want these to display) |
-| Google review screenshots       | `public/reviews/review-01.png` … `review-08.png`               | `reviewScreenshots` array in `reviews.ts`                                                                                                                                  |
-| Gallery photos                  | `public/gallery/...` (exact structure depends on `gallery.ts`) | `gallery.ts`                                                                                                                                                               |
-| Restoration before/after photos | likely two fields per entry (before/after)                     | `restorations.ts`                                                                                                                                                          |
-| Product photos                  | one field per entry                                            | `products.ts`                                                                                                                                                              |
+| What                            | Where it comes from                                     | Path is set in                                                                                                                                                             |
+| ------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hero background                 | `public/logo.png`                                       | `Hero.tsx` (`backgroundImage` style)                                                                                                                                       |
+| About Us photo                  | `public/about.png`                                      | `AboutUs.tsx` (`<img src>`)                                                                                                                                                |
+| Family legacy photos            | `public/family/*.jpg`                                   | `photo` field per entry in `timeline.ts` (data exists but is not yet rendered in `LegacyTimeline.tsx` — add an `<img src={gen.photo}>` there if you want these to display) |
+| Google review screenshots       | `public/reviews/review-01.png` … `review-08.png`        | `reviewScreenshots` array in `reviews.ts`                                                                                                                                  |
+| Gallery photos                  | Admin app, Photos tab (fallback: files in `public/`)    | `useGallery` in `useContent.ts`; fallback in `gallery.ts`                                                                                                                  |
+| Restoration before/after photos | Admin app, Projects tab (fallback: picsum placeholders) | `useRestorations` in `useContent.ts`; fallback in `restorations.ts`                                                                                                        |
+| Product photos                  | Admin app, Products tab (fallback: picsum placeholders) | `useProducts` in `useContent.ts`; fallback in `products.ts`                                                                                                                |
 
-General rule: drop the image file into the matching `public/` subfolder, then either match the existing filename or update the path string in the relevant `data/*.ts` file.
+General rule: for the sections handled by the admin app, upload in the admin app. For the others, drop the image file into the matching `public/` subfolder, then either match the existing filename or update the path string in the relevant `data/*.ts` file.
 
 ### Layout and sections
 
@@ -246,6 +281,7 @@ The page sections are in [src/components/sections](src/components/sections). Eac
 
 - The current project is meant to be a polished brand website rather than a full e-commerce app.
 - The contact section is intentionally minimal and does not duplicate the footer details.
+- The Restorations page (`/restorations`) is live and shows the before/after projects from the admin app (it used to be a "Coming Soon" page).
 - For real launch content, replace demo placeholders such as the email, social URLs, and review links.
 
 ---
@@ -271,6 +307,7 @@ These files contain the section layout and visible text:
 - [src/components/sections/Services.tsx](src/components/sections/Services.tsx)
 - [src/components/sections/BeforeAfterGallery.tsx](src/components/sections/BeforeAfterGallery.tsx)
 - [src/components/sections/AccessoriesShop.tsx](src/components/sections/AccessoriesShop.tsx)
+- [src/components/sections/WorkshopGallery.tsx](src/components/sections/WorkshopGallery.tsx)
 - [src/components/sections/Reviews.tsx](src/components/sections/Reviews.tsx)
 - [src/components/sections/BusinessHighlights.tsx](src/components/sections/BusinessHighlights.tsx)
 - [src/components/sections/WhyChooseUs.tsx](src/components/sections/WhyChooseUs.tsx)
@@ -281,14 +318,12 @@ These files contain the section layout and visible text:
 Most text content is stored in these files:
 
 - [src/data/services.ts](src/data/services.ts)
-- [src/data/restorations.ts](src/data/restorations.ts)
-- [src/data/gallery.ts](src/data/gallery.ts)
-- [src/data/products.ts](src/data/products.ts)
 - [src/data/reviews.ts](src/data/reviews.ts)
 - [src/data/timeline.ts](src/data/timeline.ts)
 - [src/data/siteConfig.ts](src/data/siteConfig.ts)
+- Fallback only (live content comes from the admin app): [src/data/restorations.ts](src/data/restorations.ts), [src/data/gallery.ts](src/data/gallery.ts), [src/data/products.ts](src/data/products.ts)
 
-If you want to change wording, prices, descriptions, service titles, or review details, start here.
+If you want to change wording, service titles or review details, start here. To change gallery photos, before/after projects, accessories or their prices, use the admin app.
 
 ---
 
@@ -323,9 +358,9 @@ npm run build
 ## Recommended Editing Workflow
 
 1. Update business identity in [src/data/siteConfig.ts](src/data/siteConfig.ts)
-2. Replace placeholder images in the relevant data files and `public/` subfolders
+2. Upload gallery photos, before/after projects and accessories in the admin app
 3. Update contact details and social links
-4. Edit service/product/review/timeline copy in the data files
+4. Edit service/review/timeline copy in the data files
 5. Update SEO metadata in [index.html](index.html)
 6. Run the project locally and verify the result
 
@@ -336,9 +371,10 @@ npm run build
 When updating this project, preserve these rules:
 
 - Keep business content in the data files whenever possible
+- Gallery, before/after projects and accessories come from the admin app through the hooks in `src/lib/useContent.ts` (`useGallery`, `useRestorations`, `useProducts`). Use these hooks in components; do not import `gallery.ts`, `restorations.ts` or `products.ts` directly for the lists (only for category names)
 - Do not hard-code business details directly into components unless necessary
 - Use the existing `siteConfig` as the main source of truth for contact details
-- Use `siteConfig.establishedYear`, `siteConfig.trustYears`, and `siteConfig.independentSince(Display)` correctly and separately — never collapse them into one figure or date
+- Years of trust are counted from 1935: use `siteConfig.trustYears` (and `siteConfig.establishedYear`) everywhere. Never write a fixed "100+" and never use 1958
 - Replace placeholder images before publishing
 - Keep the business name as Sham's Alam Gun House everywhere it appears
 - Keep section vertical spacing consistent — see [Section spacing](#section-spacing) below; don't reintroduce the old, larger `py-28 sm:py-36` spacing
@@ -354,9 +390,7 @@ If you want to make the site your real business website, the most important file
 - [src/data/siteConfig.ts](src/data/siteConfig.ts) for name, address, phone, email, hours, legal info, and the founding-story fields
 - [src/data/timeline.ts](src/data/timeline.ts) for family history
 - [src/data/services.ts](src/data/services.ts) for services offered
-- [src/data/restorations.ts](src/data/restorations.ts) for before/after work
-- [src/data/gallery.ts](src/data/gallery.ts) for workshop photos
-- [src/data/products.ts](src/data/products.ts) for accessories/products
+- the admin app for before/after work, gallery photos and accessories
 - [src/data/reviews.ts](src/data/reviews.ts) for social proof and business stats
 - [index.html](index.html) for SEO and browser metadata
 
@@ -451,12 +485,12 @@ Favor extending these over writing new one-off markup — most visual consistenc
 
 ## Best Practices Followed
 
-- **Content/component separation** — all editable text, prices, and image URLs live in `src/data/`, never hardcoded inside JSX.
+- **Content/component separation** — business text lives in `src/data/`; gallery, before/after projects and accessories live in Firebase (edited from the admin app) with the data files as fallback. Nothing editable is hardcoded inside JSX.
 - **Single source of truth** — `siteConfig.ts` centralizes business identity so contact details and founding-story facts never drift out of sync between sections.
-- **Typed data contracts** — every content shape (`Product`, `Service`, `TimelineGeneration`, etc.) is defined once in `src/types/index.ts`, so a malformed data entry fails at compile time, not in the browser.
+- **Typed data contracts** — every content shape (`Product`, `Service`, `TimelineGeneration`, etc.) is defined once in `src/types/index.ts`, so a malformed data entry fails at compile time, not in the browser. Live Firebase items are mapped into these same types in `useContent.ts`.
 - **Component boundaries** — `sections/` never import from each other; shared logic lives in `shared/` or `ui/` instead, keeping each section independently movable/removable.
 - **Path aliases** (`@/`) instead of long relative imports (`../../../data/...`), configured in both `tsconfig.json` and `vite.config.ts`.
-- **Environment-driven config** — anything environment-specific (WhatsApp number, map embed, form endpoint) is read from `import.meta.env`, never hardcoded, with safe fallbacks for local development.
+- **Environment-driven config** — anything environment-specific (WhatsApp number, map embed, Firebase values, site id) is read from `import.meta.env`, never hardcoded, with safe fallbacks for local development.
 - **Consistent, tightened spacing** — see [Section spacing](#section-spacing) below.
 
 ---
@@ -473,7 +507,8 @@ All major sections use `py-16 sm:py-20` for vertical rhythm (reduced from an ear
 - **Code splitting** — `vite.config.ts` splits `react`/`react-dom`/`react-router-dom` and `framer-motion` into separate vendor chunks, so route/library code caches independently from your own code.
 - **Animate-once reveals** — `RevealOnScroll` uses `viewport={{ once: true }}`, so animations don't re-trigger or keep listening after the first play, reducing scroll-handler overhead on long pages.
 - **CSS-driven masonry & filtering** — the Workshop Gallery uses native CSS columns instead of a JS masonry library; category filters use array `.filter()` on already-loaded data rather than re-fetching.
-- **No unnecessary client state libraries** — the project relies on local component state and props; there's no global state library to ship or hydrate, since the site has no cross-page shared state yet.
+- **One Firebase read per collection per visit** — `useContent.ts` caches each collection for the page load, so several components share one read. Each visit reads the gallery, before/after and products once (counts toward the free Firestore limit shared with the other websites; see `ADMIN-README.md` section 8).
+- **No unnecessary client state libraries** — the project relies on local component state and props; there's no global state library to ship or hydrate.
 
 **For production, also consider:** converting all images to WebP/AVIF, adding explicit `width`/`height` attributes (or `aspect-ratio` CSS, already used in several sections) to prevent layout shift, and serving images from an image CDN that can resize on the fly.
 
@@ -481,10 +516,10 @@ All major sections use `py-16 sm:py-20` for vertical rhythm (reduced from an ear
 
 ## SEO Considerations
 
-- `index.html` includes descriptive `<title>`, `<meta name="description">`, Open Graph, and Twitter Card tags — update these with the real business name/description before launch.
+- `index.html` includes descriptive `<title>`, `<meta name="description">`, Open Graph, and Twitter Card tags — update these with the real business name/description before launch. They say "over 90 years of trust".
 - Semantic heading levels are used throughout (`h1` in the Hero only, `h2` for section titles via `SectionHeading`, `h3` for card/item titles) — don't skip levels when adding new sections.
-- All content is server-rendered-equivalent at build time in the sense that it's static JSX, not fetched client-side, so crawlers see full content without executing JS-heavy data fetches.
-- `alt` text is required and descriptive on every content image (see `data/*.ts` — every image entry has a paired `alt`/`title` field). Give real review screenshots distinct, descriptive `alt` text (e.g. "Google review from Punit Chand") rather than a repeated generic string.
+- Page text (services, about, reviews, contact) is static JSX. The gallery, before/after projects and accessories are loaded in the browser from Firebase after the page opens (the site is not pre-rendered), so crawlers that do not run JavaScript will not see those items.
+- `alt` text is required and descriptive on every content image. Gallery photos use the title (or caption) set in the admin app as `alt`; give real review screenshots distinct, descriptive `alt` text (e.g. "Google review from Punit Chand") rather than a repeated generic string.
 - Add a `sitemap.xml` and `robots.txt` to `public/` once the site has a real domain and (if applicable) multiple pages.
 
 ---
@@ -503,9 +538,8 @@ All major sections use `py-16 sm:py-20` for vertical rhythm (reduced from an ear
 
 ## Future Enhancements
 
-Ideas for growing this project beyond the current marketing-site scope:
+Ideas for growing this project beyond the current marketing-site scope (the admin dashboard for gallery, before/after and accessories is done: it is the shared admin app):
 
-- **Admin dashboard** — a lightweight authenticated panel to edit `data/*.ts` content without a code deploy (would likely move data from static files into a CMS or database).
 - **Online appointment booking** — a calendar/slot picker for scheduling drop-offs, backed by a booking API.
 - **Customer login** — accounts so customers can view their service history.
 - **Repair status tracking** — a "track my repair" page/portal tied to a job ID.
@@ -521,6 +555,7 @@ Ideas for growing this project beyond the current marketing-site scope:
 - **WhatsApp order automation** — a bot/Business API flow to auto-acknowledge "Buy" and booking messages.
 - **Analytics dashboard** — internal reporting on popular services/products and conversion from the contact form (the `VITE_ANALYTICS_ID` env var is already reserved for this).
 - **Legacy timeline photos** — render `gen.photo` from `timeline.ts` inside `LegacyTimeline.tsx` (currently unused data field).
+- **Editable reviews and services from the admin app** — not built yet; reviews screenshots and services still live in the data files.
 
 ---
 

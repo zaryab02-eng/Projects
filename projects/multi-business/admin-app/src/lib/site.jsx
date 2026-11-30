@@ -3,6 +3,7 @@ import { signOut } from "firebase/auth";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "../firebase";
 import { categories as defaultCategories } from "../data/products";
+import { sitePresets } from "../data/sitePresets";
 import { Spinner } from "../components/ui";
 
 /**
@@ -14,7 +15,10 @@ const SiteContext = createContext(null);
 export const useSite = () => useContext(SiteContext);
 
 export const slugify = (s) =>
-  s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 
 function Gate({ title, text, spinner }) {
   return (
@@ -25,7 +29,9 @@ function Gate({ title, text, spinner }) {
         <>
           <h1 className="text-3xl">{title}</h1>
           <p className="mt-3 max-w-sm text-paper/70">{text}</p>
-          <button onClick={() => signOut(auth)} className="btn-rose mt-8">Sign out</button>
+          <button onClick={() => signOut(auth)} className="btn-rose mt-8">
+            Sign out
+          </button>
         </>
       )}
     </div>
@@ -57,7 +63,7 @@ export function SiteProvider({ user, children }) {
           () => {
             setSite({});
             setStatus("ready");
-          }
+          },
         );
       } catch (e) {
         if (alive) setStatus("error");
@@ -70,21 +76,41 @@ export function SiteProvider({ user, children }) {
   }, [user.uid]);
 
   const value = useMemo(() => {
-    const custom = Array.isArray(site.categories) && site.categories.length > 0;
-    const categories = custom ? site.categories : defaultCategories;
+    const preset = sitePresets[siteId] || {};
+    const customSaved =
+      Array.isArray(site.categories) && site.categories.length > 0;
+    const categories = customSaved
+      ? site.categories
+      : preset.categories || defaultCategories;
     return {
       siteId,
       siteName: site.name || siteId,
       categories,
-      hasCustomCategories: custom,
+      hasCustomCategories: customSaved || Boolean(preset.categories),
       getCategory: (id) => categories.find((c) => c.id === id),
+      // extra screens / lists (empty for websites that don't need them)
+      features: site.features || preset.features || [],
+      galleryCategories:
+        site.galleryCategories || preset.galleryCategories || [],
+      restorationCategories:
+        site.restorationCategories || preset.restorationCategories || [],
     };
   }, [siteId, site]);
 
   if (status === "loading") return <Gate spinner />;
   if (status === "unlinked")
-    return <Gate title="Account not linked" text="This login is not connected to a website yet. Please contact the person who set up your website." />;
+    return (
+      <Gate
+        title="Account not linked"
+        text="This login is not connected to a website yet. Please contact the person who set up your website."
+      />
+    );
   if (status === "error")
-    return <Gate title="Could not load" text="Please check your internet connection and the Firestore rules, then sign in again." />;
+    return (
+      <Gate
+        title="Could not load"
+        text="Please check your internet connection and the Firestore rules, then sign in again."
+      />
+    );
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>;
 }

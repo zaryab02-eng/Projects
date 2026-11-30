@@ -1,8 +1,8 @@
 # PROJECT PROGRESS (read this first in a new chat)
 
-Last updated: 28 Nov 2026
+Last updated: 30 Nov 2026
 
-## STATUS: LIVE (SEO / pre-render update built, build check pending)
+## STATUS: LIVE (SEO / pre-render update built, build check pending; Gun House connection built, upload and go-live pending)
 
 Both the website and the admin app are deployed on Cloudflare Pages and working. The owner can log in on his phone and
 change products, categories and gallery photos, and the website shows the changes straight away.
@@ -11,22 +11,29 @@ On 23 Nov 2026 the website was updated for search engines (pre-rendering, produc
 name / location were standardised. On 28 Nov 2026 new favicons were added and the navbar WhatsApp button was removed.
 Mark the SEO update as fully done after `npm run build` passes with no errors and the live site is checked.
 
+On 30 Nov 2026 a second website (Sham's Alam Gun House, site id `shamsalam`) was connected to the same admin app. See the
+update at the bottom of the "Update" sections below.
+
 ## Documents (which file to read for what)
 
 - `ADMIN-README.md`: the admin app (setup, data format, design rules, limits, troubleshooting)
-- `WEBSITE-README.md`: the website (setup, where to change things, SEO, pause switch, troubleshooting)
+- `WEBSITE-README.md`: the Natusz website (setup, where to change things, SEO, pause switch, troubleshooting)
 - `PROGRESS.md` (this file): status, ids, what is done, what is next
+- Sham's Alam Gun House `README.md` (in its own project): the Gun House website
 
 ## What we built
 
 1. **Website** for Neu Natusz Healthcare Private Limited (React + Vite + pre-rendering). Folder: `natusz-website`
-2. **Admin app** (installable phone app, login, edits products / categories / gallery). Folder: `admin-app`
+2. **Admin app** (installable phone app, login, edits products / categories / gallery / before-after). Folder: `admin-app`
    (was `admin app`). One admin app is meant to serve many future websites.
+3. **Website for Sham's Alam Gun House** (React + TypeScript + Vite, Gorakhpur). Its own project, hosted on Vercel.
+   Connected to the same admin app with site id `shamsalam`.
 
-Both projects live in ONE GitHub repo (`zaryab02-eng/Projects`) but are deployed as TWO separate Cloudflare Pages projects.
-They only connect through **Firebase**. Photos are stored in **Cloudinary**. Everything is on free plans.
+The Natusz website and the admin app live in ONE GitHub repo (`zaryab02-eng/Projects`) but are deployed as TWO separate
+Cloudflare Pages projects. All websites connect to the admin app only through **Firebase**. Photos are stored in **Cloudinary**.
+Everything is on free plans.
 
-## Company facts to keep consistent everywhere
+## Company facts to keep consistent everywhere (Natusz)
 
 - Name: **Neu Natusz Healthcare Private Limited**; abbreviated **Neu Natusz Healthcare Pvt Ltd**
 - Location: **Dombivli, Thane, Maharashtra 421203** only (never any other city)
@@ -35,24 +42,27 @@ They only connect through **Firebase**. Photos are stored in **Cloudinary**. Eve
 
 ## Accounts and ids (no secrets here)
 
-| Thing                                    | Value                                                                              |
-| ---------------------------------------- | ---------------------------------------------------------------------------------- |
-| GitHub repo                              | `zaryab02-eng/Projects` (holds both folders)                                       |
-| Cloudflare Pages projects                | website: `natusz-website`, admin: `natusz-admin` (Root directory = each folder)    |
-| Firebase project id                      | `storepilot-8a157` (Firestore in asia-south1, Mumbai)                              |
-| Site id for this website                 | `natusz`                                                                           |
-| Firestore `sites/natusz`                 | field `name` = `Natusz Healthcare`; also holds `categories` (set by the admin app) |
-| Firestore `users/<the owner's User UID>` | field `siteId` = `natusz`                                                          |
-| Cloudinary cloud name                    | `lfpnw5u1`                                                                         |
-| Cloudinary upload preset                 | `sites_unsigned` (must be **Unsigned**)                                            |
+| Thing                                     | Value                                                                                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| GitHub repo                               | `zaryab02-eng/Projects` (holds `natusz-website` and `admin-app`)                                                          |
+| Cloudflare Pages projects                 | website: `natusz-website`, admin: `natusz-admin` (Root directory = each folder)                                           |
+| Firebase project id                       | `storepilot-8a157` (Firestore in asia-south1, Mumbai), shared by all websites                                             |
+| Site id for the Natusz website            | `natusz`                                                                                                                  |
+| Firestore `sites/natusz`                  | field `name` = `Natusz Healthcare`; also holds `categories` (set by the admin app)                                        |
+| Firestore `users/<the owner's User UID>`  | field `siteId` = `natusz`                                                                                                 |
+| Site id for Sham's Alam Gun House         | `shamsalam` (same Firebase project and Cloudinary; photos go to folders `shamsalam/gallery` and `shamsalam/restorations`) |
+| Firestore `sites/shamsalam`               | field `name` = `Sham's Alam Gun House`                                                                                    |
+| Firestore `users/<Gun House owner's UID>` | field `siteId` = `shamsalam` (his own login, separate from the Natusz one)                                                |
+| Cloudinary cloud name                     | `lfpnw5u1`                                                                                                                |
+| Cloudinary upload preset                  | `sites_unsigned` (must be **Unsigned**)                                                                                   |
 
-Live addresses: website `natusz.pages.dev`, admin `__________.pages.dev` (fill in)
+Live addresses: website `natusz.pages.dev`, admin `__________.pages.dev` (fill in), Gun House `shamsalamgunhouse.vercel.app`
 
-The 4 Firebase values (apiKey, authDomain, projectId, appId) are in the `.env` files and in the Cloudflare variables.
+The 4 Firebase values (apiKey, authDomain, projectId, appId) are in the `.env` files and in the Cloudflare / Vercel variables.
 The Firebase web API key is public by design (it is in every visitor's browser). Never share the Cloudinary API secret. It is never needed.
 
 Environment variable lists and the exact names are in `ADMIN-README.md` (section 4C) and `WEBSITE-README.md` (section 5).
-No quotes, no spaces around `=`. After changing a variable on Cloudflare, redeploy (Deployments → Retry deployment).
+No quotes, no spaces around `=`. After changing a variable on Cloudflare or Vercel, redeploy.
 
 ## DONE
 
@@ -69,6 +79,8 @@ No quotes, no spaces around `=`. After changing a variable on Cloudflare, redepl
 - [x] Admin app redesigned for non-technical users (24 Nov)
 - [x] Website favicons replaced with the new generated set (28 Nov)
 - [x] Navbar "Enquire" WhatsApp button removed; floating WhatsApp button stays (28 Nov)
+- [x] Sham's Alam Gun House connected to the admin app: Projects (Before & After) tab, photo categories, `sitePresets.js`, new `restorations` rule (30 Nov)
+- [x] Gun House `users` and `sites` documents created in Firebase for `shamsalam` (30 Nov)
 
 ## How to update the live sites later
 
@@ -82,7 +94,7 @@ No quotes, no spaces around `=`. After changing a variable on Cloudflare, redepl
    ```
 4. Cloudflare rebuilds BOTH projects automatically (normal, free). Wait a few minutes.
 5. If you change an environment variable on Cloudflare, redeploy that project.
-6. After adding, renaming or deleting products in the admin app, redeploy the WEBSITE project (Deployments → Retry deployment) so product pages and the sitemap update.
+6. After adding, renaming or deleting products in the admin app, redeploy the Natusz WEBSITE project (Deployments → Retry deployment) so product pages and the sitemap update. (The Gun House site does not need this.)
 
 If VS Code shows no changes to push: save the files (`Ctrl + S`), check they are inside the repo folder, and run `git status`.
 
@@ -90,6 +102,7 @@ If VS Code shows no changes to push: save the files (`Ctrl + S`), check they are
 
 Follow `ADMIN-README.md`, section 7 (checklist) and section 5 (create the owner's login). Short version: new id (e.g. `clientb`),
 same 4 Firebase values, `VITE_SITE_ID=clientb`, copy the shared `src/lib` files and the product card / pop-up logic.
+If the site needs Before & After or photo categories, add its id to `src/data/sitePresets.js` in the admin app.
 
 ## Possible next steps (all optional)
 
@@ -108,13 +121,23 @@ same 4 Firebase values, `VITE_SITE_ID=clientb`, copy the shared `src/lib` files 
 - If every product is deleted, the website shows its built-in samples. Use "Show on website" off to hide things.
 - Product fields suit catalogue-style websites. Very different site types need different fields.
 - Keep folder names without spaces.
-- A product's web address comes from its name. Renaming a product changes its link.
+- A product's web address comes from its name (Natusz). Renaming a product changes its link.
 - When something breaks: press F12 → Console, copy the red error, and send it with the file named in the error.
 
 ## How to continue in a new chat
 
 Paste this file, then say what you want to do next and any error text you see. Also attach the file the error names
 (for example `Settings.jsx`) so it can be fixed with the real code in front of it.
+
+---
+
+## Update 30 Nov 2026 (Sham's Alam Gun House connected to the admin app)
+
+- Second website connected: Sham's Alam Gun House (`shamsalam`). Same Firebase project, same Cloudinary, same admin app. It has its own login and its own `users` and `sites` documents.
+- Admin app: new Projects (Before & After) tab, a Category box on photos, per-site settings in `src/data/sitePresets.js`. Files: `sitePresets.js` (new), `Restorations.jsx` (new), `lib/site.jsx`, `App.jsx`, `components/Gallery.jsx`, `firestore.rules` (new `restorations` block). Natusz is not affected (its tabs and data are unchanged).
+- Gun House website: now reads photos, before/after projects and accessories from Firebase, with its old data files as fallback. New files `src/lib/firebase.ts`, `src/lib/useContent.ts`. Changed: `WorkshopGallery.tsx`, `BeforeAfterGallery.tsx`, `AccessoriesShop.tsx`, `RestorationsPage.tsx` (the "Coming Soon" page is now the real before/after page).
+- Gun House years of trust now counted from 1935 (91+ in 2026, calculated each year): `siteConfig.ts`, `reviews.ts`, `AboutUs.tsx`, `index.html`.
+- Still to do: [ ] publish the new `firestore.rules` in Firebase, [ ] push the admin app and check the Cloudflare build, [ ] upload the real photos, before/after pairs and accessories (with Price) in the admin app, [ ] add the 5 Firebase variables on Vercel for the Gun House site and redeploy, [ ] check `Hero.tsx`, `timeline.ts` and `Footer.tsx` of Gun House for old "100 years" text, [ ] optional: change `setItems(mapped.length ? mapped : fallback)` to `setItems(mapped)` in `useContent.ts` once everything is uploaded, so the old sample data never shows.
 
 ---
 

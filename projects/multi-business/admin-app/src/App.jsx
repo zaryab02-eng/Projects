@@ -1,18 +1,26 @@
 import { useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { Package, Images, Settings as Cog } from "lucide-react";
+import { Package, Images, Wrench, Settings as Cog } from "lucide-react";
 import { auth, firebaseReady } from "./firebase";
 import Login from "./components/Login";
 import Products from "./components/Products";
 import Gallery from "./components/Gallery";
+import Restorations from "./components/Restorations";
 import Settings from "./components/Settings";
 import { Spinner, useToast } from "./components/ui";
 import { SiteProvider, useSite } from "./lib/site";
 
-const tabs = [
-  { id: "products", label: "Products", Icon: Package },
-  { id: "gallery", label: "Photos", Icon: Images },
-  { id: "settings", label: "Settings", Icon: Cog },
+const allTabs = [
+  { id: "products", label: "Products", title: "Products", Icon: Package },
+  { id: "gallery", label: "Photos", title: "Photos", Icon: Images },
+  {
+    id: "restorations",
+    label: "Projects",
+    title: "Before & After",
+    Icon: Wrench,
+    feature: "restorations",
+  },
+  { id: "settings", label: "Settings", title: "Settings", Icon: Cog },
 ];
 
 function SetupNeeded() {
@@ -31,10 +39,13 @@ function SetupNeeded() {
 }
 
 function Shell({ user }) {
-  const { siteName } = useSite();
+  const { siteName, features } = useSite();
+  const tabs = allTabs.filter(
+    (t) => !t.feature || features.includes(t.feature),
+  );
   const [tab, setTab] = useState("products");
   const [toastNode, notify] = useToast();
-  const title = tabs.find((t) => t.id === tab).label;
+  const title = tabs.find((t) => t.id === tab)?.title || "";
 
   return (
     <div className="flex h-full flex-col">
@@ -48,6 +59,7 @@ function Shell({ user }) {
       <main className="flex-1 overflow-y-auto">
         {tab === "products" && <Products notify={notify} />}
         {tab === "gallery" && <Gallery notify={notify} />}
+        {tab === "restorations" && <Restorations notify={notify} />}
         {tab === "settings" && <Settings user={user} notify={notify} />}
       </main>
 
@@ -55,7 +67,9 @@ function Shell({ user }) {
         className="safe-bottom z-40 border-t-2 border-ink/10 bg-white"
         aria-label="Sections"
       >
-        <ul className="grid grid-cols-3">
+        <ul
+          className={`grid ${tabs.length === 4 ? "grid-cols-4" : "grid-cols-3"}`}
+        >
           {tabs.map(({ id, label, Icon }) => {
             const on = tab === id;
             return (

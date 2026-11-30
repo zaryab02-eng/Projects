@@ -1,17 +1,19 @@
 import { useMemo, useState } from "react";
-import { products } from "@/data/products";
+import { useProducts } from "@/lib/useContent";
 import type { ProductCategory } from "@/types";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
 import { ProductCard } from "@/components/shared/ProductCard";
 
-const allCategories = Array.from(
-  new Set(products.map((p) => p.category)),
-) as ProductCategory[];
-
 export function AccessoriesShop() {
+  const products = useProducts();
   const [activeCategory, setActiveCategory] = useState<ProductCategory | "All">(
     "All",
+  );
+
+  const allCategories = useMemo(
+    () => Array.from(new Set(products.map((p) => p.category))),
+    [products],
   );
 
   const filtered = useMemo(
@@ -19,7 +21,7 @@ export function AccessoriesShop() {
       activeCategory === "All"
         ? products
         : products.filter((p) => p.category === activeCategory),
-    [activeCategory],
+    [activeCategory, products],
   );
 
   return (

@@ -1,29 +1,29 @@
 # Website Admin: one phone app for many websites
 
-Last updated: 24 Nov 2026
+Last updated: 30 Nov 2026
 
 ## 0. Quick facts (read this first in a new chat)
 
-| Item                        | Value                                                                                                    |
-| --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| What it is                  | Installable phone app (PWA) where a website owner changes his own website: products, photos, categories  |
-| Stack                       | React + Vite + Tailwind, Firebase Auth + Firestore, Cloudinary (photos), Cloudflare Pages (hosting)      |
-| Folder                      | `admin-app` (inside the repo `zaryab02-eng/Projects`, next to `natusz-website`)                          |
-| Hosting                     | Its own Cloudflare Pages project (`natusz-admin`), separate from every website                           |
-| One app, many sites         | Each login is linked to ONE `siteId`; it only sees and edits that site                                   |
-| Language                    | Simple English only                                                                                      |
-| Never change without asking | Firestore data format (section 3), `firestore.rules`, the Cloudinary upload logic in `src/lib/upload.js` |
-| Keep                        | `noindex` and the title "Website Admin" in `index.html` (so Google never lists the admin)                |
+| Item                        | Value                                                                                                                                                                                                    |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What it is                  | Installable phone app (PWA) where a website owner changes his own website: products, photos, categories (and before/after projects for sites that need it)                                               |
+| Stack                       | React + Vite + Tailwind, Firebase Auth + Firestore, Cloudinary (photos), Cloudflare Pages (hosting)                                                                                                      |
+| Folder                      | `admin-app` (inside the repo `zaryab02-eng/Projects`, next to `natusz-website`)                                                                                                                          |
+| Hosting                     | Its own Cloudflare Pages project (`natusz-admin`), separate from every website                                                                                                                           |
+| One app, many sites         | Each login is linked to ONE `siteId`; it only sees and edits that site. Sites so far: `natusz`, `shamsalam`. Extra screens for a site (like Before & After) are switched on in `src/data/sitePresets.js` |
+| Language                    | Simple English only                                                                                                                                                                                      |
+| Never change without asking | Firestore data format (section 3), `firestore.rules`, the Cloudinary upload logic in `src/lib/upload.js`                                                                                                 |
+| Keep                        | `noindex` and the title "Website Admin" in `index.html` (so Google never lists the admin)                                                                                                                |
 
 ```
                          ┌────────────────────────────────────────────┐
  Admin app (ONE copy,    │ Firebase (ONE project)                     │       Website A  (natusz)
  hosted once) ──────────►│  Auth:      logins                         │◄────── reads sites/natusz/...
   login → users/{uid}    │  Firestore: users/{uid}   → siteId         │
-  → edits its own site   │             sites/natusz/...               │◄────── Website B  (clientb)
-                         │             sites/clientb/...              │        reads sites/clientb/...
+  → edits its own site   │             sites/natusz/...               │◄────── Website B  (shamsalam)
+                         │             sites/shamsalam/...            │        reads sites/shamsalam/...
                          └────────────────────────────────────────────┘
-  photos ──► Cloudinary (free), stored in folders  natusz/…  clientb/…
+  photos ──► Cloudinary (free), stored in folders  natusz/…  shamsalam/…
 ```
 
 ---
@@ -40,12 +40,13 @@ admin-app/
 ├─ public/                 App icons
 └─ src/
    ├─ main.jsx             Starts the app
-   ├─ App.jsx              Login check, header (tab name + site name), bottom bar: Products / Photos / Settings
+   ├─ App.jsx              Login check, header (tab name + site name), bottom bar: Products / Photos / Projects (only sites with Before & After) / Settings
    ├─ index.css            Global look: 18px base text, .input, .btn, .btn-primary, .btn-ghost, .btn-danger, .btn-rose
    ├─ firebase.js          Firebase connection, `siteUrl`, `cloudinaryReady`
-   ├─ data/products.js     DEFAULT categories + 18 sample products (used by "Add samples")
-   ├─ lib/site.jsx         Finds which site the login manages; provides siteId, siteName, categories, getCategory, slugify
-   ├─ lib/useCollection.js Live list from sites/{siteId}/{products|gallery}, sorted by `order`
+   ├─ data/products.js     DEFAULT categories + 18 sample products (used by "Add samples", Natusz medicines)
+   ├─ data/sitePresets.js  Per-site extras: which extra screens a site has (`features`), its photo and before/after category lists, its product categories. Natusz needs none
+   ├─ lib/site.jsx         Finds which site the login manages; provides siteId, siteName, categories, getCategory, slugify, features, galleryCategories, restorationCategories (from the site document, or else sitePresets.js)
+   ├─ lib/useCollection.js Live list from sites/{siteId}/{products|gallery|restorations}, sorted by `order`
    ├─ lib/upload.js        Shrinks photos on the phone, uploads to Cloudinary (unsigned preset)
    ├─ lib/useInstall.js    "Install app" logic (Android / iPhone)
    └─ components/
@@ -54,7 +55,8 @@ admin-app/
       │                    friendlyError
       ├─ Login.jsx         Email + password, Show/Hide, Forgot password
       ├─ Products.jsx      Product list + product form
-      ├─ Gallery.jsx       Photo grid + photo form (shown to the owner as "Photos")
+      ├─ Gallery.jsx       Photo grid + photo form (shown to the owner as "Photos"); has a Category box on sites with photo categories
+      ├─ Restorations.jsx  Before & After screen (tab "Projects"): list + form with a Before photo and an After photo
       ├─ Categories.jsx    Edit categories (opened from Settings)
       └─ Settings.jsx      Site name, categories, see website, sign out, "More options" (install, samples)
 ```
@@ -66,7 +68,9 @@ admin-app/
 - **Products tab:** list of big rows (photo, name, price · category, "Hidden from website" label). Search box appears only when there are more than 8 products. Big **Add product** button at the bottom.
 - **Product form (opens as a panel with a big Back button):** Photo, Product name, Price (₹), Category, Short description, "Show on website" (Yes/No). A **More details** button opens: pack size, composition, form, how to use, any other detail, and "Show on home page".
 - **Photos tab:** grid of photos with titles, big **Add photos** button (several at once). Tap a photo: title (max 24 characters), caption (max 180), Earlier / Later (order), Delete.
-- **Settings tab:** site name, Product categories, See my website (only if `VITE_SITE_URL` is set), Signed in as + Sign out. **More options** (collapsed): Install app, Add sample products.
+- **Photos tab, sites with photo categories (e.g. Gun House):** the photo form also has a **Category** box, used for the filter buttons on the website.
+- **Projects tab (only sites with Before & After, e.g. `shamsalam`):** list of projects (small before + after pictures, title, category), big **Add before & after** button. The form has a Before photo, an After photo, title, category, "About this project" and "Work done" (one item per line), plus Earlier / Later (order) and Delete.
+- **Settings tab:** site name, Product categories, See my website (only if `VITE_SITE_URL` is set), Signed in as + Sign out. **More options** (collapsed): Install app, Add sample products. For sites like `shamsalam`, do not use "Add sample products" (those are Natusz medicines).
 - **Safety:** every delete asks "Are you sure?" with two large buttons (no browser pop-ups). Every save shows a message at the top of the screen.
 
 ### Design rules (keep these when changing the UI)
@@ -87,12 +91,18 @@ Target user: a non-technical owner aged 40 to 50 on a phone.
 ```
 users/{uid}                      siteId (string)            ← links a login to one website; created by hand
 sites/{siteId}                   name (string), categories (array)
+                                 optional: features (array of text, e.g. "restorations", "gallery-categories"),
+                                 galleryCategories (array of text), restorationCategories (array of text)
+                                 ← if missing, src/data/sitePresets.js is used
    categories[i]                 { id, name, blurb, color }
 sites/{siteId}/products/{id}     name, category (category id or "others"), description,
                                  details: [ { label, value }, ... ],
                                  pack, form, composition      ← copied from details named "Pack size", "Form", "Composition"
                                  featured (bool), visible (bool), image (Cloudinary URL or ""), visual ("tube"|"jar"|"bottle"), order (number)
 sites/{siteId}/gallery/{id}      src (Cloudinary URL), title, description, order (number)
+                                 optional: category (text, only for sites with photo categories)
+sites/{siteId}/restorations/{id} title, category, description, workPerformed (array of text),
+                                 beforeImage (Cloudinary URL), afterImage (Cloudinary URL), order (number)
 ```
 
 Notes:
@@ -100,8 +110,10 @@ Notes:
 - **Price** is saved as a detail `{ label: "Price", value: "250" }`. The website shows it in bold with ₹.
 - `visual` is kept (default "tube") because the website uses it when a product has no photo; the owner no longer sees it.
 - Category `color` is kept (default `#059EA9`) because the website uses it for no-photo products; the owner no longer sees a colour picker.
-- Photos are shrunk on the phone before upload (products 1200px, gallery 1600px). Deleting a photo removes it from the website only; the file stays in Cloudinary.
-- The website makes each product's web address from its name, so renaming a product changes its link.
+- Photos are shrunk on the phone before upload (products 1200px, gallery and before/after 1600px). Deleting a photo removes it from the website only; the file stays in Cloudinary.
+- Before/after photos go to the Cloudinary folder `<siteId>/restorations`; gallery photos to `<siteId>/gallery`.
+- `shamsalam` product category ids are fixed in `sitePresets.js` and mirrored in the website's `src/lib/useContent.ts` (`productCategoryNames`). If you change one, change the other.
+- The website makes each product's web address from its name (Natusz), so renaming a product changes its link.
 
 ---
 
@@ -112,7 +124,7 @@ Notes:
 1. https://console.firebase.google.com → **Add project** (Analytics not needed).
 2. **Authentication → Get started → Email/Password → Enable.**
 3. **Firestore Database → Create database** → production mode → location `asia-south1` (Mumbai) for India.
-4. Firestore **Rules** tab: paste `firestore.rules` from this folder → **Publish**. (Anyone may read site content, only the linked login may write.)
+4. Firestore **Rules** tab: paste `firestore.rules` from this folder → **Publish**. (Anyone may read site content, only the linked login may write.) The rules also have a block for `restorations`. If you ever change the rules file, paste and Publish again.
 5. **Project settings → Your apps → Web (`</>`)** → register an app → copy `apiKey`, `authDomain`, `projectId`, `appId`.
 6. Recommended: **Authentication → Settings → User actions** → turn off **Enable create (sign-up)**.
 
@@ -151,8 +163,10 @@ After changing `.env`, stop (`Ctrl + C`) and run `npm run dev` again.
 3. Optional: collection `sites`, document `natusz`, field `name` = `Natusz Healthcare` (shown in the app header).
 
 Two people can manage one site: give each a `users/{uid}` document with the same `siteId`.
-First sign-in: **Settings → More options → Add samples** copies the sample products and categories so the owner can edit instead of typing.
+First sign-in: **Settings → More options → Add samples** copies the sample products and categories so the owner can edit instead of typing (Natusz only).
 Remove someone's access: delete their `users/{uid}` document and their Authentication user.
+
+**Second website (`shamsalam`, Sham's Alam Gun House):** its owner needs his own login (new email), a `users/{uid}` document with `siteId` = `shamsalam`, and a `sites/shamsalam` document with `name` = `Sham's Alam Gun House`. Natusz's login stays linked to `natusz`.
 
 ---
 
@@ -173,14 +187,15 @@ Remove someone's access: delete their `users/{uid}` document and their Authentic
 
 ## 7. Connecting a website (and adding a new one)
 
-Each website has its own `.env` with the same four Firebase values plus its own `VITE_SITE_ID` (e.g. `natusz`). It reads `sites/<VITE_SITE_ID>/products`, `/gallery` and the site document's `categories`.
+Each website has its own `.env` with the same four Firebase values plus its own `VITE_SITE_ID` (e.g. `natusz`). It reads `sites/<VITE_SITE_ID>/products`, `/gallery` (and `/restorations` if it has before/after) and the site document's `categories`.
 
 Checklist for a brand-new website `clientb`:
 
-1. Build the site, `VITE_SITE_ID=clientb` in its `.env` and in Cloudflare.
+1. Build the site, `VITE_SITE_ID=clientb` in its `.env` and in the hosting settings (Cloudflare or Vercel).
 2. Create the owner's login and `users/{uid}` document with `siteId = clientb` (section 5).
+   2b. If the site needs extra screens (Before & After, photo categories, its own product categories), add its id to `src/data/sitePresets.js`. A TypeScript website can start from `src/lib/firebase.ts` + `src/lib/useContent.ts` of the Sham's Alam Gun House project.
 3. The owner signs in to the same admin app, sets categories (Settings → Product categories), then adds products and photos.
-4. The new website's product card and pop-up must show the `details` list (copy `ProductCard.jsx` / `ProductModal.jsx` from the Natusz website).
+4. The new website's product card and pop-up must show the `details` list (copy `ProductCard.jsx` / `ProductModal.jsx` from the Natusz website). The Gun House website instead reads the price from the detail named "Price" (`priceOf` in `useContent.ts`).
 
 The Natusz website is pre-rendered: at build time a script copies the public product list. **After adding, renaming or deleting products, redeploy the website project** (Deployments → Retry) so product pages and the sitemap update. Visitors see changes without that.
 
@@ -196,6 +211,7 @@ The Natusz website is pre-rendered: at build time a script copies the public pro
 | Cloudflare Pages           | 500 builds/month, unlimited visitors for static pages, up to 100 projects per account | every push rebuilds every project connected to the repo                                                               |
 
 **Real bottleneck: Firestore reads.** Rough guide: 50,000 ÷ 35 reads ≈ 1,400 website visits per day in total across ALL websites. When this runs out, Spark stops serving reads until the next day (no bill, but sites show sample data).
+Sham's Alam Gun House is not pre-rendered: every visit reads its photos, before/after projects and products (one read per item, once per visit), which counts toward the same shared total.
 **Photos have no per-site count limit,** only the shared Cloudinary credits (about 3,000+ photos per GB because photos are shrunk).
 **Builds:** if several websites share one repo, one push triggers one build per website. Use Cloudflare **Build watch paths** (project Settings → Builds) so each project only rebuilds when its own folder changes.
 Limits can change; check the Firebase, Cloudinary and Cloudflare pricing pages before relying on exact numbers.
@@ -209,12 +225,16 @@ Ways to stretch the free plan later: make websites use only the build-time copy 
 - **"Almost there" screen:** `.env` missing, or app not restarted after creating it.
 - **"Account not linked":** the login has no `users/{uid}` document, or the Document ID is not exactly the User UID.
 - **"Not allowed" when saving:** rules not Published, or `siteId` misspelled.
+- **"Not allowed" when saving a before/after project:** the new `firestore.rules` (with the `restorations` block) is not published.
+- **Projects tab missing:** the site's id is not in `sitePresets.js` (check spelling) or the installed app is old. Close it fully and open it twice.
 - **Header shows the id instead of a name:** add `sites/<siteId>` with field `name`.
 - **Photo upload fails:** check the Cloudinary cloud name and that the preset is **Unsigned**.
 - **Blank white screen:** press F12 → Console, read the red error, send it with the file it names.
 - **Login fails online but works on localhost:** add the address under Firebase → Authorized domains.
 - **Website shows sample products:** check `VITE_SITE_ID` and the four Firebase values on the website (and in Cloudflare), and that the site has products.
-- **New product is on the list but its own page or sitemap entry is missing:** redeploy the website project.
+- **Website still shows old/sample photos after uploading:** until Firebase has at least one item in a section, the website shows its built-in samples. Check `VITE_SITE_ID` and the four Firebase values on the website, then restart or redeploy.
+- **Website shows ₹0 for an accessory:** the Price box was left empty in the admin app.
+- **New product is on the list but its own page or sitemap entry is missing:** redeploy the website project (Natusz).
 - **Old design still showing on the phone:** close the installed app fully and open it twice.
 - **Install button missing:** open the https address, not localhost.
 - **GitHub "Google API key" secret alert:** it is the public Firebase web key. Make sure `.env`, `dist`, `node_modules` and build temp folders (`.vite-react-ssg-temp`) are in `.gitignore`, then close the alert as a false positive.
@@ -224,6 +244,7 @@ Ways to stretch the free plan later: make websites use only the build-time copy 
 
 ## 10. Change log
 
+- **30 Nov 2026, second website:** `shamsalam` added. New Projects (Before & After) tab, photo categories, `sitePresets.js`, `Restorations.jsx`, new `restorations` rule. Natusz data format unchanged.
 - **24 Nov 2026, UI redesign:** larger text, 56px buttons, plain words, big Back button on forms, "Are you sure?" box and top messages, separate Price field, "More details" section, tab renamed Photos, rare options under "More options". Data format and rules unchanged.
 - **23 Nov 2026:** website pre-rendering (product pages, sitemap); admin unchanged.
 - Earlier: Product details list, Others category, photos shown whole, Settings blank-screen fix.
