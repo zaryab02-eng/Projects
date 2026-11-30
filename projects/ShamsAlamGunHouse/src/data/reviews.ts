@@ -1,4 +1,5 @@
 import type { StatItem, WhyChooseUsItem } from "@/types";
+import { siteConfig } from "@/data/siteConfig";
 
 /**
  * Real customer reviews (sourced from Google Reviews).
@@ -55,7 +56,12 @@ export const googleRating = {
 };
 
 export const businessStats: StatItem[] = [
-  { id: "stat-years", label: "Years of Trust", value: 100, suffix: "+" },
+  {
+    id: "stat-years",
+    label: "Years of Trust",
+    value: siteConfig.trustYears,
+    suffix: "+",
+  },
   { id: "stat-repairs", label: "Repairs Completed", value: 12500, suffix: "+" },
   {
     id: "stat-restorations",

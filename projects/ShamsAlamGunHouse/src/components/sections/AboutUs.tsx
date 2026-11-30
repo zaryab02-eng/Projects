@@ -8,7 +8,7 @@ const pillars = [
   },
   {
     label: "Experience",
-    copy: `Over ${new Date().getFullYear() - siteConfig.establishedYear} years of hands-on craft, refined daily.`,
+    copy: `Over ${siteConfig.trustYears} years of hands-on craft, refined daily.`,
   },
   {
     label: "Skilled Craftsmanship",
@@ -36,7 +36,7 @@ export function AboutUs() {
             </div>
             <div className="hidden sm:block absolute -bottom-8 -right-8 glass-panel rounded-sm p-6 max-w-[220px] shadow-brass">
               <p className="font-display text-3xl text-brass-light">
-                {new Date().getFullYear() - siteConfig.establishedYear}+
+                {siteConfig.trustYears}+
               </p>
               <p className="text-xs text-ash mt-1 uppercase tracking-widest2 font-mono">
                 Years of Trust
@@ -57,7 +57,7 @@ export function AboutUs() {
             was.
           </p>
           <p className="body-copy mb-8">
-            Six decades on, that promise hasn't changed. We are a licensed,
+            Nine decades on, that promise hasn't changed. We are a licensed,
             family-run workshop where craftsmanship is taught at the bench, not
             in a manual — and where every repair, restoration, and inspection is
             carried out with the same discipline that built our name.
