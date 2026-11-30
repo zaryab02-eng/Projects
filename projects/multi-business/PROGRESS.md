@@ -2,7 +2,7 @@
 
 Last updated: 30 Nov 2026
 
-## STATUS: LIVE (SEO / pre-render update built, build check pending; Gun House connection built, upload and go-live pending)
+## STATUS: LIVE (SEO / pre-render update built, build check pending; Gun House redesign built, push, upload and go-live checks pending)
 
 Both the website and the admin app are deployed on Cloudflare Pages and working. The owner can log in on his phone and
 change products, categories and gallery photos, and the website shows the changes straight away.
@@ -11,8 +11,9 @@ On 23 Nov 2026 the website was updated for search engines (pre-rendering, produc
 name / location were standardised. On 28 Nov 2026 new favicons were added and the navbar WhatsApp button was removed.
 Mark the SEO update as fully done after `npm run build` passes with no errors and the live site is checked.
 
-On 30 Nov 2026 a second website (Sham's Alam Gun House, site id `shamsalam`) was connected to the same admin app. See the
-update at the bottom of the "Update" sections below.
+On 30 Nov 2026 a second website (Sham's Alam Gun House, site id `shamsalam`) was connected to the same admin app, and
+later the same day its navbar, Gallery and Restorations pages, categories and product WhatsApp buttons were reworked.
+See the updates at the bottom of the "Update" sections below.
 
 ## Documents (which file to read for what)
 
@@ -42,19 +43,19 @@ Everything is on free plans.
 
 ## Accounts and ids (no secrets here)
 
-| Thing                                     | Value                                                                                                                     |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| GitHub repo                               | `zaryab02-eng/Projects` (holds `natusz-website` and `admin-app`)                                                          |
-| Cloudflare Pages projects                 | website: `natusz-website`, admin: `natusz-admin` (Root directory = each folder)                                           |
-| Firebase project id                       | `storepilot-8a157` (Firestore in asia-south1, Mumbai), shared by all websites                                             |
-| Site id for the Natusz website            | `natusz`                                                                                                                  |
-| Firestore `sites/natusz`                  | field `name` = `Natusz Healthcare`; also holds `categories` (set by the admin app)                                        |
-| Firestore `users/<the owner's User UID>`  | field `siteId` = `natusz`                                                                                                 |
-| Site id for Sham's Alam Gun House         | `shamsalam` (same Firebase project and Cloudinary; photos go to folders `shamsalam/gallery` and `shamsalam/restorations`) |
-| Firestore `sites/shamsalam`               | field `name` = `Sham's Alam Gun House`                                                                                    |
-| Firestore `users/<Gun House owner's UID>` | field `siteId` = `shamsalam` (his own login, separate from the Natusz one)                                                |
-| Cloudinary cloud name                     | `lfpnw5u1`                                                                                                                |
-| Cloudinary upload preset                  | `sites_unsigned` (must be **Unsigned**)                                                                                   |
+| Thing                                     | Value                                                                                                                                           |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub repo                               | `zaryab02-eng/Projects` (holds `natusz-website` and `admin-app`)                                                                                |
+| Cloudflare Pages projects                 | website: `natusz-website`, admin: `natusz-admin` (Root directory = each folder)                                                                 |
+| Firebase project id                       | `storepilot-8a157` (Firestore in asia-south1, Mumbai), shared by all websites                                                                   |
+| Site id for the Natusz website            | `natusz`                                                                                                                                        |
+| Firestore `sites/natusz`                  | field `name` = `Natusz Healthcare`; also holds `categories` (set by the admin app)                                                              |
+| Firestore `users/<the owner's User UID>`  | field `siteId` = `natusz`                                                                                                                       |
+| Site id for Sham's Alam Gun House         | `shamsalam` (same Firebase project and Cloudinary; photos go to folders `shamsalam/gallery`, `shamsalam/restorations` and `shamsalam/products`) |
+| Firestore `sites/shamsalam`               | fields `name` = `Sham's Alam Gun House` and `categories` (set by the admin app). No `features` field (so `sitePresets.js` is used)              |
+| Firestore `users/<Gun House owner's UID>` | field `siteId` = `shamsalam` (his own login, separate from the Natusz one)                                                                      |
+| Cloudinary cloud name                     | `lfpnw5u1`                                                                                                                                      |
+| Cloudinary upload preset                  | `sites_unsigned` (must be **Unsigned**)                                                                                                         |
 
 Live addresses: website `natusz.pages.dev`, admin `__________.pages.dev` (fill in), Gun House `shamsalamgunhouse.vercel.app`
 
@@ -81,6 +82,12 @@ No quotes, no spaces around `=`. After changing a variable on Cloudflare or Verc
 - [x] Navbar "Enquire" WhatsApp button removed; floating WhatsApp button stays (28 Nov)
 - [x] Sham's Alam Gun House connected to the admin app: Projects (Before & After) tab, photo categories, `sitePresets.js`, new `restorations` rule (30 Nov)
 - [x] Gun House `users` and `sites` documents created in Firebase for `shamsalam` (30 Nov)
+- [x] Gun House: phone navbar with an always-visible link row, no hamburger (30 Nov)
+- [x] Gun House: Gallery page = photos only, Restorations page = before/after + accessories, compact grids, category dropdown + search on every list (30 Nov)
+- [x] Gun House + admin: categories no longer hard-coded; one category list (Settings) for products, photos and projects (30 Nov)
+- [x] Gun House + admin: product pop-up, WhatsApp message with product info and links, own WhatsApp number per product (30 Nov)
+- [x] Gun House: photos shown whole, before/after slider shows both photos without cropping (30 Nov)
+- [x] Gun House: old sample data no longer shown once Firebase is configured (30 Nov)
 
 ## How to update the live sites later
 
@@ -95,6 +102,7 @@ No quotes, no spaces around `=`. After changing a variable on Cloudflare or Verc
 4. Cloudflare rebuilds BOTH projects automatically (normal, free). Wait a few minutes.
 5. If you change an environment variable on Cloudflare, redeploy that project.
 6. After adding, renaming or deleting products in the admin app, redeploy the Natusz WEBSITE project (Deployments → Retry deployment) so product pages and the sitemap update. (The Gun House site does not need this.)
+7. The Gun House website is a separate project hosted on Vercel: push it from its own folder/repo; Vercel rebuilds it.
 
 If VS Code shows no changes to push: save the files (`Ctrl + S`), check they are inside the repo folder, and run `git status`.
 
@@ -102,7 +110,7 @@ If VS Code shows no changes to push: save the files (`Ctrl + S`), check they are
 
 Follow `ADMIN-README.md`, section 7 (checklist) and section 5 (create the owner's login). Short version: new id (e.g. `clientb`),
 same 4 Firebase values, `VITE_SITE_ID=clientb`, copy the shared `src/lib` files and the product card / pop-up logic.
-If the site needs Before & After or photo categories, add its id to `src/data/sitePresets.js` in the admin app.
+If the site needs Before & After, photo categories or a WhatsApp number per product, add its id and `features` to `src/data/sitePresets.js` in the admin app.
 
 ## Possible next steps (all optional)
 
@@ -118,10 +126,11 @@ If the site needs Before & After or photo categories, add its id to `src/data/si
 ## Known notes
 
 - Firebase free limit: about 50,000 reads a day across all websites on the project.
-- If every product is deleted, the website shows its built-in samples. Use "Show on website" off to hide things.
+- If every product is deleted on Natusz, the website shows its built-in samples. Use "Show on website" off to hide things. (The Gun House site shows "No products found" instead.)
 - Product fields suit catalogue-style websites. Very different site types need different fields.
 - Keep folder names without spaces.
 - A product's web address comes from its name (Natusz). Renaming a product changes its link.
+- Gun House: photo and project categories are saved as the category NAME, products save the category id. Renaming a category in Settings does not rename it on old photos and projects; the admin app shows a box to move them.
 - When something breaks: press F12 → Console, copy the red error, and send it with the file named in the error.
 
 ## How to continue in a new chat
@@ -131,13 +140,44 @@ Paste this file, then say what you want to do next and any error text you see. A
 
 ---
 
+## Update 30 Nov 2026, evening (Gun House navbar, pages, categories, WhatsApp)
+
+**Gun House website (`shamsalam`)**
+
+- `Navbar.tsx`: on phones/tablets no hamburger. Logo bar on top and a second row under it with Home, Restorations, Gallery, Contact (Legacy and Services left out). Desktop unchanged. Phone navbar is about 104px tall, so the Gallery and Restorations pages use `pt-[104px] lg:pt-20`.
+- Gallery page: photos only, compact grid, category dropdown + search box, tap a photo for a larger view. Restorations page: before/after grid, then the Accessories shop (small marketplace-style cards), each with its own dropdown + search. New shared `components/ui/FilterBar.tsx`.
+- Categories are not hard-coded any more: the dropdowns list only categories that the loaded items have. `category` is a plain string in `types/index.ts`. Product category ids are turned into names using `sites/shamsalam.categories`. The data files (`gallery.ts`, `restorations.ts`, `products.ts`) are used ONLY when Firebase is not configured (`useContent.ts` now returns `{ items, loading }`).
+- Products: card opens a large pop-up (`ProductModal.tsx`). Buy (card and pop-up) opens WhatsApp with name, price, category, photo link and a link to the product (`/restorations?product=<id>`). Each product can have its own WhatsApp number; empty means the default number from `siteConfig.ts`. Logic in `lib/productWhatsapp.ts`. No price shows "Ask price".
+- Photos are shown whole (`object-contain`) in the gallery, products and before/after. `BeforeAfterSlider.tsx` was rewritten to show both photos inside the same box without cutting.
+- Files: new `FilterBar.tsx`, `ProductModal.tsx`, `lib/productWhatsapp.ts`; changed `Navbar.tsx`, `GalleryPage.tsx`, `RestorationsPage.tsx`, `WorkshopGallery.tsx`, `BeforeAfterGallery.tsx`, `AccessoriesShop.tsx`, `ProductCard.tsx`, `BeforeAfterSlider.tsx`, `lib/useContent.ts`, `types/index.ts`.
+
+**Admin app**
+
+- `lib/site.jsx`: photo and project category lists are now the names of the site's `categories` (the same list as products). The fixed lists in `sitePresets.js` are no longer used for them.
+- `Gallery.jsx` and `Restorations.jsx`: category box uses that list; new box "N photo(s)/project(s) have a category that no longer exists" with one button to move them to the first category.
+- `Products.jsx` + `sitePresets.js`: new optional "WhatsApp number for this product" box, shown only for sites with the `product-whatsapp` feature (added for `shamsalam`). Saved as `whatsapp` (digits only). Natusz is not affected: its form, data, rules and website are unchanged. `firestore.rules` unchanged.
+- `sites/shamsalam` in Firebase has only `categories` and `name` (no `features`), so no change is needed there.
+
+**Still to do**
+
+- [ ] Push the admin app, check the Cloudflare build, close and reopen the installed app twice
+- [ ] In the admin app Photos and Projects tabs, tap "Move them to…" once so old items use your categories
+- [ ] Check the product form shows the WhatsApp number box (Products → open a product), then add each owner's number on his products
+- [ ] Push the Gun House website, check the Vercel build, and check the new navbar, Gallery and Restorations pages on a phone
+- [ ] Make sure the Gun House project has `vercel.json` with the SPA rewrite (`/(.*)` to `/index.html`), then test a product link `/restorations?product=<id>` opened directly
+- [ ] Test Buy from a card and from the pop-up (message text, photo link, product link, correct owner number)
+- [ ] Optional: rename "Product categories" in the admin Settings screen to "Categories" (send `Settings.jsx`)
+- [ ] Earlier open items below that are still open: publish the new `firestore.rules`, add the 5 Firebase variables on Vercel, upload real photos / projects / accessories (with Price), check `Hero.tsx`, `timeline.ts` and `Footer.tsx` for old "100 years" text
+
+---
+
 ## Update 30 Nov 2026 (Sham's Alam Gun House connected to the admin app)
 
 - Second website connected: Sham's Alam Gun House (`shamsalam`). Same Firebase project, same Cloudinary, same admin app. It has its own login and its own `users` and `sites` documents.
 - Admin app: new Projects (Before & After) tab, a Category box on photos, per-site settings in `src/data/sitePresets.js`. Files: `sitePresets.js` (new), `Restorations.jsx` (new), `lib/site.jsx`, `App.jsx`, `components/Gallery.jsx`, `firestore.rules` (new `restorations` block). Natusz is not affected (its tabs and data are unchanged).
-- Gun House website: now reads photos, before/after projects and accessories from Firebase, with its old data files as fallback. New files `src/lib/firebase.ts`, `src/lib/useContent.ts`. Changed: `WorkshopGallery.tsx`, `BeforeAfterGallery.tsx`, `AccessoriesShop.tsx`, `RestorationsPage.tsx` (the "Coming Soon" page is now the real before/after page).
+- Gun House website: now reads photos, before/after projects and accessories from Firebase. New files `src/lib/firebase.ts`, `src/lib/useContent.ts`. Changed: `WorkshopGallery.tsx`, `BeforeAfterGallery.tsx`, `AccessoriesShop.tsx`, `RestorationsPage.tsx` (the "Coming Soon" page is now the real before/after page).
 - Gun House years of trust now counted from 1935 (91+ in 2026, calculated each year): `siteConfig.ts`, `reviews.ts`, `AboutUs.tsx`, `index.html`.
-- Still to do: [ ] publish the new `firestore.rules` in Firebase, [ ] push the admin app and check the Cloudflare build, [ ] upload the real photos, before/after pairs and accessories (with Price) in the admin app, [ ] add the 5 Firebase variables on Vercel for the Gun House site and redeploy, [ ] check `Hero.tsx`, `timeline.ts` and `Footer.tsx` of Gun House for old "100 years" text, [ ] optional: change `setItems(mapped.length ? mapped : fallback)` to `setItems(mapped)` in `useContent.ts` once everything is uploaded, so the old sample data never shows.
+- Still to do: [ ] publish the new `firestore.rules` in Firebase, [ ] push the admin app and check the Cloudflare build, [ ] upload the real photos, before/after pairs and accessories (with Price) in the admin app, [ ] add the 5 Firebase variables on Vercel for the Gun House site and redeploy, [ ] check `Hero.tsx`, `timeline.ts` and `Footer.tsx` of Gun House for old "100 years" text. (The optional `setItems(mapped.length ? mapped : fallback)` change is DONE: the sample data no longer shows once Firebase is configured.)
 
 ---
 

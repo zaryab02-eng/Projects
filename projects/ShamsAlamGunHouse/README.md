@@ -1,5 +1,7 @@
 # Sham's Alam Gun House
 
+Last updated: 30 Nov 2026
+
 A premium React + TypeScript + Vite website for a licensed gun repair and restoration workshop in Gorakhpur, India.
 
 This project presents a high-trust, heritage-style brand for firearm restoration, maintenance, and accessories while keeping the layout clean and conversion-focused.
@@ -11,7 +13,7 @@ This project presents a high-trust, heritage-style brand for firearm restoration
 - React 18
 - TypeScript
 - Vite
-- Tailwind CSS (v3)
+- Tailwind CSS (v3, version 3.3 or newer because `line-clamp-*` classes are used)
 - Framer Motion
 - React Router DOM
 - lucide-react
@@ -22,12 +24,17 @@ This project presents a high-trust, heritage-style brand for firearm restoration
 ## Features
 
 - Premium single-page marketing layout for a firearms workshop
-- Dedicated restoration and gallery pages
-- Gallery, before/after projects and accessories are edited from the phone admin app (Firebase + Cloudinary); the `data/*.ts` files are only the fallback
+- Dedicated Restorations page (before/after projects + accessories shop) and Gallery page (photos only)
+- Gallery photos, before/after projects, accessories and ALL their categories are edited from the phone admin app (Firebase + Cloudinary). Nothing about them is hard-coded
+- Every list has a category dropdown with a search box beside it
+- Compact marketplace-style (Flipkart / Blinkit style) grids for photos and products
+- Product pop-up with large photo, price, description and details
+- "Buy" opens WhatsApp with the product info and links, using the product's own owner number (or the shop default)
 - Floating WhatsApp CTA
 - Footer with contact and business hours
 - Centralized business settings in one config file
 - Responsive layout for mobile and desktop
+- Phone/tablet navbar: logo on top and an always-visible link row under it (no hamburger menu)
 - Horizontal, snap-scrolling rows (Services, Reviews, Why Choose Us) instead of wrapping card grids
 
 ---
@@ -71,6 +78,7 @@ ShamsAlamGunHouse/
 ├── tsconfig.json
 ├── tsconfig.node.json
 ├── vite.config.ts
+├── vercel.json                (SPA fallback, see "Deploying on Vercel")
 ├── public/
 │   ├── logo.png
 │   ├── workshop/
@@ -99,10 +107,12 @@ ShamsAlamGunHouse/
 │   │   │   └── WorkshopGallery.tsx
 │   │   ├── shared/
 │   │   │   ├── BeforeAfterSlider.tsx
-│   │   │   └── ProductCard.tsx
+│   │   │   ├── ProductCard.tsx
+│   │   │   └── ProductModal.tsx
 │   │   └── ui/
 │   │       ├── Button.tsx
 │   │       ├── Divider.tsx
+│   │       ├── FilterBar.tsx
 │   │       ├── RevealOnScroll.tsx
 │   │       └── SectionHeading.tsx
 │   ├── data/
@@ -118,6 +128,7 @@ ShamsAlamGunHouse/
 │   │   └── useScrolled.ts
 │   ├── lib/
 │   │   ├── firebase.ts
+│   │   ├── productWhatsapp.ts
 │   │   └── useContent.ts
 │   ├── pages/
 │   │   ├── GalleryPage.tsx
@@ -140,7 +151,7 @@ Most site content is centralized in [src/data/siteConfig.ts](src/data/siteConfig
 - phone number
 - email
 - address
-- WhatsApp number
+- WhatsApp number (the shop's default number)
 - social links
 - hours
 - legal disclaimer
@@ -159,7 +170,7 @@ Most site content is centralized in [src/data/siteConfig.ts](src/data/siteConfig
 - `links.instagram`
 - `links.facebook`
 
-The WhatsApp link is built dynamically from the number in `siteConfig`, so updating the number there is enough in most cases.
+The WhatsApp link is built dynamically from the number in `siteConfig`, so updating the number there is enough in most cases. This is the DEFAULT number. A product can have its own number set in the admin app (see "Accessories and WhatsApp").
 
 ### Business identity & founding story
 
@@ -196,7 +207,7 @@ VITE_FIREBASE_APP_ID=...
 VITE_SITE_ID=shamsalam
 ```
 
-If the WhatsApp, reviews or map values are not set, the app falls back to the defaults in [src/data/siteConfig.ts](src/data/siteConfig.ts). If the Firebase values or `VITE_SITE_ID` are missing, the site shows the built-in data files instead. After changing `.env`, stop `npm run dev` and start it again.
+If the WhatsApp, reviews or map values are not set, the app falls back to the defaults in [src/data/siteConfig.ts](src/data/siteConfig.ts). If the Firebase values or `VITE_SITE_ID` are missing, the site shows the built-in data files instead (this is the ONLY case where the data files are used for photos, projects and products). After changing `.env`, stop `npm run dev` and start it again.
 
 On Vercel add the same five Firebase values (Project → Settings → Environment Variables), then redeploy. Values are baked in at build time.
 
@@ -204,23 +215,61 @@ On Vercel add the same five Firebase values (Project → Settings → Environmen
 
 ## Content managed from the admin app
 
-The gallery, before/after projects and accessories are edited from the phone admin app (site id `shamsalam`), not in code. See `ADMIN-README.md` for the admin app.
+The gallery, before/after projects, accessories and their categories are edited from the phone admin app (site id `shamsalam`), not in code. See `ADMIN-README.md` for the admin app.
 
-| Website section                           | Admin app tab | Firestore path                 | Read by (hook in `src/lib/useContent.ts`) |
-| ----------------------------------------- | ------------- | ------------------------------ | ----------------------------------------- |
-| Workshop gallery (`WorkshopGallery.tsx`)  | Photos        | `sites/shamsalam/gallery`      | `useGallery`                              |
-| Before & After (`BeforeAfterGallery.tsx`) | Projects      | `sites/shamsalam/restorations` | `useRestorations`                         |
-| Accessories shop (`AccessoriesShop.tsx`)  | Products      | `sites/shamsalam/products`     | `useProducts`                             |
+| Website section                           | Admin app tab         | Firestore path                         | Read by (hook in `src/lib/useContent.ts`) |
+| ----------------------------------------- | --------------------- | -------------------------------------- | ----------------------------------------- |
+| Photo gallery (`WorkshopGallery.tsx`)     | Photos                | `sites/shamsalam/gallery`              | `useGallery`                              |
+| Before & After (`BeforeAfterGallery.tsx`) | Projects              | `sites/shamsalam/restorations`         | `useRestorations`                         |
+| Accessories shop (`AccessoriesShop.tsx`)  | Products              | `sites/shamsalam/products`             | `useProducts`                             |
+| Category names for products               | Settings → Categories | `sites/shamsalam` (field `categories`) | `useProducts` (via `loadSiteCategories`)  |
 
 How it behaves:
 
-- The website reads the live content once per page load. If Firebase is not set up, is empty for that section, or fails, it shows the fallback data in `src/data/gallery.ts`, `restorations.ts` and `products.ts`.
-- As soon as a section has at least one item in Firebase, only the Firebase items are shown for that section. Upload everything for a section first.
-- Gallery category names and before/after category names must match the lists in `src/data/gallery.ts` / `restorations.ts` and the admin app's `src/data/sitePresets.js`. An unknown category falls back to "Workshop" (photos) or "Full Restoration" (projects).
-- Accessories: the price is read from the product detail named **Price** (a missing price shows 0). Product category ids are mapped to names in `productCategoryNames` inside `useContent.ts`, and must match the ids in the admin app's `sitePresets.js`. Products with "Show on website" off are hidden.
-- Photos are on Cloudinary (folders `shamsalam/gallery` and `shamsalam/restorations`), not in `public/`.
+- The website reads the live content once per page load. While loading it shows "Loading…" (never sample data). The fallback files `src/data/gallery.ts`, `restorations.ts` and `products.ts` are used ONLY when Firebase is not configured at all (no env values). An empty section on a configured site shows "No photos / projects / products found".
+- **Categories are never hard-coded.** The category dropdown on every list is built from the categories that the items actually have. There are no fixed category lists in the code any more. `GalleryImage`, `RestorationProject` and `Product` have `category: string`.
+- Photos and projects save the category NAME (text) picked in the admin app. Products save a category id; the website turns the id into a name using the `categories` list of the site document (`sites/shamsalam`), and if an id is not found it shows the id made readable ("gun-bags" becomes "Gun Bags").
+- In the admin app, Settings → Categories is the single list used by Products, Photos and Projects. Whatever is created there is what visitors see.
+- An item with no category (or a removed one) shows only under "All categories".
+- Accessories: the price is read from the product detail named **Price** (a missing price shows "Ask price"). Products with "Show on website" off are hidden. Other details (pack size, etc.) show in the product pop-up.
+- Photos are on Cloudinary (folders `shamsalam/gallery`, `shamsalam/restorations`, `shamsalam/products`), not in `public/`.
 
 Files: `src/lib/firebase.ts` (connection and site id) and `src/lib/useContent.ts` (loading and mapping).
+
+---
+
+## Pages
+
+| Page         | Route           | What it has                                                                                                                                                                |
+| ------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home         | `/`             | Hero, legacy, about, services, reviews, stats, why choose us, contact                                                                                                      |
+| Restorations | `/restorations` | Before & After projects (3 across on desktop) with category dropdown + search, then the Accessories shop (2 across on phones, 5 on desktop) with its own dropdown + search |
+| Gallery      | `/gallery`      | Photos only, compact grid (2 across on phones, 5 on desktop), category dropdown + search, tap a photo to view it larger                                                    |
+
+Both inner pages use top padding `pt-[104px] lg:pt-20` so content clears the navbar (taller on phones because of the link row). If the navbar height changes, update these values in `GalleryPage.tsx` and `RestorationsPage.tsx`.
+
+### Filter bar (`src/components/ui/FilterBar.tsx`)
+
+One shared component used on Gallery, Restorations and Products: category dropdown (left) + search box (right) + item count (hidden on small phones). The dropdown is hidden when there are no categories. Props: `categories`, `category`, `onCategory`, `query`, `onQuery`, `placeholder`, `count`.
+
+### Photos and images
+
+All photos are shown whole (`object-contain`): gallery tiles, product photos, the product pop-up and the before/after slider. Nothing is cropped. If photos have different sizes, empty space shows around them.
+
+`BeforeAfterSlider.tsx` shows both the Before and After photo inside the same 4:3 box with `object-contain`, so photos of different sizes both show fully. Props: `beforeImage`, `afterImage`, `altText`.
+
+---
+
+## Accessories and WhatsApp
+
+- `ProductCard.tsx`: compact card (photo, category, name, price, Buy). Tapping the photo or name opens the large view; Buy goes straight to WhatsApp.
+- `ProductModal.tsx`: large pop-up with the big photo, category, name, price, description, the details list and a "Buy on WhatsApp" button. Closes with the X, a tap outside, or Esc.
+- The open product is kept in the web address as `?product=<id>` (for example `/restorations?product=abc123`). That is the link sent in WhatsApp, and opening it shows that product's pop-up directly.
+- `src/lib/productWhatsapp.ts`:
+  - `normalizeNumber()` turns `9415281681`, `09415281681` or `+91 94152 81681` into `919415281681`.
+  - `productWhatsappHref(product)` builds the WhatsApp link. The message has the product name, category, price, a link to the product photo and a link to the product on the website.
+  - The number used is the product's own `whatsapp` number if the owner set one in the admin app, otherwise `siteConfig.contact.whatsappNumber`. This lets each of several owners get the buyers for their own products.
+- `Product` type has optional `whatsapp` and `details` fields; `useContent.ts` fills them (`toProduct`).
 
 ---
 
@@ -233,7 +282,7 @@ Update text directly in the data files under [src/data](src/data):
 - [src/data/services.ts](src/data/services.ts)
 - [src/data/reviews.ts](src/data/reviews.ts)
 - [src/data/timeline.ts](src/data/timeline.ts)
-- [src/data/gallery.ts](src/data/gallery.ts), [src/data/restorations.ts](src/data/restorations.ts) and [src/data/products.ts](src/data/products.ts) are only the fallback now (see "Content managed from the admin app"); the category lists inside them are still used by the filter buttons.
+- [src/data/gallery.ts](src/data/gallery.ts), [src/data/restorations.ts](src/data/restorations.ts) and [src/data/products.ts](src/data/products.ts) are only the fallback used when Firebase is not configured (see "Content managed from the admin app"). They no longer define the categories shown to visitors.
 
 #### Google rating
 
@@ -253,15 +302,15 @@ Update the `value` field per stat in that array to change the fixed numbers; `su
 
 ### Photos
 
-| What                            | Where it comes from                                     | Path is set in                                                                                                                                                             |
-| ------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hero background                 | `public/logo.png`                                       | `Hero.tsx` (`backgroundImage` style)                                                                                                                                       |
-| About Us photo                  | `public/about.png`                                      | `AboutUs.tsx` (`<img src>`)                                                                                                                                                |
-| Family legacy photos            | `public/family/*.jpg`                                   | `photo` field per entry in `timeline.ts` (data exists but is not yet rendered in `LegacyTimeline.tsx` — add an `<img src={gen.photo}>` there if you want these to display) |
-| Google review screenshots       | `public/reviews/review-01.png` … `review-08.png`        | `reviewScreenshots` array in `reviews.ts`                                                                                                                                  |
-| Gallery photos                  | Admin app, Photos tab (fallback: files in `public/`)    | `useGallery` in `useContent.ts`; fallback in `gallery.ts`                                                                                                                  |
-| Restoration before/after photos | Admin app, Projects tab (fallback: picsum placeholders) | `useRestorations` in `useContent.ts`; fallback in `restorations.ts`                                                                                                        |
-| Product photos                  | Admin app, Products tab (fallback: picsum placeholders) | `useProducts` in `useContent.ts`; fallback in `products.ts`                                                                                                                |
+| What                            | Where it comes from                              | Path is set in                                                                                                                                                             |
+| ------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hero background                 | `public/logo.png`                                | `Hero.tsx` (`backgroundImage` style)                                                                                                                                       |
+| About Us photo                  | `public/about.png`                               | `AboutUs.tsx` (`<img src>`)                                                                                                                                                |
+| Family legacy photos            | `public/family/*.jpg`                            | `photo` field per entry in `timeline.ts` (data exists but is not yet rendered in `LegacyTimeline.tsx` — add an `<img src={gen.photo}>` there if you want these to display) |
+| Google review screenshots       | `public/reviews/review-01.png` … `review-08.png` | `reviewScreenshots` array in `reviews.ts`                                                                                                                                  |
+| Gallery photos                  | Admin app, Photos tab                            | `useGallery` in `useContent.ts`                                                                                                                                            |
+| Restoration before/after photos | Admin app, Projects tab                          | `useRestorations` in `useContent.ts`                                                                                                                                       |
+| Product photos                  | Admin app, Products tab                          | `useProducts` in `useContent.ts`                                                                                                                                           |
 
 General rule: for the sections handled by the admin app, upload in the admin app. For the others, drop the image file into the matching `public/` subfolder, then either match the existing filename or update the path string in the relevant `data/*.ts` file.
 
@@ -275,13 +324,21 @@ The page sections are in [src/components/sections](src/components/sections). Eac
 - [src/components/layout/Navbar.tsx](src/components/layout/Navbar.tsx)
 - [src/components/layout/WhatsAppFloatButton.tsx](src/components/layout/WhatsAppFloatButton.tsx)
 
+#### Navbar behaviour
+
+- **Desktop (lg and up):** one top bar (height `h-20`) with the shop name, all links from `navLinks` (Home, Legacy, Services, Restorations, Gallery, Contact) and the "Book a Service" button.
+- **Phones and tablets:** top bar `h-14` with the shop name, and under it an always-visible row of links (no hamburger menu). The row uses `quickLinks`, which is `navLinks` without Legacy and Services. The current page has a brass underline. On very narrow phones (about 320px) the row can swipe sideways instead of squeezing the text.
+- To add or remove a link, edit `navLinks` in `Navbar.tsx`. To hide a link from the phone row, add its label to the filter that builds `quickLinks`.
+- Navbar height on phones is about 104px. Pages under the navbar use `pt-[104px] lg:pt-20`.
+
 ---
 
 ## Notes
 
 - The current project is meant to be a polished brand website rather than a full e-commerce app.
 - The contact section is intentionally minimal and does not duplicate the footer details.
-- The Restorations page (`/restorations`) is live and shows the before/after projects from the admin app (it used to be a "Coming Soon" page).
+- The Restorations page (`/restorations`) is live and shows the before/after projects and the accessories shop from the admin app.
+- The Accessories shop is on the Restorations page only (it is not on the Home page).
 - For real launch content, replace demo placeholders such as the email, social URLs, and review links.
 
 ---
@@ -305,13 +362,16 @@ These files contain the section layout and visible text:
 - [src/components/sections/AboutUs.tsx](src/components/sections/AboutUs.tsx)
 - [src/components/sections/LegacyTimeline.tsx](src/components/sections/LegacyTimeline.tsx)
 - [src/components/sections/Services.tsx](src/components/sections/Services.tsx)
-- [src/components/sections/BeforeAfterGallery.tsx](src/components/sections/BeforeAfterGallery.tsx)
-- [src/components/sections/AccessoriesShop.tsx](src/components/sections/AccessoriesShop.tsx)
-- [src/components/sections/WorkshopGallery.tsx](src/components/sections/WorkshopGallery.tsx)
 - [src/components/sections/Reviews.tsx](src/components/sections/Reviews.tsx)
 - [src/components/sections/BusinessHighlights.tsx](src/components/sections/BusinessHighlights.tsx)
 - [src/components/sections/WhyChooseUs.tsx](src/components/sections/WhyChooseUs.tsx)
 - [src/components/sections/Contact.tsx](src/components/sections/Contact.tsx)
+
+### Inner-page sections
+
+- [src/components/sections/BeforeAfterGallery.tsx](src/components/sections/BeforeAfterGallery.tsx) (Restorations page)
+- [src/components/sections/AccessoriesShop.tsx](src/components/sections/AccessoriesShop.tsx) (Restorations page)
+- [src/components/sections/WorkshopGallery.tsx](src/components/sections/WorkshopGallery.tsx) (Gallery page)
 
 ### Data-Driven Content
 
@@ -323,7 +383,7 @@ Most text content is stored in these files:
 - [src/data/siteConfig.ts](src/data/siteConfig.ts)
 - Fallback only (live content comes from the admin app): [src/data/restorations.ts](src/data/restorations.ts), [src/data/gallery.ts](src/data/gallery.ts), [src/data/products.ts](src/data/products.ts)
 
-If you want to change wording, service titles or review details, start here. To change gallery photos, before/after projects, accessories or their prices, use the admin app.
+If you want to change wording, service titles or review details, start here. To change gallery photos, before/after projects, accessories, their prices, WhatsApp numbers or categories, use the admin app.
 
 ---
 
@@ -355,10 +415,26 @@ npm run build
 
 ---
 
+## Deploying on Vercel
+
+The site is hosted on Vercel (`shamsalamgunhouse.vercel.app`). Add the five Firebase values (see "Environment variables") and redeploy after changing them.
+
+Because the site is a single-page app, links such as `/restorations?product=...` must be served by `index.html`. Make sure the project has a `vercel.json` in the root with:
+
+```json
+{
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
+```
+
+Without it, opening a product link directly (for example from WhatsApp) or refreshing `/gallery` can show a 404.
+
+---
+
 ## Recommended Editing Workflow
 
 1. Update business identity in [src/data/siteConfig.ts](src/data/siteConfig.ts)
-2. Upload gallery photos, before/after projects and accessories in the admin app
+2. In the admin app: create the categories (Settings → Categories), then upload gallery photos, before/after projects and accessories (with Price, and a WhatsApp number if an owner has his own)
 3. Update contact details and social links
 4. Edit service/review/timeline copy in the data files
 5. Update SEO metadata in [index.html](index.html)
@@ -371,7 +447,12 @@ npm run build
 When updating this project, preserve these rules:
 
 - Keep business content in the data files whenever possible
-- Gallery, before/after projects and accessories come from the admin app through the hooks in `src/lib/useContent.ts` (`useGallery`, `useRestorations`, `useProducts`). Use these hooks in components; do not import `gallery.ts`, `restorations.ts` or `products.ts` directly for the lists (only for category names)
+- Gallery, before/after projects and accessories come from the admin app through the hooks in `src/lib/useContent.ts` (`useGallery`, `useRestorations`, `useProducts`). Each hook returns `{ items, loading }`. Use these hooks in components; do not import `gallery.ts`, `restorations.ts` or `products.ts` for the lists
+- Never hard-code category lists. Build the dropdown from the categories present on the loaded items (see `WorkshopGallery.tsx`). Do not bring back `productCategoryNames`, `galleryCategories` or `restorationCategories` as fixed lists in components or types
+- The `category` field of `GalleryImage`, `RestorationProject` and `Product` is a plain `string`
+- Use `FilterBar` for any new list that needs a category dropdown and search
+- Show photos whole (`object-contain`); do not crop with `object-cover`
+- Product WhatsApp links must be built with `productWhatsappHref()` so the product's own number is used; the default number is `siteConfig.contact.whatsappNumber`
 - Do not hard-code business details directly into components unless necessary
 - Use the existing `siteConfig` as the main source of truth for contact details
 - Years of trust are counted from 1935: use `siteConfig.trustYears` (and `siteConfig.establishedYear`) everywhere. Never write a fixed "100+" and never use 1958
@@ -379,6 +460,7 @@ When updating this project, preserve these rules:
 - Keep the business name as Sham's Alam Gun House everywhere it appears
 - Keep section vertical spacing consistent — see [Section spacing](#section-spacing) below; don't reintroduce the old, larger `py-28 sm:py-36` spacing
 - Keep horizontal-scroll sections (`Services`, `Reviews`, `WhyChooseUs`) using the scroll pattern described below rather than reverting to a wrapping grid, unless asked
+- Keep the phone navbar as a visible link row under the logo (no hamburger) unless asked
 - In Tailwind v3, avoid arbitrary-value classes with nested `calc()`/`max()` and commas (e.g. `px-[max(2.5rem,calc(...))]`) — the class scanner can silently fail to pick these up. Prefer plain responsive padding (`px-6 sm:px-8 lg:px-12`) instead
 
 ---
@@ -387,10 +469,10 @@ When updating this project, preserve these rules:
 
 If you want to make the site your real business website, the most important files to edit are:
 
-- [src/data/siteConfig.ts](src/data/siteConfig.ts) for name, address, phone, email, hours, legal info, and the founding-story fields
+- [src/data/siteConfig.ts](src/data/siteConfig.ts) for name, address, phone, email, hours, legal info, the default WhatsApp number, and the founding-story fields
 - [src/data/timeline.ts](src/data/timeline.ts) for family history
 - [src/data/services.ts](src/data/services.ts) for services offered
-- the admin app for before/after work, gallery photos and accessories
+- the admin app for before/after work, gallery photos, accessories and categories
 - [src/data/reviews.ts](src/data/reviews.ts) for social proof and business stats
 - [index.html](index.html) for SEO and browser metadata
 
@@ -410,7 +492,7 @@ Reusable class combinations live in `src/index.css` under `@layer components`, e
 
 Animations are built with **Framer Motion**. Two conventions:
 
-1. **Scroll reveals** — almost every section uses `<RevealOnScroll>` (`src/components/ui/RevealOnScroll.tsx`), which fades and slides content in once when it scrolls into view. Usage:
+1. **Scroll reveals** — most home-page sections use `<RevealOnScroll>` (`src/components/ui/RevealOnScroll.tsx`), which fades and slides content in once when it scrolls into view. Usage:
 
    ```tsx
    <RevealOnScroll direction="left" delay={0.1}>
@@ -418,9 +500,9 @@ Animations are built with **Framer Motion**. Two conventions:
    </RevealOnScroll>
    ```
 
-   `direction` accepts `up | left | right`; `delay` staggers multiple items (commonly `(index % n) * 0.08`).
+   `direction` accepts `up | left | right`; `delay` staggers multiple items (commonly `(index % n) * 0.08`). The compact grids on the Gallery and Restorations pages (photos, projects, products) do not use it, so filtering and searching feel instant.
 
-2. **One-off animations** — the Hero's staggered entrance, the Navbar's mobile menu, and the animated stat counters use `motion.*` components directly, since they need custom timing not covered by `RevealOnScroll`.
+2. **One-off animations** — the Hero's staggered entrance and the animated stat counters use `motion.*` components directly, since they need custom timing not covered by `RevealOnScroll`.
 
 The animated number counters (Business Highlights) use a custom hook, `src/hooks/useCountUp.ts`, driven by `requestAnimationFrame` rather than Framer Motion, for finer control over the counting easing.
 
@@ -440,6 +522,8 @@ To adjust animation feel site-wide: tweak the `transition` defaults inside `Reve
 
 This works with touch, trackpad, and mouse-drag scrolling on all devices with no JS carousel library. To add snap-to-card behavior, add `snap-x snap-mandatory` on the outer scroll div and `snap-start` on each child — use simple fixed pixel widths when doing this, and avoid `calc()`/`max()` inside arbitrary Tailwind classes (see the Tailwind v3 note above).
 
+The same hidden-scrollbar classes are used by the phone navbar link row.
+
 ---
 
 ## Adding New Pages
@@ -449,7 +533,11 @@ The app is already wired for multi-page growth via `react-router-dom`. To add a 
 1. Create `src/pages/Blog.tsx`:
    ```tsx
    export default function Blog() {
-     return <section className="pt-32 container-px">{/* content */}</section>;
+     return (
+       <section className="pt-[104px] lg:pt-20 container-px">
+         {/* content */}
+       </section>
+     );
    }
    ```
 2. Register the route in `src/App.tsx`:
@@ -462,7 +550,7 @@ The app is already wired for multi-page growth via `react-router-dom`. To add a 
    </Routes>;
    ```
 3. Add a link to it in `src/components/layout/Navbar.tsx`'s `navLinks` array (use a real path like `/blog` instead of a `#anchor`).
-4. If deploying to a static host, make sure it's configured to fall back to `index.html` for unknown paths (SPA routing).
+4. If deploying to a static host, make sure it's configured to fall back to `index.html` for unknown paths (SPA routing). On Vercel see "Deploying on Vercel".
 
 `Navbar`, `Footer`, and `WhatsAppFloatButton` are already outside `<Routes>` in `App.tsx`, so they'll automatically appear on the new page too.
 
@@ -470,14 +558,16 @@ The app is already wired for multi-page growth via `react-router-dom`. To add a 
 
 ## Reusable Components
 
-| Component              | Location                                  | Purpose                                                                |
-| ---------------------- | ----------------------------------------- | ---------------------------------------------------------------------- |
-| `Button`, `LinkButton` | `components/ui/Button.tsx`                | Primary/ghost CTA styles, as a `<button>` or `<a>`                     |
-| `SectionHeading`       | `components/ui/SectionHeading.tsx`        | Eyebrow + title + description header, used at the top of every section |
-| `RevealOnScroll`       | `components/ui/RevealOnScroll.tsx`        | Scroll-triggered fade/slide wrapper                                    |
-| `Divider`              | `components/ui/Divider.tsx`               | Thin horizontal rule for separating content                            |
-| `BeforeAfterSlider`    | `components/shared/BeforeAfterSlider.tsx` | Draggable before/after image comparison, keyboard-accessible           |
-| `ProductCard`          | `components/shared/ProductCard.tsx`       | Accessories Shop product card with WhatsApp "Buy" link                 |
+| Component              | Location                                  | Purpose                                                                              |
+| ---------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------ |
+| `Button`, `LinkButton` | `components/ui/Button.tsx`                | Primary/ghost CTA styles, as a `<button>` or `<a>`                                   |
+| `SectionHeading`       | `components/ui/SectionHeading.tsx`        | Eyebrow + title + description header, used at the top of every section               |
+| `FilterBar`            | `components/ui/FilterBar.tsx`             | Category dropdown + search box (+ count), used on Gallery, Restorations and Products |
+| `RevealOnScroll`       | `components/ui/RevealOnScroll.tsx`        | Scroll-triggered fade/slide wrapper                                                  |
+| `Divider`              | `components/ui/Divider.tsx`               | Thin horizontal rule for separating content                                          |
+| `BeforeAfterSlider`    | `components/shared/BeforeAfterSlider.tsx` | Draggable before/after comparison, both photos shown whole, keyboard-accessible      |
+| `ProductCard`          | `components/shared/ProductCard.tsx`       | Compact product card; opens the pop-up, Buy opens WhatsApp                           |
+| `ProductModal`         | `components/shared/ProductModal.tsx`      | Large product view with details and "Buy on WhatsApp"                                |
 
 Favor extending these over writing new one-off markup — most visual consistency in the site comes from every section reusing the same handful of primitives.
 
@@ -485,10 +575,10 @@ Favor extending these over writing new one-off markup — most visual consistenc
 
 ## Best Practices Followed
 
-- **Content/component separation** — business text lives in `src/data/`; gallery, before/after projects and accessories live in Firebase (edited from the admin app) with the data files as fallback. Nothing editable is hardcoded inside JSX.
+- **Content/component separation** — business text lives in `src/data/`; gallery, before/after projects, accessories and categories live in Firebase (edited from the admin app). The data files are fallback only when Firebase is not configured. Nothing editable is hardcoded inside JSX.
 - **Single source of truth** — `siteConfig.ts` centralizes business identity so contact details and founding-story facts never drift out of sync between sections.
-- **Typed data contracts** — every content shape (`Product`, `Service`, `TimelineGeneration`, etc.) is defined once in `src/types/index.ts`, so a malformed data entry fails at compile time, not in the browser. Live Firebase items are mapped into these same types in `useContent.ts`.
-- **Component boundaries** — `sections/` never import from each other; shared logic lives in `shared/` or `ui/` instead, keeping each section independently movable/removable.
+- **Typed data contracts** — every content shape (`Product`, `Service`, `TimelineGeneration`, etc.) is defined once in `src/types/index.ts`. Live Firebase items are mapped into these same types in `useContent.ts`.
+- **Component boundaries** — `sections/` never import from each other; shared logic lives in `shared/`, `ui/` or `lib/` instead, keeping each section independently movable/removable.
 - **Path aliases** (`@/`) instead of long relative imports (`../../../data/...`), configured in both `tsconfig.json` and `vite.config.ts`.
 - **Environment-driven config** — anything environment-specific (WhatsApp number, map embed, Firebase values, site id) is read from `import.meta.env`, never hardcoded, with safe fallbacks for local development.
 - **Consistent, tightened spacing** — see [Section spacing](#section-spacing) below.
@@ -505,9 +595,9 @@ All major sections use `py-16 sm:py-20` for vertical rhythm (reduced from an ear
 
 - **Lazy-loaded images** — every content image (`loading="lazy"`) below the hero fold is deferred until it's near the viewport.
 - **Code splitting** — `vite.config.ts` splits `react`/`react-dom`/`react-router-dom` and `framer-motion` into separate vendor chunks, so route/library code caches independently from your own code.
-- **Animate-once reveals** — `RevealOnScroll` uses `viewport={{ once: true }}`, so animations don't re-trigger or keep listening after the first play, reducing scroll-handler overhead on long pages.
-- **CSS-driven masonry & filtering** — the Workshop Gallery uses native CSS columns instead of a JS masonry library; category filters use array `.filter()` on already-loaded data rather than re-fetching.
-- **One Firebase read per collection per visit** — `useContent.ts` caches each collection for the page load, so several components share one read. Each visit reads the gallery, before/after and products once (counts toward the free Firestore limit shared with the other websites; see `ADMIN-README.md` section 8).
+- **Animate-once reveals** — `RevealOnScroll` uses `viewport={{ once: true }}`, so animations don't re-trigger or keep listening after the first play.
+- **Client-side filtering** — category and search filters use array `.filter()` on already-loaded data rather than re-fetching.
+- **One Firebase read per collection per visit** — `useContent.ts` caches each collection for the page load, so several components share one read. Each visit to the Gallery page reads the gallery once; the Restorations page reads the projects once, and the products once plus one read of the site document (`sites/shamsalam`) for the category names. These count toward the free Firestore limit shared with the other websites; see `ADMIN-README.md` section 8.
 - **No unnecessary client state libraries** — the project relies on local component state and props; there's no global state library to ship or hydrate.
 
 **For production, also consider:** converting all images to WebP/AVIF, adding explicit `width`/`height` attributes (or `aspect-ratio` CSS, already used in several sections) to prevent layout shift, and serving images from an image CDN that can resize on the fly.
@@ -527,12 +617,25 @@ All major sections use `py-16 sm:py-20` for vertical rhythm (reduced from an ear
 ## Accessibility Considerations
 
 - **Visible focus states** — `:focus-visible` is styled globally in `index.css` with a brass outline, so keyboard users can always see what's focused.
-- **Keyboard-operable before/after slider** — `BeforeAfterSlider` responds to arrow keys when its handle is focused, not just drag gestures.
-- **`aria-label`s** on icon-only controls (menu toggle, WhatsApp float button, slider handle) since they have no visible text.
+- **Keyboard-operable before/after slider** — `BeforeAfterSlider` responds to arrow keys when focused, not just drag gestures.
+- **Dialogs** — the product pop-up and the gallery photo viewer close with Esc, the X button, or a tap outside.
+- **`aria-label`s** on icon-only controls (photo viewer close, product pop-up close, WhatsApp float button, slider) since they have no visible text. The category dropdown and search box have `aria-label`s too.
 - **Reduced motion respected** — see [Animations](#animations).
 - **Color contrast** — the ivory-on-iron and ash-on-charcoal text pairings were chosen to stay comfortably readable at body-copy sizes; if you customize the palette, re-check contrast with a tool like the [WebAIM contrast checker](https://webaim.org/resources/contrastchecker/).
 - **Form labels** — every input in the Contact form has a real, associated `<label>` (not just a placeholder).
-- **Horizontal scroll sections** — hidden scrollbars are a visual choice only; the underlying element remains natively scrollable via touch, trackpad, keyboard (when focused), and mouse drag.
+- **Scrolling rows** — hidden scrollbars are a visual choice only; the underlying element remains natively scrollable via touch, trackpad, keyboard (when focused), and mouse drag.
+
+---
+
+## Troubleshooting
+
+- **Dropdown only lists one category:** expected. Only categories that have at least one item are listed. Check the items' categories in the admin app.
+- **Photos or projects show under "All categories" only:** the item has no category, or its category was removed. In the admin app (Photos / Projects) tap the "Move them to…" button.
+- **A product opens a blank page or 404 from a WhatsApp link:** the Vercel SPA fallback is missing. Add `vercel.json` (see "Deploying on Vercel") and redeploy.
+- **Buy opens the shop number instead of the owner's:** the product has no number saved. Open it in the admin app and fill in "WhatsApp number for this product".
+- **Product shows "Ask price":** the Price box was left empty in the admin app.
+- **Website shows nothing (Loading, then "No … found"):** check `VITE_SITE_ID` and the four Firebase values on Vercel, then redeploy. Without these values the old sample data files are shown instead.
+- **Top of Gallery / Restorations touches the navbar:** adjust `pt-[104px] lg:pt-20` in the two page files.
 
 ---
 
@@ -545,7 +648,6 @@ Ideas for growing this project beyond the current marketing-site scope (the admi
 - **Repair status tracking** — a "track my repair" page/portal tied to a job ID.
 - **Online payments** — replacing the WhatsApp "Buy" flow with real checkout (Razorpay/Stripe) once the business is ready to sell online.
 - **Inventory management** — stock counts and availability for the Accessories Shop.
-- **Search and filtering** — full-text search across services, products, and gallery.
 - **Product categories as dedicated pages** — SEO-friendly category landing pages instead of in-page filters only.
 - **Blog section** — for gunsmithing tips, maintenance guides, and shop news (also good for SEO).
 - **Live Google Reviews integration** — swap the manual screenshot gallery for the real Google Places API once budget/quota allows.
