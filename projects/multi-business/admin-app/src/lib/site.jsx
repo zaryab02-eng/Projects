@@ -90,10 +90,8 @@ export function SiteProvider({ user, children }) {
       getCategory: (id) => categories.find((c) => c.id === id),
       // extra screens / lists (empty for websites that don't need them)
       features: site.features || preset.features || [],
-      galleryCategories:
-        site.galleryCategories || preset.galleryCategories || [],
-      restorationCategories:
-        site.restorationCategories || preset.restorationCategories || [],
+      galleryCategories: categories.map((c) => c.name),
+      restorationCategories: categories.map((c) => c.name),
     };
   }, [siteId, site]);
 

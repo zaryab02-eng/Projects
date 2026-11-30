@@ -29,7 +29,9 @@ function PhotoForm({ item, items, onClose, notify }) {
   const [title, setTitle] = useState(item.title || "");
   const [description, setDescription] = useState(item.description || "");
   const [category, setCategory] = useState(
-    item.category || galleryCategories[0] || "",
+    galleryCategories.includes(item.category)
+      ? item.category
+      : galleryCategories[0] || "",
   );
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -204,6 +206,24 @@ export default function Gallery({ notify }) {
   const [progress, setProgress] = useState(null);
   const input = useRef(null);
 
+  const stale = useCats
+    ? items.filter((g) => !galleryCategories.includes(g.category))
+    : [];
+  const fixAll = async () => {
+    try {
+      const batch = writeBatch(db);
+      stale.forEach((g) =>
+        batch.update(doc(db, "sites", siteId, "gallery", g.id), {
+          category: galleryCategories[0],
+        }),
+      );
+      await batch.commit();
+      notify("Categories updated");
+    } catch (e) {
+      notify(friendlyError(e), "error");
+    }
+  };
+
   const addPhotos = async (files) => {
     const list = Array.from(files);
     if (!list.length) return;
@@ -268,6 +288,16 @@ export default function Gallery({ notify }) {
           <Spinner className="h-8 w-8" />
         </div>
       )}
+      {stale.length > 0 && (
+        <div className="mt-3 rounded-2xl bg-mist p-4">
+          <p className="text-base text-ink/80">
+            {stale.length} photo(s) have a category that no longer exists.
+          </p>
+          <button onClick={fixAll} className="btn-primary mt-3 w-full">
+            Move them to “{galleryCategories[0]}”
+          </button>
+        </div>
+      )}
 
       {!loading && items.length === 0 && !error && (
         <div className="mt-10 rounded-3xl border-2 border-dashed border-ink/25 bg-white p-8 text-center">
@@ -296,7 +326,9 @@ export default function Gallery({ notify }) {
               <span className="block truncate">{g.title || "No title"}</span>
               {useCats && (
                 <span className="block truncate font-semibold text-white/80">
-                  {g.category || galleryCategories[0]}
+                  {galleryCategories.includes(g.category)
+                    ? g.category
+                    : "No category"}
                 </span>
               )}
             </span>

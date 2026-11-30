@@ -27,7 +27,9 @@ function ProjectForm({ item, items, onClose, notify }) {
   const [confirmNode, ask] = useConfirm();
   const [title, setTitle] = useState(item.title || "");
   const [category, setCategory] = useState(
-    item.category || restorationCategories[0] || "",
+    restorationCategories.includes(item.category)
+      ? item.category
+      : restorationCategories[0] || "",
   );
   const [description, setDescription] = useState(item.description || "");
   const [work, setWork] = useState((item.workPerformed || []).join("\n"));
@@ -237,8 +239,26 @@ function ProjectForm({ item, items, onClose, notify }) {
 }
 
 export default function Restorations({ notify }) {
+  const { siteId, restorationCategories } = useSite();
   const { items, loading, error } = useCollection("restorations");
   const [editing, setEditing] = useState(null);
+  const stale = items.filter(
+    (r) => !restorationCategories.includes(r.category),
+  );
+  const fixAll = async () => {
+    try {
+      const batch = writeBatch(db);
+      stale.forEach((r) =>
+        batch.update(doc(db, "sites", siteId, "restorations", r.id), {
+          category: restorationCategories[0],
+        }),
+      );
+      await batch.commit();
+      notify("Categories updated");
+    } catch (e) {
+      notify(friendlyError(e), "error");
+    }
+  };
 
   return (
     <div className="px-4 pb-40 pt-4">
@@ -251,6 +271,16 @@ export default function Restorations({ notify }) {
         <p className="mt-4 rounded-2xl bg-[#b4141a] p-4 text-base font-semibold text-white">
           {friendlyError(error)}
         </p>
+      )}
+      {stale.length > 0 && restorationCategories.length > 0 && (
+        <div className="mt-3 rounded-2xl bg-mist p-4">
+          <p className="text-base text-ink/80">
+            {stale.length} project(s) have a category that no longer exists.
+          </p>
+          <button onClick={fixAll} className="btn-primary mt-3 w-full">
+            Move them to “{restorationCategories[0]}”
+          </button>
+        </div>
       )}
       {loading && (
         <div className="mt-16 flex justify-center text-brand-dark">
@@ -291,7 +321,11 @@ export default function Restorations({ notify }) {
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-lg font-bold">{r.title}</p>
-              <p className="truncate text-base text-ink/70">{r.category}</p>
+              <p className="truncate text-base text-ink/70">
+                {restorationCategories.includes(r.category)
+                  ? r.category
+                  : "No category"}
+              </p>
             </div>
           </button>
         ))}
