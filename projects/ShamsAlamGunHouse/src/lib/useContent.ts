@@ -5,6 +5,7 @@ import { galleryImages } from "@/data/gallery";
 import { restorationProjects } from "@/data/restorations";
 import { products } from "@/data/products";
 import type { GalleryImage, RestorationProject, Product } from "@/types";
+import { normalizeNumber } from "@/lib/productWhatsapp";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Raw = { id: string; [key: string]: any };
@@ -148,6 +149,18 @@ const toProduct = (r: Raw, names: Record<string, string>): Product | null =>
         price: priceOf(r),
         image: r.image || "/logo.png",
         description: r.description || "",
+        whatsapp: normalizeNumber(r.whatsapp),
+        details: (Array.isArray(r.details) ? r.details : [])
+          .filter(
+            (d: any) =>
+              d?.label &&
+              d?.value &&
+              !/^(price|mrp|cost|rate)$/i.test(String(d.label).trim()),
+          )
+          .map((d: any) => ({
+            label: String(d.label),
+            value: String(d.value),
+          })),
       }
     : null;
 

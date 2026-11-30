@@ -76,7 +76,9 @@ function Thumb({ p }) {
 }
 
 function ProductForm({ product, onClose, notify }) {
-  const { siteId, categories } = useSite();
+  const { siteId, categories, features } = useSite();
+  const hasWa = features.includes("product-whatsapp");
+  const [wa, setWa] = useState(product.whatsapp || "");
   const [confirmNode, ask] = useConfirm();
   const isNew = !product.id;
   const hasOthers = categories.some((c) => c.id === "others");
@@ -146,6 +148,7 @@ function ProductForm({ product, onClose, notify }) {
         featured: Boolean(f.featured),
         visible: f.visible !== false,
         image: image || "",
+        ...(hasWa ? { whatsapp: wa.replace(/[^0-9]/g, "") } : {}),
       };
       if (isNew) {
         await addDoc(collection(db, "sites", siteId, "products"), {
@@ -246,6 +249,21 @@ function ProductForm({ product, onClose, notify }) {
               placeholder="e.g. 250"
             />
           </Field>
+
+          {hasWa && (
+            <Field
+              label="WhatsApp number for this product (optional)"
+              hint="Buyers will message this number. Leave empty to use the shop's main number. Example: 9415281681"
+            >
+              <input
+                className="input"
+                inputMode="tel"
+                value={wa}
+                onChange={(e) => setWa(e.target.value)}
+                placeholder="e.g. 9415281681"
+              />
+            </Field>
+          )}
 
           <Field label="Category">
             <select

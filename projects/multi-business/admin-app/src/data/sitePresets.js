@@ -2,7 +2,7 @@
 // For a new website that needs extra screens, add a block here with its site id.
 export const sitePresets = {
   shamsalam: {
-    features: ["restorations", "gallery-categories"],
+    features: ["restorations", "gallery-categories", "product-whatsapp"],
     galleryCategories: [
       "Workshop",
       "Tools",

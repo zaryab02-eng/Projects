@@ -84,6 +84,8 @@ export interface Product {
   price: number;
   image: string;
   description: string;
+  whatsapp?: string;
+  details?: { label: string; value: string }[];
 }
 
 export interface Review {

@@ -1,103 +1,87 @@
-import { useCallback, useRef, useState } from 'react'
-import type { KeyboardEvent, PointerEvent } from 'react'
-import { MoveHorizontal } from 'lucide-react'
+import { useRef, useState } from "react";
 
-interface BeforeAfterSliderProps {
-  beforeImage: string
-  afterImage: string
-  beforeLabel?: string
-  afterLabel?: string
-  altText: string
+interface Props {
+  beforeImage: string;
+  afterImage: string;
+  altText: string;
 }
 
 /**
- * Draggable / touch-friendly before-after image comparison slider.
- * Works with mouse drag, touch drag, and keyboard (arrow keys) once
- * the handle is focused, for accessibility.
+ * Before/after slider. Both photos are shown whole (object-contain) inside the
+ * same box, so photos of different sizes are never cropped.
  */
-export function BeforeAfterSlider({
-  beforeImage,
-  afterImage,
-  beforeLabel = 'Before',
-  afterLabel = 'After',
-  altText,
-}: BeforeAfterSliderProps) {
-  const [position, setPosition] = useState(50) // percentage
-  const containerRef = useRef<HTMLDivElement>(null)
-  const dragging = useRef(false)
+export function BeforeAfterSlider({ beforeImage, afterImage, altText }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState(50);
 
-  const updateFromClientX = useCallback((clientX: number) => {
-    const el = containerRef.current
-    if (!el) return
-    const rect = el.getBoundingClientRect()
-    const pct = ((clientX - rect.left) / rect.width) * 100
-    setPosition(Math.min(100, Math.max(0, pct)))
-  }, [])
-
-  const onPointerDown = () => {
-    dragging.current = true
-  }
-  const onPointerUp = () => {
-    dragging.current = false
-  }
-  const onPointerMove = (e: PointerEvent) => {
-    if (!dragging.current) return
-    updateFromClientX(e.clientX)
-  }
-
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowLeft') setPosition((p) => Math.max(0, p - 5))
-    if (e.key === 'ArrowRight') setPosition((p) => Math.min(100, p + 5))
-  }
+  const moveTo = (clientX: number) => {
+    const r = box.current?.getBoundingClientRect();
+    if (!r || r.width === 0) return;
+    setPos(Math.min(100, Math.max(0, ((clientX - r.left) / r.width) * 100)));
+  };
 
   return (
     <div
-      ref={containerRef}
-      className="relative w-full aspect-[4/3] overflow-hidden rounded-sm select-none touch-none"
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerLeave={onPointerUp}
+      ref={box}
+      role="slider"
+      tabIndex={0}
+      aria-label={`Before and after: ${altText}`}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(pos)}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        moveTo(e.clientX);
+      }}
+      onPointerMove={(e) => {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) moveTo(e.clientX);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft") setPos((p) => Math.max(0, p - 5));
+        if (e.key === "ArrowRight") setPos((p) => Math.min(100, p + 5));
+      }}
+      style={{ touchAction: "pan-y" }}
+      className="relative aspect-[4/3] w-full cursor-ew-resize select-none overflow-hidden rounded-sm bg-iron"
     >
-      {/* After image (base layer, fully visible) */}
+      {/* After (full) */}
       <img
         src={afterImage}
-        alt={`${altText} — after restoration`}
+        alt={`After: ${altText}`}
         loading="lazy"
-        className="absolute inset-0 h-full w-full object-cover"
         draggable={false}
+        className="absolute inset-0 h-full w-full object-contain"
       />
 
-      {/* Before image, clipped to the slider position via clip-path so it
-          never needs to know the container's pixel width */}
-      <img
-        src={beforeImage}
-        alt={`${altText} — before restoration`}
-        loading="lazy"
-        className="absolute inset-0 h-full w-full object-cover"
-        style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
-        draggable={false}
-      />
+      {/* Before (revealed from the left) */}
+      <div
+        className="absolute inset-0 bg-iron"
+        style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}
+      >
+        <img
+          src={beforeImage}
+          alt={`Before: ${altText}`}
+          loading="lazy"
+          draggable={false}
+          className="h-full w-full object-contain"
+        />
+      </div>
 
-      {/* Labels */}
-      <span className="absolute top-4 left-4 font-mono text-[10px] uppercase tracking-widest2 bg-iron/70 text-ivory px-3 py-1.5 rounded-sm backdrop-blur-sm">
-        {beforeLabel}
+      <span className="pointer-events-none absolute left-2 top-2 rounded-sm bg-iron/80 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest2 text-ivory">
+        Before
       </span>
-      <span className="absolute top-4 right-4 font-mono text-[10px] uppercase tracking-widest2 bg-iron/70 text-brass-light px-3 py-1.5 rounded-sm backdrop-blur-sm">
-        {afterLabel}
+      <span className="pointer-events-none absolute right-2 top-2 rounded-sm bg-iron/80 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest2 text-brass-light">
+        After
       </span>
 
       {/* Divider + handle */}
-      <div className="absolute inset-y-0 bg-brass-light/80 w-0.5" style={{ left: `${position}%` }} />
-      <button
-        type="button"
-        aria-label="Drag to compare before and after"
-        onPointerDown={onPointerDown}
-        onKeyDown={onKeyDown}
-        style={{ left: `${position}%` }}
-        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-10 w-10 rounded-full bg-brass-gradient shadow-brass flex items-center justify-center cursor-ew-resize"
+      <div
+        className="pointer-events-none absolute inset-y-0 w-0.5 bg-brass-light"
+        style={{ left: `${pos}%` }}
       >
-        <MoveHorizontal size={18} className="text-iron" />
-      </button>
+        <span className="absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-brass-light bg-iron text-xs text-brass-light">
+          ⟷
+        </span>
+      </div>
     </div>
-  )
+  );
 }

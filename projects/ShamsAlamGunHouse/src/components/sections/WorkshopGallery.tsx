@@ -68,7 +68,7 @@ export function WorkshopGallery() {
                   src={img.src}
                   alt={img.alt}
                   loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
                 />
                 {img.category && (
                   <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-iron/90 to-transparent px-2 pb-2 pt-6 text-left font-mono text-[10px] uppercase tracking-widest2 text-brass-light">
