@@ -1,7 +1,4 @@
-import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
 import { useScrolled } from "@/hooks/useScrolled";
 import { siteConfig } from "@/data/siteConfig";
 import { LinkButton } from "@/components/ui/Button";
@@ -15,24 +12,29 @@ const navLinks = [
   { label: "Contact", to: "/#contact" },
 ];
 
+// Links shown in the row under the logo on phones/tablets.
+// Legacy and Services are left out on purpose.
+const quickLinks = navLinks.filter(
+  (l) => l.label !== "Legacy" && l.label !== "Services"
+);
+
 /**
  * Sticky navigation bar. Transparent over the hero image, and switches
  * to a blurred glass panel once the user scrolls past the hero.
- * Add or remove sections by editing `navLinks` above — anchors must
- * match the `id` prop on the corresponding section component.
  *
- * Hash links (e.g. "/#legacy") are handled manually in handleNavClick,
+ * Desktop (lg+): full link list in the top bar.
+ * Phone/tablet: logo on top, and a second row below it with the main
+ * links always visible (no hamburger menu).
+ *
+ * Hash links (e.g. "/#contact") are handled manually in handleNavClick,
  * because React Router's <Link> does not auto-scroll to on-page anchors.
- * Plain route links (e.g. "/gallery") are left to <Link>'s default behavior.
  */
 export function Navbar() {
   const scrolled = useScrolled(60);
-  const [open, setOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
   const scrollToId = (id: string) => {
-    // Small delay lets the target route render first if we just navigated.
     window.setTimeout(() => {
       const el = document.getElementById(id);
       el?.scrollIntoView({ behavior: "smooth" });
@@ -41,8 +43,7 @@ export function Navbar() {
   };
 
   const handleNavClick = (e: React.MouseEvent, to: string) => {
-    setOpen(false);
-    if (!to.includes("#")) return; // plain route (Restorations, Gallery) — let Link handle it
+    if (!to.includes("#")) return; // plain route: let Link handle it
 
     e.preventDefault();
     const [path, hash] = to.split("#");
@@ -56,6 +57,11 @@ export function Navbar() {
     }
   };
 
+  const isActive = (to: string) =>
+    to.includes("#")
+      ? to === "/#home" && location.pathname === "/"
+      : location.pathname === to;
+
   return (
     <header
       className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 ${
@@ -64,7 +70,7 @@ export function Navbar() {
           : "bg-transparent border-b border-transparent"
       }`}
     >
-      <nav className="container-px flex items-center justify-between h-20">
+      <nav className="container-px flex items-center justify-between h-14 lg:h-20">
         <Link
           to="/#home"
           onClick={(e) => handleNavClick(e, "/#home")}
@@ -95,42 +101,28 @@ export function Navbar() {
         >
           Book a Service
         </LinkButton>
-
-        <button
-          aria-label={open ? "Close menu" : "Open menu"}
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-          className="lg:hidden text-ivory p-2 -mr-2"
-        >
-          {open ? <X size={24} /> : <Menu size={24} />}
-        </button>
       </nav>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="lg:hidden glass-panel overflow-hidden"
-          >
-            <ul className="container-px flex flex-col gap-1 py-4">
-              {navLinks.map((link) => (
-                <li key={link.to}>
-                  <Link
-                    to={link.to}
-                    onClick={(e) => handleNavClick(e, link.to)}
-                    className="block py-3 font-mono text-sm uppercase tracking-widest2 text-ash hover:text-brass-light"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Phone / tablet: always-visible link row under the logo */}
+      <div className="lg:hidden border-t border-white/10 bg-iron/90 backdrop-blur-md">
+        <ul className="flex items-center justify-between px-2 sm:px-6 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {quickLinks.map((link) => (
+            <li key={link.to} className="shrink-0">
+              <Link
+                to={link.to}
+                onClick={(e) => handleNavClick(e, link.to)}
+                className={`block whitespace-nowrap px-3 sm:px-5 py-3.5 text-[13px] sm:text-sm font-medium tracking-wide border-b-2 transition-colors ${
+                  isActive(link.to)
+                    ? "text-brass-light border-brass"
+                    : "text-ivory/75 border-transparent hover:text-brass-light"
+                }`}
+              >
+                {link.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </header>
   );
 }
