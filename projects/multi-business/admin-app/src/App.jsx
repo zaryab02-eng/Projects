@@ -43,7 +43,20 @@ function Shell({ user }) {
   const tabs = allTabs.filter(
     (t) => !t.feature || features.includes(t.feature),
   );
-  const [tab, setTab] = useState("products");
+  const [tab, setTabState] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem("storepilot-tab");
+      return allTabs.some((t) => t.id === saved) ? saved : "products";
+    } catch {
+      return "products";
+    }
+  });
+  const setTab = (id) => {
+    setTabState(id);
+    try {
+      sessionStorage.setItem("storepilot-tab", id);
+    } catch {}
+  };
   const [toastNode, notify] = useToast();
   const title = tabs.find((t) => t.id === tab)?.title || "";
 
