@@ -1,8 +1,8 @@
 # PROJECT PROGRESS (read this first in a new chat)
 
-Last updated: 30 Nov 2026
+Last updated: 1 Dec 2026
 
-## STATUS: LIVE (SEO / pre-render update built, build check pending; Gun House redesign built, push, upload and go-live checks pending)
+## STATUS: LIVE (SEO / pre-render update built, build check pending; Gun House redesign built, push, upload and go-live checks pending; StorePilot rename and redesign written, build, push and phone checks pending)
 
 Both the website and the admin app are deployed on Cloudflare Pages and working. The owner can log in on his phone and
 change products, categories and gallery photos, and the website shows the changes straight away.
@@ -13,11 +13,13 @@ Mark the SEO update as fully done after `npm run build` passes with no errors an
 
 On 30 Nov 2026 a second website (Sham's Alam Gun House, site id `shamsalam`) was connected to the same admin app, and
 later the same day its navbar, Gallery and Restorations pages, categories and product WhatsApp buttons were reworked.
-See the updates at the bottom of the "Update" sections below.
+
+On 1 Dec 2026 the admin app was renamed **StorePilot**, its tab is now kept on refresh, and the whole app was redesigned
+(smaller, calmer, and its section names now follow each website). See "Update 1 Dec 2026" below.
 
 ## Documents (which file to read for what)
 
-- `ADMIN-README.md`: the admin app (setup, data format, design rules, limits, troubleshooting)
+- `ADMIN-README.md`: StorePilot, the admin app (setup, data format, design rules, labels and options per site, limits, troubleshooting)
 - `WEBSITE-README.md`: the Natusz website (setup, where to change things, SEO, pause switch, troubleshooting)
 - `PROGRESS.md` (this file): status, ids, what is done, what is next
 - Sham's Alam Gun House `README.md` (in its own project): the Gun House website
@@ -25,13 +27,14 @@ See the updates at the bottom of the "Update" sections below.
 ## What we built
 
 1. **Website** for Neu Natusz Healthcare Private Limited (React + Vite + pre-rendering). Folder: `natusz-website`
-2. **Admin app** (installable phone app, login, edits products / categories / gallery / before-after). Folder: `admin-app`
-   (was `admin app`). One admin app is meant to serve many future websites.
+2. **StorePilot** (installable phone app, login, edits products / categories / photos / before-after). Folder: `admin-app`
+   (was `admin app`; the app was called "Website Admin" before 1 Dec 2026). One StorePilot app is meant to serve many future websites.
+   It shows each website's own section names (Natusz: Products, Photos; Gun House: Accessories, Gallery, Restorations).
 3. **Website for Sham's Alam Gun House** (React + TypeScript + Vite, Gorakhpur). Its own project, hosted on Vercel.
-   Connected to the same admin app with site id `shamsalam`.
+   Connected to the same StorePilot app with site id `shamsalam`.
 
-The Natusz website and the admin app live in ONE GitHub repo (`zaryab02-eng/Projects`) but are deployed as TWO separate
-Cloudflare Pages projects. All websites connect to the admin app only through **Firebase**. Photos are stored in **Cloudinary**.
+The Natusz website and StorePilot live in ONE GitHub repo (`zaryab02-eng/Projects`) but are deployed as TWO separate
+Cloudflare Pages projects. All websites connect to StorePilot only through **Firebase**. Photos are stored in **Cloudinary**.
 Everything is on free plans.
 
 ## Company facts to keep consistent everywhere (Natusz)
@@ -46,18 +49,18 @@ Everything is on free plans.
 | Thing                                     | Value                                                                                                                                           |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | GitHub repo                               | `zaryab02-eng/Projects` (holds `natusz-website` and `admin-app`)                                                                                |
-| Cloudflare Pages projects                 | website: `natusz-website`, admin: `natusz-admin` (Root directory = each folder)                                                                 |
+| Cloudflare Pages projects                 | website: `natusz-website`, admin (StorePilot): `natusz-admin` (Root directory = each folder)                                                    |
 | Firebase project id                       | `storepilot-8a157` (Firestore in asia-south1, Mumbai), shared by all websites                                                                   |
 | Site id for the Natusz website            | `natusz`                                                                                                                                        |
-| Firestore `sites/natusz`                  | field `name` = `Natusz Healthcare`; also holds `categories` (set by the admin app)                                                              |
+| Firestore `sites/natusz`                  | field `name` = `Natusz Healthcare`; also holds `categories` (set by StorePilot)                                                                 |
 | Firestore `users/<the owner's User UID>`  | field `siteId` = `natusz`                                                                                                                       |
 | Site id for Sham's Alam Gun House         | `shamsalam` (same Firebase project and Cloudinary; photos go to folders `shamsalam/gallery`, `shamsalam/restorations` and `shamsalam/products`) |
-| Firestore `sites/shamsalam`               | fields `name` = `Sham's Alam Gun House` and `categories` (set by the admin app). No `features` field (so `sitePresets.js` is used)              |
+| Firestore `sites/shamsalam`               | fields `name` = `Sham's Alam Gun House` and `categories` (set by StorePilot). No `features` field (so `sitePresets.js` is used)                 |
 | Firestore `users/<Gun House owner's UID>` | field `siteId` = `shamsalam` (his own login, separate from the Natusz one)                                                                      |
 | Cloudinary cloud name                     | `lfpnw5u1`                                                                                                                                      |
 | Cloudinary upload preset                  | `sites_unsigned` (must be **Unsigned**)                                                                                                         |
 
-Live addresses: website `natusz.pages.dev`, admin `__________.pages.dev` (fill in), Gun House `shamsalamgunhouse.vercel.app`
+Live addresses: website `natusz.pages.dev`, StorePilot `__________.pages.dev` (fill in), Gun House `shamsalamgunhouse.vercel.app`
 
 The 4 Firebase values (apiKey, authDomain, projectId, appId) are in the `.env` files and in the Cloudflare / Vercel variables.
 The Firebase web API key is public by design (it is in every visitor's browser). Never share the Cloudinary API secret. It is never needed.
@@ -67,7 +70,7 @@ No quotes, no spaces around `=`. After changing a variable on Cloudflare or Verc
 
 ## DONE
 
-- [x] Admin app and website built; Firebase, Cloudinary, the owner's login and site records set up
+- [x] StorePilot (admin app) and website built; Firebase, Cloudinary, the owner's login and site records set up
 - [x] Fixed: blank Settings tab (stray line in `Settings.jsx`)
 - [x] Products: own "Product details" list (price, pack size, anything), "Others" category, photos shown whole
 - [x] Website: price in bold with ₹, product pop-up opens centred with the close button always visible,
@@ -88,6 +91,9 @@ No quotes, no spaces around `=`. After changing a variable on Cloudflare or Verc
 - [x] Gun House + admin: product pop-up, WhatsApp message with product info and links, own WhatsApp number per product (30 Nov)
 - [x] Gun House: photos shown whole, before/after slider shows both photos without cropping (30 Nov)
 - [x] Gun House: old sample data no longer shown once Firebase is configured (30 Nov)
+- [x] Admin app renamed to StorePilot: code written (`index.html`, `vite.config.js`, `Login.jsx`) (1 Dec)
+- [x] StorePilot keeps the open tab on refresh (`App.jsx`, sessionStorage) (1 Dec)
+- [x] StorePilot full redesign written: smaller text and buttons, section names per website (`labels`), extra options per website (`options`) (1 Dec)
 
 ## How to update the live sites later
 
@@ -101,7 +107,7 @@ No quotes, no spaces around `=`. After changing a variable on Cloudflare or Verc
    ```
 4. Cloudflare rebuilds BOTH projects automatically (normal, free). Wait a few minutes.
 5. If you change an environment variable on Cloudflare, redeploy that project.
-6. After adding, renaming or deleting products in the admin app, redeploy the Natusz WEBSITE project (Deployments → Retry deployment) so product pages and the sitemap update. (The Gun House site does not need this.)
+6. After adding, renaming or deleting products in StorePilot, redeploy the Natusz WEBSITE project (Deployments → Retry deployment) so product pages and the sitemap update. (The Gun House site does not need this.)
 7. The Gun House website is a separate project hosted on Vercel: push it from its own folder/repo; Vercel rebuilds it.
 
 If VS Code shows no changes to push: save the files (`Ctrl + S`), check they are inside the repo folder, and run `git status`.
@@ -110,16 +116,17 @@ If VS Code shows no changes to push: save the files (`Ctrl + S`), check they are
 
 Follow `ADMIN-README.md`, section 7 (checklist) and section 5 (create the owner's login). Short version: new id (e.g. `clientb`),
 same 4 Firebase values, `VITE_SITE_ID=clientb`, copy the shared `src/lib` files and the product card / pop-up logic.
-If the site needs Before & After, photo categories or a WhatsApp number per product, add its id and `features` to `src/data/sitePresets.js` in the admin app.
+In StorePilot add a block for the new id in `src/data/sitePresets.js`: `features` (extra screens), `labels` (the words the
+website uses for its sections) and `options` (which extra boxes the forms show).
 
 ## Possible next steps (all optional)
 
 - Buy a domain (for example `natuszhealthcare.com`) and connect it: Cloudflare Pages project → Custom domains.
   Then update `url` in `src/config/site.js`, the links in the JSON-LD in `index.html`, and `public/robots.txt`.
-  Add the domain to Firebase Authorized domains if you also point the admin app at a custom domain.
+  Add the domain to Firebase Authorized domains if you also point StorePilot at a custom domain.
 - Replace sample content with the owner's real products, photos, team quote and social links.
-- Give every gallery photo a short title (max 24 characters) in the admin app, so the name shows when it opens.
-- Set `VITE_SITE_URL` on the admin Cloudflare project to show the "View website" button.
+- Give every gallery photo a short title (max 24 characters) in StorePilot, so the name shows when it opens.
+- Set `VITE_SITE_URL` on the StorePilot Cloudflare project to show the "See my website" button.
 - Add a Cloudflare deploy hook so the website rebuilds itself after product changes.
 - Ideas: enquiry basket, price list PDF, blog page, Hindi/Marathi, analytics.
 
@@ -130,13 +137,40 @@ If the site needs Before & After, photo categories or a WhatsApp number per prod
 - Product fields suit catalogue-style websites. Very different site types need different fields.
 - Keep folder names without spaces.
 - A product's web address comes from its name (Natusz). Renaming a product changes its link.
-- Gun House: photo and project categories are saved as the category NAME, products save the category id. Renaming a category in Settings does not rename it on old photos and projects; the admin app shows a box to move them.
+- Gun House: photo and project categories are saved as the category NAME, products save the category id. Renaming a category in Settings does not rename it on old photos and projects; StorePilot shows a box to move them.
+- Section names and extra options per website live only in `sitePresets.js` (not in Firebase). A `features` field in `sites/<id>` in Firebase would override the `features` list there.
 - When something breaks: press F12 → Console, copy the red error, and send it with the file named in the error.
 
 ## How to continue in a new chat
 
 Paste this file, then say what you want to do next and any error text you see. Also attach the file the error names
 (for example `Settings.jsx`) so it can be fixed with the real code in front of it.
+
+---
+
+## Update 1 Dec 2026 (StorePilot rename, tab kept on refresh, full redesign)
+
+**Rename:** the admin app is now **StorePilot**. Changed: `index.html` (title and iPhone app title, `noindex` kept), `vite.config.js` (manifest `name` and `short_name`), `Login.jsx` (heading and wording).
+
+**Refresh bug fixed:** a refresh used to send the owner back to Products (where "Add product" is). `App.jsx` now saves the open tab in `sessionStorage` (`storepilot-tab`). An open form still closes on refresh and you return to that tab's list. Closing the app fully starts on Products.
+
+**Redesign (StorePilot only; websites, data format, `firestore.rules` and upload logic unchanged):**
+
+- Calmer look: 16px text (was 18px), buttons about 48px (was 56px), lighter borders and cards, smaller floating Add button, 3-across photo grid, compact category rows, no Yes/No words on switches.
+- **Section names follow each website** (`labels` in `src/data/sitePresets.js`): Natusz keeps Products / Photos / Settings. Gun House shows Accessories / Gallery / Restorations / Settings, and buttons and messages use the same words ("Add accessory", "New restoration").
+- **Nothing extra:** per-site `options` hide what a website does not use. Gun House has no "Show on home page", no category description, no "Add sample products", and its detail suggestions are Brand / Size / Material / Colour.
+- One shared "Categories" list (Settings → Categories) for products, photos and projects.
+- Files changed (all in `admin-app/src/`): `App.jsx`, `index.css`, `data/sitePresets.js`, `lib/site.jsx`, `components/ui.jsx`, `Products.jsx`, `Gallery.jsx`, `Restorations.jsx`, `Categories.jsx`, `Settings.jsx`, `Login.jsx`. `tailwind.config.js` unchanged. The old fixed `galleryCategories` / `restorationCategories` lists were removed from `sitePresets.js` (they were no longer used).
+- Docs: `ADMIN-README.md` rewritten for StorePilot. `WEBSITE-README.md` and the Gun House `README.md` need no change (they only say "admin app", which is still correct).
+
+**Still to do**
+
+- [ ] Run `npm run build` in `admin-app` and fix any red errors
+- [ ] Push, check the Cloudflare build of `natusz-admin`
+- [ ] Check the icons `icon-192.png`, `icon-512.png`, `maskable-512.png` in `admin-app/public/`: if the old name is written inside the picture, make new ones
+- [ ] Each owner (Natusz and Gun House) deletes the installed app and installs it again, to get the name "StorePilot"
+- [ ] Open both logins and check: tab names, product / photo / restoration forms, Settings, category editing, refresh keeps the tab
+- [ ] Optional: if the text feels too small on the owner's phone, raise `html { font-size }` in `index.css` from 16px to 17px
 
 ---
 
@@ -160,14 +194,14 @@ Paste this file, then say what you want to do next and any error text you see. A
 
 **Still to do**
 
-- [ ] Push the admin app, check the Cloudflare build, close and reopen the installed app twice
-- [ ] In the admin app Photos and Projects tabs, tap "Move them to…" once so old items use your categories
-- [ ] Check the product form shows the WhatsApp number box (Products → open a product), then add each owner's number on his products
+- [ ] Push the admin app, check the Cloudflare build, close and reopen the installed app twice (now covered by the 1 Dec list above)
+- [ ] In StorePilot Photos and Projects tabs (Gun House: Gallery and Restorations), tap "Move to…" once so old items use your categories
+- [ ] Check the product form shows the WhatsApp number box (Accessories → open one), then add each owner's number on his items
 - [ ] Push the Gun House website, check the Vercel build, and check the new navbar, Gallery and Restorations pages on a phone
 - [ ] Make sure the Gun House project has `vercel.json` with the SPA rewrite (`/(.*)` to `/index.html`), then test a product link `/restorations?product=<id>` opened directly
 - [ ] Test Buy from a card and from the pop-up (message text, photo link, product link, correct owner number)
-- [ ] Optional: rename "Product categories" in the admin Settings screen to "Categories" (send `Settings.jsx`)
 - [ ] Earlier open items below that are still open: publish the new `firestore.rules`, add the 5 Firebase variables on Vercel, upload real photos / projects / accessories (with Price), check `Hero.tsx`, `timeline.ts` and `Footer.tsx` for old "100 years" text
+- (The optional rename of "Product categories" to "Categories" is DONE in the 1 Dec redesign.)
 
 ---
 
@@ -177,7 +211,7 @@ Paste this file, then say what you want to do next and any error text you see. A
 - Admin app: new Projects (Before & After) tab, a Category box on photos, per-site settings in `src/data/sitePresets.js`. Files: `sitePresets.js` (new), `Restorations.jsx` (new), `lib/site.jsx`, `App.jsx`, `components/Gallery.jsx`, `firestore.rules` (new `restorations` block). Natusz is not affected (its tabs and data are unchanged).
 - Gun House website: now reads photos, before/after projects and accessories from Firebase. New files `src/lib/firebase.ts`, `src/lib/useContent.ts`. Changed: `WorkshopGallery.tsx`, `BeforeAfterGallery.tsx`, `AccessoriesShop.tsx`, `RestorationsPage.tsx` (the "Coming Soon" page is now the real before/after page).
 - Gun House years of trust now counted from 1935 (91+ in 2026, calculated each year): `siteConfig.ts`, `reviews.ts`, `AboutUs.tsx`, `index.html`.
-- Still to do: [ ] publish the new `firestore.rules` in Firebase, [ ] push the admin app and check the Cloudflare build, [ ] upload the real photos, before/after pairs and accessories (with Price) in the admin app, [ ] add the 5 Firebase variables on Vercel for the Gun House site and redeploy, [ ] check `Hero.tsx`, `timeline.ts` and `Footer.tsx` of Gun House for old "100 years" text. (The optional `setItems(mapped.length ? mapped : fallback)` change is DONE: the sample data no longer shows once Firebase is configured.)
+- Still to do: [ ] publish the new `firestore.rules` in Firebase, [ ] push the admin app and check the Cloudflare build, [ ] upload the real photos, before/after pairs and accessories (with Price) in StorePilot, [ ] add the 5 Firebase variables on Vercel for the Gun House site and redeploy, [ ] check `Hero.tsx`, `timeline.ts` and `Footer.tsx` of Gun House for old "100 years" text. (The optional `setItems(mapped.length ? mapped : fallback)` change is DONE: the sample data no longer shows once Firebase is configured.)
 
 ---
 
@@ -197,7 +231,7 @@ Paste this file, then say what you want to do next and any error text you see. A
 
 ## Update 24 Nov 2026 (admin app redesign)
 
-- Admin app UI redesigned for non-technical users (age 40 to 50): 18px text, 56px buttons, plain words, big Back button, "Are you sure?" box instead of browser pop-ups, messages at the top.
+- Admin app UI redesigned for non-technical users (age 40 to 50): 18px text, 56px buttons, plain words, big Back button, "Are you sure?" box instead of browser pop-ups, messages at the top. (Made smaller and calmer in the 1 Dec 2026 redesign.)
 - Product form: photo, name, Price (₹), category, description, Show on website; everything else under "More details". Price is still saved as a detail named "Price".
 - Gallery tab renamed "Photos". Install app and Add samples moved to Settings → More options. Colour picker and pack-drawing dropdown removed from the screens (data fields kept).
 - Files changed (admin): `src/index.css`, `components/ui.jsx`, `App.jsx`, `Login.jsx`, `Products.jsx`, `Gallery.jsx`, `Categories.jsx`, `Settings.jsx`. No new packages.
