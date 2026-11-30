@@ -5,11 +5,18 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
+    background-color: theme("colors.iron");
+  }
+
+  body {
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   ::selection {
-    background-color: theme('colors.brass.DEFAULT');
-    color: theme('colors.iron');
+    background-color: theme("colors.brass.DEFAULT");
+    color: theme("colors.iron");
   }
 
   /* Slim, brass-toned scrollbar */
@@ -17,25 +24,28 @@
     width: 10px;
   }
   ::-webkit-scrollbar-track {
-    background: theme('colors.iron');
+    background: theme("colors.iron");
   }
   ::-webkit-scrollbar-thumb {
-    background: theme('colors.gunmetal');
+    background: theme("colors.gunmetal");
     border-radius: 999px;
-    border: 2px solid theme('colors.iron');
+    border: 2px solid theme("colors.iron");
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: theme('colors.brass.dark');
+    background: theme("colors.brass.dark");
   }
 
   /* Always-visible, accessible focus ring */
   :focus-visible {
-    outline: 2px solid theme('colors.brass.light');
+    outline: 2px solid theme("colors.brass.light");
     outline-offset: 3px;
     border-radius: 2px;
   }
 
-  h1, h2, h3, h4 {
+  h1,
+  h2,
+  h3,
+  h4 {
     @apply font-display;
   }
 }
@@ -95,7 +105,9 @@
 
 /* Respect users who've asked the OS to minimize motion */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;

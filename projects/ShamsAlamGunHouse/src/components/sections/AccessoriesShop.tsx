@@ -30,7 +30,10 @@ export function AccessoriesShop() {
   }, [items, category, query]);
 
   return (
-    <section id="shop" className="py-16 sm:py-20 bg-iron">
+    <section
+      id="shop"
+      className="scroll-mt-[152px] lg:scroll-mt-32 py-16 sm:py-20 bg-iron"
+    >
       <div className="container-px">
         <SectionHeading
           eyebrow="Accessories Shop"
