@@ -23,16 +23,25 @@ type Raw = { id: string; [key: string]: any };
 const cache = new Map<string, Promise<Raw[]>>();
 
 function load(name: string): Promise<Raw[]> {
-  if (!db) return Promise.resolve([]);
+  if (!db) {
+    console.warn("[shams] Firebase is not configured. siteId:", siteId);
+    return Promise.resolve([]);
+  }
   let p = cache.get(name);
   if (!p) {
     p = getDocs(collection(db, "sites", siteId, name))
-      .then((snap) =>
-        snap.docs
+      .then((snap) => {
+        console.log(
+          `[shams] ${name}: ${snap.size} items from sites/${siteId}/${name}`,
+        );
+        return snap.docs
           .map((d) => ({ id: d.id, ...d.data() }) as Raw)
-          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
-      )
-      .catch(() => []);
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      })
+      .catch((e) => {
+        console.error(`[shams] ${name} failed:`, e);
+        return [];
+      });
     cache.set(name, p);
   }
   return p;
