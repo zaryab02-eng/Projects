@@ -24,6 +24,12 @@ export function normalizeProducts(raw = []) {
       ...x,
       details: Array.isArray(x.details) ? x.details : null,
       image: x.image ? optimizeUrl(x.image, 900) : "",
+      images:
+        Array.isArray(x.images) && x.images.length
+          ? x.images.filter(Boolean).map((u) => optimizeUrl(u, 900))
+          : x.image
+            ? [optimizeUrl(x.image, 900)]
+            : [],
     }));
 }
 
@@ -33,6 +39,10 @@ export function normalizeGallery(raw = []) {
     .sort(byOrder)
     .map((x) => ({
       src: optimizeUrl(x.src, 1100),
+      images:
+        Array.isArray(x.images) && x.images.length
+          ? x.images.filter(Boolean).map((u) => optimizeUrl(u, 1100))
+          : [optimizeUrl(x.src, 1100)],
       title: x.title || "Neu Natusz Healthcare",
       description: x.description || "",
     }));

@@ -62,6 +62,8 @@ export interface GalleryImage {
   src: string;
   alt: string;
   category: string;
+  /** All photos of this post (first = cover). Missing on old items. */
+  images?: string[];
 }
 
 export type ProductCategory =
@@ -83,6 +85,8 @@ export interface Product {
   category: string;
   price: number;
   image: string;
+  /** All photos of this product (first = cover). Missing on old items. */
+  images?: string[];
   description: string;
   whatsapp?: string;
   details?: { label: string; value: string }[];

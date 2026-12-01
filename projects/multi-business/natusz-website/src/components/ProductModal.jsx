@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import ProductVisual from "./ProductVisual";
+import PhotoSlider from "./PhotoSlider";
 import WhatsAppIcon from "./WhatsAppIcon";
 import { useContent } from "../lib/content";
 import { productEnquiryLink } from "../lib/whatsapp";
@@ -87,11 +88,11 @@ export default function ProductModal({ product, onClose }) {
             <div
               className={`mx-auto aspect-square w-full ${product.image ? "max-w-[400px]" : "max-w-[320px]"}`}
             >
-              {product.image ? (
-                <img
-                  src={product.image}
+              {product.images?.length ? (
+                <PhotoSlider
+                  key={product.slug || product.name}
+                  images={product.images}
                   alt={product.name}
-                  className="h-full w-full object-contain"
                 />
               ) : (
                 <ProductVisual product={product} color={cat?.color} />

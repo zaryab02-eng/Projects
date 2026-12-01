@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Images } from "lucide-react";
 import ProductVisual from "./ProductVisual";
 import WhatsAppIcon from "./WhatsAppIcon";
 import { useContent } from "../lib/content";
@@ -69,6 +69,11 @@ export default function ProductCard({ product, onOpen }) {
             <ProductVisual product={product} color={cat?.color} />
           )}
         </div>
+        {product.images?.length > 1 && (
+          <span className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-white/90 px-2 py-1 text-xs font-semibold text-ink shadow">
+            <Images className="h-3.5 w-3.5" /> {product.images.length}
+          </span>
+        )}
         <span className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink opacity-0 transition duration-300 group-hover:opacity-100">
           <ArrowUpRight className="h-4 w-4" />
         </span>

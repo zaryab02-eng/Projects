@@ -1,3 +1,4 @@
+import { Images } from "lucide-react";
 import type { Product } from "@/types";
 import { currency, productWhatsappHref } from "@/lib/productWhatsapp";
 
@@ -19,13 +20,18 @@ export function ProductCard({
         aria-label={`View ${product.name}`}
         className="flex flex-1 flex-col text-left"
       >
-        <div className="aspect-square w-full overflow-hidden bg-white/5">
+        <div className="relative aspect-square w-full overflow-hidden bg-white/5">
           <img
             src={product.image}
             alt={product.name}
             loading="lazy"
             className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
           />
+          {product.images && product.images.length > 1 && (
+            <span className="absolute right-1.5 top-1.5 flex items-center gap-1 rounded-sm bg-iron/80 px-1.5 py-0.5 font-mono text-[10px] text-ivory">
+              <Images size={12} /> {product.images.length}
+            </span>
+          )}
         </div>
         <div className="p-3 pb-0">
           {product.category && (

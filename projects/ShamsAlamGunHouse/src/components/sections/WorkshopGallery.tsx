@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { X } from "lucide-react";
+import { Images, X } from "lucide-react";
 import { useGallery } from "@/lib/useContent";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { FilterBar } from "@/components/ui/FilterBar";
+import { PhotoSlider } from "@/components/shared/PhotoSlider";
 
 export function WorkshopGallery() {
   const { items, loading } = useGallery();
@@ -70,6 +71,11 @@ export function WorkshopGallery() {
                   loading="lazy"
                   className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
                 />
+                {img.images && img.images.length > 1 && (
+                  <span className="absolute right-1.5 top-1.5 flex items-center gap-1 rounded-sm bg-iron/80 px-1.5 py-0.5 font-mono text-[10px] text-ivory">
+                    <Images size={12} /> {img.images.length}
+                  </span>
+                )}
                 {img.category && (
                   <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-iron/90 to-transparent px-2 pb-2 pt-6 text-left font-mono text-[10px] uppercase tracking-widest2 text-brass-light">
                     {img.category}
@@ -88,7 +94,7 @@ export function WorkshopGallery() {
         >
           <button
             aria-label="Close photo"
-            className="absolute right-4 top-4 rounded-full bg-charcoal p-2 text-ivory"
+            className="absolute right-4 top-4 z-10 rounded-full bg-charcoal p-2 text-ivory"
             onClick={() => setOpenId(null)}
           >
             <X size={22} />
@@ -97,11 +103,13 @@ export function WorkshopGallery() {
             className="max-h-full max-w-4xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <img
-              src={open.src}
-              alt={open.alt}
-              className="max-h-[80vh] w-auto rounded-sm object-contain"
-            />
+            <div className="h-[70vh] w-[90vw] max-w-3xl">
+              <PhotoSlider
+                key={open.id}
+                images={open.images?.length ? open.images : [open.src]}
+                alt={open.alt}
+              />
+            </div>
             <figcaption className="mt-3 text-center text-sm text-ash">
               {open.alt}
             </figcaption>

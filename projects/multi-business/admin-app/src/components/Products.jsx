@@ -10,6 +10,7 @@ import {
   Field,
   Switch,
   ImagePicker,
+  MultiImagePicker,
   Spinner,
   Loading,
   Notice,
@@ -81,6 +82,7 @@ function ProductForm({ product, onClose, notify }) {
   const { siteId, categories, features, labels, options } = useSite();
   const L = labels.products;
   const hasWa = features.includes("product-whatsapp");
+  const multi = options?.multiPhotoProducts !== false;
   const [wa, setWa] = useState(product.whatsapp || "");
   const [confirmNode, ask] = useConfirm();
   const isNew = !product.id;
@@ -99,6 +101,15 @@ function ProductForm({ product, onClose, notify }) {
   });
   const [more, setMore] = useState(others.length > 0);
   const [file, setFile] = useState(null);
+  const [photos, setPhotos] = useState(() => {
+    const urls =
+      Array.isArray(product.images) && product.images.length
+        ? product.images
+        : product.image
+          ? [product.image]
+          : [];
+    return urls.map((url, i) => ({ key: `old-${i}`, url }));
+  });
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
 
@@ -125,11 +136,25 @@ function ProductForm({ product, onClose, notify }) {
     setBusy(true);
     try {
       let image = f.image;
-      if (file)
+      const images = [];
+      if (multi) {
+        for (const p of photos) {
+          images.push(
+            p.file
+              ? await uploadImage(p.file, {
+                  maxSize: 1200,
+                  folder: `${siteId}/products`,
+                })
+              : p.url,
+          );
+        }
+        image = images[0] || "";
+      } else if (file) {
         image = await uploadImage(file, {
           maxSize: 1200,
           folder: `${siteId}/products`,
         });
+      }
       const rows = [
         ...(price.trim() ? [{ label: "Price", value: price.trim() }] : []),
         ...f.details.map((d) => ({
@@ -151,6 +176,7 @@ function ProductForm({ product, onClose, notify }) {
         featured: Boolean(f.featured),
         visible: f.visible !== false,
         image: image || "",
+        ...(multi ? { images } : {}),
         ...(hasWa ? { whatsapp: wa.replace(/[^0-9]/g, "") } : {}),
       };
       if (isNew) {
@@ -219,18 +245,22 @@ function ProductForm({ product, onClose, notify }) {
       >
         <div className="space-y-5">
           <Field
-            label="Photo"
+            label={multi ? "Photos" : "Photo"}
             hint="The whole photo is kept, nothing is cut off."
           >
-            <ImagePicker
-              url={f.image}
-              file={file}
-              onPick={setFile}
-              onClear={() => {
-                setFile(null);
-                setF((s) => ({ ...s, image: "" }));
-              }}
-            />
+            {multi ? (
+              <MultiImagePicker photos={photos} onChange={setPhotos} />
+            ) : (
+              <ImagePicker
+                url={f.image}
+                file={file}
+                onPick={setFile}
+                onClear={() => {
+                  setFile(null);
+                  setF((s) => ({ ...s, image: "" }));
+                }}
+              />
+            )}
           </Field>
 
           <Field label={`${cap(L.one)} name`}>

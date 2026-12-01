@@ -16,6 +16,7 @@ import {
   Sheet,
   Field,
   ImagePicker,
+  MultiImagePicker,
   Spinner,
   Loading,
   Notice,
@@ -27,10 +28,12 @@ import {
 } from "./ui";
 
 function PhotoForm({ item, items, onClose, notify }) {
-  const { siteId, features, galleryCategories, labels } = useSite();
+  const { siteId, features, galleryCategories, labels, options } = useSite();
   const L = labels.gallery;
   const useCats =
     features.includes("gallery-categories") && galleryCategories.length > 0;
+  // several photos per post: only on sites that need it (Gun House for now)
+  const multi = options?.multiPhotoGallery !== false;
   const [confirmNode, ask] = useConfirm();
   const [title, setTitle] = useState(item.title || "");
   const [description, setDescription] = useState(item.description || "");
@@ -40,22 +43,48 @@ function PhotoForm({ item, items, onClose, notify }) {
       : galleryCategories[0] || "",
   );
   const [file, setFile] = useState(null);
+  const [photos, setPhotos] = useState(() => {
+    const urls =
+      Array.isArray(item.images) && item.images.length
+        ? item.images
+        : item.src
+          ? [item.src]
+          : [];
+    return urls.map((url, i) => ({ key: `old-${i}`, url }));
+  });
   const [busy, setBusy] = useState(false);
   const index = items.findIndex((x) => x.id === item.id);
 
   const save = async () => {
+    if (multi && photos.length === 0)
+      return notify("Please keep at least one photo", "error");
     setBusy(true);
     try {
       let src = item.src;
-      if (file)
+      const images = [];
+      if (multi) {
+        for (const p of photos) {
+          images.push(
+            p.file
+              ? await uploadImage(p.file, {
+                  maxSize: 1600,
+                  folder: `${siteId}/gallery`,
+                })
+              : p.url,
+          );
+        }
+        src = images[0];
+      } else if (file) {
         src = await uploadImage(file, {
           maxSize: 1600,
           folder: `${siteId}/gallery`,
         });
+      }
       await setDoc(
         doc(db, "sites", siteId, "gallery", item.id),
         {
           src,
+          ...(multi ? { images } : {}),
           title: title.trim(),
           description: description.trim(),
           ...(useCats ? { category } : {}),
@@ -130,14 +159,18 @@ function PhotoForm({ item, items, onClose, notify }) {
         }
       >
         <div className="space-y-5">
-          <ImagePicker
-            url={item.src}
-            file={file}
-            onPick={setFile}
-            onClear={() => setFile(null)}
-            aspect="aspect-[4/3]"
-            removable={Boolean(file)}
-          />
+          {multi ? (
+            <MultiImagePicker photos={photos} onChange={setPhotos} />
+          ) : (
+            <ImagePicker
+              url={item.src}
+              file={file}
+              onPick={setFile}
+              onClear={() => setFile(null)}
+              aspect="aspect-[4/3]"
+              removable={Boolean(file)}
+            />
+          )}
           {useCats && (
             <Field label="Category" hint="Used for the filter on the website.">
               <select
@@ -311,6 +344,11 @@ export default function Gallery({ notify }) {
               loading="lazy"
               className="h-full w-full object-contain"
             />
+            {Array.isArray(g.images) && g.images.length > 1 && (
+              <span className="absolute right-1 top-1 rounded-md bg-ink/75 px-1.5 py-0.5 text-xs font-semibold text-white">
+                {g.images.length} photos
+              </span>
+            )}
             <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 to-transparent px-2 pb-1.5 pt-6 text-xs font-semibold text-white">
               <span className="block truncate">{g.title || "No title"}</span>
               {useCats && !galleryCategories.includes(g.category) && (

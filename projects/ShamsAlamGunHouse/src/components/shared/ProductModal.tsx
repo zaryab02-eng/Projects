@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { X } from "lucide-react";
 import type { Product } from "@/types";
 import { currency, productWhatsappHref } from "@/lib/productWhatsapp";
+import { PhotoSlider } from "@/components/shared/PhotoSlider";
 
 export function ProductModal({
   product,
@@ -43,11 +44,11 @@ export function ProductModal({
           <X size={20} />
         </button>
 
-        <div className="flex aspect-square items-center justify-center bg-white/5">
-          <img
-            src={product.image}
+        <div className="aspect-square bg-white/5">
+          <PhotoSlider
+            key={product.id}
+            images={product.images?.length ? product.images : [product.image]}
             alt={product.name}
-            className="h-full w-full object-contain"
           />
         </div>
 

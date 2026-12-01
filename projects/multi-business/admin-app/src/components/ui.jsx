@@ -155,6 +155,106 @@ export function ImagePicker({
   );
 }
 
+function PhotoTile({ photo, first, onMakeFirst, onRemove }) {
+  const [preview, setPreview] = useState(null);
+  useEffect(() => {
+    if (!photo.file) return setPreview(null);
+    const u = URL.createObjectURL(photo.file);
+    setPreview(u);
+    return () => URL.revokeObjectURL(u);
+  }, [photo.file]);
+  const shown = preview || photo.url;
+  return (
+    <div>
+      <div className="relative aspect-square overflow-hidden rounded-xl border border-ink/10 bg-mist">
+        {shown && (
+          <img src={shown} alt="" className="h-full w-full object-contain" />
+        )}
+        {first && (
+          <span className="absolute left-1.5 top-1.5 rounded-md bg-brand-dark px-1.5 py-0.5 text-xs font-semibold text-white">
+            Main
+          </span>
+        )}
+      </div>
+      <div className="mt-1 flex gap-1">
+        {!first && (
+          <button
+            type="button"
+            onClick={onMakeFirst}
+            className="min-h-[36px] flex-1 rounded-lg border border-ink/20 bg-white text-xs font-semibold"
+          >
+            Make main
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onRemove}
+          className="min-h-[36px] flex-1 rounded-lg text-xs font-semibold text-[#b4141a]"
+        >
+          Remove
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Several photos. photos = [{ key, url } or { key, file }]. The first one is the main photo. */
+export function MultiImagePicker({ photos, onChange, max = 5 }) {
+  const input = useRef(null);
+  const add = (files) => {
+    const room = Math.max(max - photos.length, 0);
+    const next = Array.from(files)
+      .slice(0, room)
+      .map((file, i) => ({ key: `new-${Date.now()}-${i}`, file, url: "" }));
+    onChange([...photos, ...next]);
+  };
+  const makeFirst = (i) =>
+    onChange([photos[i], ...photos.filter((_, j) => j !== i)]);
+  const remove = (i) => onChange(photos.filter((_, j) => j !== i));
+  return (
+    <div>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          add(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      <div className="grid grid-cols-3 gap-2">
+        {photos.map((p, i) => (
+          <PhotoTile
+            key={p.key}
+            photo={p}
+            first={i === 0}
+            onMakeFirst={() => makeFirst(i)}
+            onRemove={() => remove(i)}
+          />
+        ))}
+        {photos.length < max && (
+          <button
+            type="button"
+            onClick={() => input.current?.click()}
+            className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-ink/25 bg-white text-ink/65 transition hover:border-brand-dark hover:text-brand-dark"
+          >
+            <Camera className="h-6 w-6" strokeWidth={1.6} />
+            <span className="text-xs font-semibold">
+              {photos.length ? "Add more" : "Add photo"}
+            </span>
+          </button>
+        )}
+      </div>
+      <p className="mt-1.5 text-xs text-ink/65">
+        {photos.length} of {max} photos. People swipe to see them. The main one
+        shows first.
+      </p>
+    </div>
+  );
+}
+
 export function Spinner({ className = "h-5 w-5" }) {
   return <Loader2 className={`${className} animate-spin`} />;
 }

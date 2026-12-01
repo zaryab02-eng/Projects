@@ -97,6 +97,14 @@ function useLive<T>(
 
 const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
+// All photos of an item. Old items only have one main photo.
+const photosOf = (r: Raw, main: string): string[] => {
+  const list: string[] = Array.isArray(r.images)
+    ? r.images.filter((u: unknown) => typeof u === "string" && u)
+    : [];
+  return list.length ? list : main ? [main] : [];
+};
+
 /* ---------- Gallery ---------- */
 const toGallery = (r: Raw): GalleryImage | null =>
   r.src
@@ -105,6 +113,7 @@ const toGallery = (r: Raw): GalleryImage | null =>
         src: r.src,
         alt: r.title || r.description || "Workshop photo",
         category: text(r.category),
+        images: photosOf(r, r.src),
       }
     : null;
 
@@ -147,7 +156,8 @@ const toProduct = (r: Raw, names: Record<string, string>): Product | null =>
           ? names[r.category] || prettify(String(r.category))
           : "",
         price: priceOf(r),
-        image: r.image || "/logo.png",
+        image: photosOf(r, r.image)[0] || "/logo.png",
+        images: photosOf(r, r.image),
         description: r.description || "",
         whatsapp: normalizeNumber(r.whatsapp),
         details: (Array.isArray(r.details) ? r.details : [])

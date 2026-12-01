@@ -3,6 +3,7 @@
 //  Adapted from the supplied gallery code and turned into an ES module so
 //  it can run inside the React Gallery page. The visuals live in
 //  src/gallery.css, the photos/titles in src/data/gallery.js.
+//  Posts with several photos can be swiped in zoom mode (setupPhotoSwiper).
 // ─────────────────────────────────────────────────────────────
 import gsap from "gsap";
 import { Draggable } from "gsap/Draggable";
@@ -19,6 +20,7 @@ export class NatuszGallery {
     this.timers = [];
     this.rafIds = [];
     this.cleanups = [];
+    this.photoSwiper = null;
     this.handleSplitAreaClick = this.handleSplitAreaClick.bind(this);
     this.handleZoomKeys = this.handleZoomKeys.bind(this);
     this.lastWidth = window.innerWidth;
@@ -390,6 +392,116 @@ export class NatuszGallery {
     });
     return overlay;
   }
+  // All photos of the post behind a grid tile (first = cover)
+  getPhotos(index) {
+    const item = this.items[index % this.items.length];
+    const list = Array.isArray(item?.images) ? item.images.filter(Boolean) : [];
+    return list.length ? list : item?.src ? [item.src] : [];
+  }
+  // Swipe / arrows / dots over the zoomed photo, only for posts with 2+ photos
+  setupPhotoSwiper(index) {
+    this.teardownPhotoSwiper();
+    const photos = this.getPhotos(index);
+    const overlay = this.zoomState.scalingOverlay;
+    const overlayImg = overlay && overlay.querySelector("img");
+    const target = document.getElementById("zoomTarget");
+    if (photos.length < 2 || !overlayImg || !target) return;
+
+    const rect = target.getBoundingClientRect();
+    const z = parseInt(getComputedStyle(overlay).zIndex, 10);
+    const layer = document.createElement("div");
+    layer.className = "photo-swiper";
+    layer.style.cssText =
+      `position:fixed;left:${rect.left}px;top:${rect.top}px;` +
+      `width:${rect.width}px;height:${rect.height}px;` +
+      `z-index:${Number.isFinite(z) ? z + 1 : 1};touch-action:pan-y;`;
+
+    let current = 0;
+    const dots = [];
+    const dotBox = document.createElement("div");
+    dotBox.style.cssText =
+      "position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px;pointer-events:none;";
+    photos.forEach(() => {
+      const d = document.createElement("span");
+      d.style.cssText =
+        "width:7px;height:7px;border-radius:50%;transition:background .2s;";
+      dots.push(d);
+      dotBox.appendChild(d);
+    });
+    const paint = () =>
+      dots.forEach((d, i) => {
+        d.style.background = i === current ? "#062A2E" : "rgba(6,42,46,0.25)";
+      });
+    const show = (i) => {
+      current = i;
+      overlayImg.src = photos[i];
+      gsap.fromTo(
+        overlayImg,
+        { opacity: 0.15 },
+        { opacity: 1, duration: 0.35, ease: "power2.out" },
+      );
+      paint();
+    };
+    const step = (dir) => {
+      const n = current + dir;
+      if (n < 0 || n >= photos.length) return;
+      show(n);
+    };
+
+    const makeArrow = (label, side, dir) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("aria-label", dir > 0 ? "Next photo" : "Previous photo");
+      b.textContent = label;
+      b.style.cssText =
+        `position:absolute;top:50%;${side}:8px;transform:translateY(-50%);` +
+        "width:36px;height:36px;border-radius:50%;border:0;cursor:pointer;" +
+        "background:rgba(255,255,255,0.9);color:#062A2E;font-size:22px;line-height:1;" +
+        "box-shadow:0 2px 8px rgba(0,0,0,0.2);";
+      ["pointerdown", "pointerup"].forEach((t) =>
+        b.addEventListener(t, (e) => e.stopPropagation()),
+      );
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        step(dir);
+      });
+      return b;
+    };
+
+    let startX = null;
+    layer.addEventListener("pointerdown", (e) => {
+      startX = e.clientX;
+    });
+    layer.addEventListener("pointerup", (e) => {
+      if (startX === null) return;
+      const dx = e.clientX - startX;
+      startX = null;
+      if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1);
+    });
+    layer.addEventListener("pointercancel", () => {
+      startX = null;
+    });
+
+    layer.appendChild(makeArrow("‹", "left", -1));
+    layer.appendChild(makeArrow("›", "right", 1));
+    layer.appendChild(dotBox);
+    (document.querySelector(".gallery-root") || document.body).appendChild(
+      layer,
+    );
+    paint();
+    // load the other photos in the background so swiping is instant
+    photos.forEach((u) => {
+      const im = new Image();
+      im.src = u;
+    });
+    this.photoSwiper = { layer, step };
+  }
+  teardownPhotoSwiper() {
+    if (this.photoSwiper) {
+      this.photoSwiper.layer.remove();
+      this.photoSwiper = null;
+    }
+  }
   enterZoomMode(selectedItemData) {
     if (this.zoomState.isActive) return;
     this.zoomState.isActive = true;
@@ -421,6 +533,7 @@ export class NatuszGallery {
         absolute: true,
         onComplete: () => {
           this.updateTitleOverlay(selectedItemData.index);
+          this.setupPhotoSwiper(selectedItemData.index);
           const imageTitleOverlay = this.imageTitleOverlay;
           // Reset positions for animation
           gsap.set("#imageSlideNumber span", {
@@ -508,6 +621,14 @@ export class NatuszGallery {
     )
       return;
     this.soundSystem.play("close");
+    // remove the swipe layer and put the cover photo back before shrinking to the grid
+    this.teardownPhotoSwiper();
+    const backImg = this.zoomState.scalingOverlay.querySelector("img");
+    if (backImg) {
+      gsap.killTweensOf(backImg);
+      gsap.set(backImg, { opacity: 1 });
+      backImg.src = this.zoomState.selectedItem.imageUrl;
+    }
     document.removeEventListener("keydown", this.handleZoomKeys);
     const splitLeft = document.getElementById("splitLeft");
     const splitRight = document.getElementById("splitRight");
@@ -611,6 +732,10 @@ export class NatuszGallery {
     if (!this.zoomState.isActive) return;
     if (e.key === "Escape") {
       this.exitZoomMode();
+    } else if (e.key === "ArrowRight" && this.photoSwiper) {
+      this.photoSwiper.step(1);
+    } else if (e.key === "ArrowLeft" && this.photoSwiper) {
+      this.photoSwiper.step(-1);
     }
   }
   calculateBounds() {
@@ -1111,6 +1236,7 @@ export class NatuszGallery {
   // Called when leaving the Gallery page: stops everything this gallery started
   destroy() {
     this.destroyed = true;
+    this.teardownPhotoSwiper();
     this.timers.forEach(clearTimeout);
     this.cleanups.forEach((fn) => fn());
     document.removeEventListener("keydown", this.handleZoomKeys);
