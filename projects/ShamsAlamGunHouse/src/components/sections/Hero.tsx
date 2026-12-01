@@ -5,6 +5,8 @@ import { LinkButton } from "@/components/ui/Button";
 
 /**
  * Full-bleed cinematic hero.
+ * Responsive grandfather photography:
+ * Landscape for desktop, portrait for mobile.
  */
 export function Hero() {
   return (
@@ -12,13 +14,21 @@ export function Hero() {
       id="home"
       className="relative h-[100svh] min-h-[640px] w-full overflow-hidden"
     >
-      {/* Background logo - wide fit & sharp */}
-      <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url('/logo.png')` }}
-      />
+      {/* Responsive hero background */}
+      <picture className="absolute inset-0 block h-full w-full">
+        <source
+          media="(min-width: 768px)"
+          srcSet="/hero/grandfather-desktop.png"
+        />
+        <img
+          src="/hero/grandfather-mobile.png"
+          alt=""
+          aria-hidden="true"
+          className="h-full w-full object-cover object-center"
+        />
+      </picture>
 
-      {/* Lightened overlay without any blur filter to keep logo crisp */}
+      {/* Original overlays preserved for text readability */}
       <div className="absolute inset-0 bg-iron/40" />
       <div className="absolute inset-0 bg-gradient-to-t from-iron via-iron/20 to-iron/50" />
       <div className="absolute inset-0 bg-vignette opacity-50" />
