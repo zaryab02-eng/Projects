@@ -18,10 +18,10 @@ export function Hero() {
       <picture className="absolute inset-0 block h-full w-full">
         <source
           media="(min-width: 768px)"
-          srcSet="/hero/grandfather-desktop.png"
+          srcSet="/hero/grandfather-desktop.webp"
         />
         <img
-          src="/hero/grandfather-mobile.png"
+          src="/hero/grandfather-mobile.webp"
           alt=""
           aria-hidden="true"
           className="h-full w-full object-cover object-center"
