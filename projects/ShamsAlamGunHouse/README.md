@@ -1,6 +1,6 @@
 # Sham's Alam Gun House
 
-Last updated: 30 Nov 2026
+Last updated: 1 Dec 2026
 
 A premium React + TypeScript + Vite website for a licensed gun repair and restoration workshop in Gorakhpur, India.
 
@@ -24,11 +24,12 @@ This project presents a high-trust, heritage-style brand for firearm restoration
 ## Features
 
 - Premium single-page marketing layout for a firearms workshop
-- Dedicated Restorations page (before/after projects + accessories shop) and Gallery page (photos only)
+- Dedicated Restorations page (before/after projects + accessories shop, with a sticky Restorations | Accessories switch) and Gallery page (photos only)
 - Gallery photos, before/after projects, accessories and ALL their categories are edited from the phone admin app (Firebase + Cloudinary). Nothing about them is hard-coded
 - Every list has a category dropdown with a search box beside it
 - Compact marketplace-style (Flipkart / Blinkit style) grids for photos and products
 - Product pop-up with large photo, price, description and details
+- Several photos per product and per gallery post: swipe left / right like an Instagram post (arrows on desktop, dots, and a photo-count badge on the grid)
 - "Buy" opens WhatsApp with the product info and links, using the product's own owner number (or the shop default)
 - Floating WhatsApp CTA
 - Footer with contact and business hours
@@ -107,6 +108,7 @@ ShamsAlamGunHouse/
 │   │   │   └── WorkshopGallery.tsx
 │   │   ├── shared/
 │   │   │   ├── BeforeAfterSlider.tsx
+│   │   │   ├── PhotoSlider.tsx
 │   │   │   ├── ProductCard.tsx
 │   │   │   └── ProductModal.tsx
 │   │   └── ui/
@@ -232,6 +234,7 @@ How it behaves:
 - In the admin app, Settings → Categories is the single list used by Products, Photos and Projects. Whatever is created there is what visitors see.
 - An item with no category (or a removed one) shows only under "All categories".
 - Accessories: the price is read from the product detail named **Price** (a missing price shows "Ask price"). Products with "Show on website" off are hidden. Other details (pack size, etc.) show in the product pop-up.
+- **Several photos:** products and gallery posts can have an optional `images` list (up to 5 URLs; the first is the cover and is also saved as `image` / `src`). `useContent.ts` builds `images` with the helper `photosOf(raw, main)`: it uses the `images` list when present, otherwise just the one main photo, so old items keep working. Before/after projects are not affected (always 2 photos).
 - Photos are on Cloudinary (folders `shamsalam/gallery`, `shamsalam/restorations`, `shamsalam/products`), not in `public/`.
 
 Files: `src/lib/firebase.ts` (connection and site id) and `src/lib/useContent.ts` (loading and mapping).
@@ -240,13 +243,19 @@ Files: `src/lib/firebase.ts` (connection and site id) and `src/lib/useContent.ts
 
 ## Pages
 
-| Page         | Route           | What it has                                                                                                                                                                |
-| ------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home         | `/`             | Hero, legacy, about, services, reviews, stats, why choose us, contact                                                                                                      |
-| Restorations | `/restorations` | Before & After projects (3 across on desktop) with category dropdown + search, then the Accessories shop (2 across on phones, 5 on desktop) with its own dropdown + search |
-| Gallery      | `/gallery`      | Photos only, compact grid (2 across on phones, 5 on desktop), category dropdown + search, tap a photo to view it larger                                                    |
+| Page         | Route           | What it has                                                                                                                                                                                                                                                                                          |
+| ------------ | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home         | `/`             | Hero, legacy, about, services, reviews, stats, why choose us, contact                                                                                                                                                                                                                                |
+| Restorations | `/restorations` | A sticky **Restorations \| Accessories** switch under the navbar, then Before & After projects (3 across on desktop; first 6 shown with a "Show all N projects" button) with category dropdown + search, then the Accessories shop (2 across on phones, 5 on desktop) with its own dropdown + search |
+| Gallery      | `/gallery`      | Photos only, compact grid (2 across on phones, 5 on desktop), category dropdown + search, tap a photo to view it larger (swipe if the post has several photos)                                                                                                                                       |
 
 Both inner pages use top padding `pt-[104px] lg:pt-20` so content clears the navbar (taller on phones because of the link row). If the navbar height changes, update these values in `GalleryPage.tsx` and `RestorationsPage.tsx`.
+
+### Restorations page switch (`src/pages/RestorationsPage.tsx`)
+
+- A sticky bar (`sticky top-[104px] lg:top-20 z-40`) with two buttons: Restorations and Accessories. Tapping one scrolls smoothly to `#restorations` or `#shop`. A scroll listener highlights the one you are in (it switches to "Accessories" when the shop's top passes 45% of the screen height).
+- The two sections use `scroll-mt-[152px] lg:scroll-mt-32` so the sticky bar does not cover their headings. If the navbar height changes, update these numbers and the bar's `top-…` together.
+- `BeforeAfterGallery.tsx` shows only the first `LIMIT = 6` projects until "Show all N projects" is tapped (so the shop is never buried). Changing the category or search resets it to 6. The button only appears when there are more than 6 results.
 
 ### Filter bar (`src/components/ui/FilterBar.tsx`)
 
@@ -258,18 +267,24 @@ All photos are shown whole (`object-contain`): gallery tiles, product photos, th
 
 `BeforeAfterSlider.tsx` shows both the Before and After photo inside the same 4:3 box with `object-contain`, so photos of different sizes both show fully. Props: `beforeImage`, `afterImage`, `altText`.
 
+### Several photos: `PhotoSlider` (`src/components/shared/PhotoSlider.tsx`)
+
+Swipe left / right through photos, like an Instagram post. It is a plain horizontal scroll-snap row (no library), with small previous / next arrows on wider screens, and dots at the bottom. One photo = a plain image (no dots or arrows). Props: `images: string[]`, `alt`, optional `imgClassName`. It fills its parent (`h-full w-full`), so the parent must have a size (for example `aspect-square`). Use `key={item.id}` on it so it resets when another item opens.
+
+Used in: `ProductModal.tsx` (big product photo) and the gallery viewer in `WorkshopGallery.tsx`. Grid cards (`ProductCard.tsx`, gallery tiles) show only the cover photo plus a small "photos" badge with the count when an item has 2 or more.
+
 ---
 
 ## Accessories and WhatsApp
 
-- `ProductCard.tsx`: compact card (photo, category, name, price, Buy). Tapping the photo or name opens the large view; Buy goes straight to WhatsApp.
-- `ProductModal.tsx`: large pop-up with the big photo, category, name, price, description, the details list and a "Buy on WhatsApp" button. Closes with the X, a tap outside, or Esc.
+- `ProductCard.tsx`: compact card (cover photo with a photo-count badge, category, name, price, Buy). Tapping the photo or name opens the large view; Buy goes straight to WhatsApp.
+- `ProductModal.tsx`: large pop-up with the swipeable photos (`PhotoSlider`), category, name, price, description, the details list and a "Buy on WhatsApp" button. Closes with the X, a tap outside, or Esc.
 - The open product is kept in the web address as `?product=<id>` (for example `/restorations?product=abc123`). That is the link sent in WhatsApp, and opening it shows that product's pop-up directly.
 - `src/lib/productWhatsapp.ts`:
   - `normalizeNumber()` turns `9415281681`, `09415281681` or `+91 94152 81681` into `919415281681`.
-  - `productWhatsappHref(product)` builds the WhatsApp link. The message has the product name, category, price, a link to the product photo and a link to the product on the website.
+  - `productWhatsappHref(product)` builds the WhatsApp link. The message has the product name, category, price, a link to the product photo (the cover photo) and a link to the product on the website.
   - The number used is the product's own `whatsapp` number if the owner set one in the admin app, otherwise `siteConfig.contact.whatsappNumber`. This lets each of several owners get the buyers for their own products.
-- `Product` type has optional `whatsapp` and `details` fields; `useContent.ts` fills them (`toProduct`).
+- `Product` type has optional `whatsapp`, `details` and `images` fields; `useContent.ts` fills them (`toProduct`).
 
 ---
 
@@ -308,9 +323,9 @@ Update the `value` field per stat in that array to change the fixed numbers; `su
 | About Us photo                  | `public/about.png`                               | `AboutUs.tsx` (`<img src>`)                                                                                                                                                |
 | Family legacy photos            | `public/family/*.jpg`                            | `photo` field per entry in `timeline.ts` (data exists but is not yet rendered in `LegacyTimeline.tsx` — add an `<img src={gen.photo}>` there if you want these to display) |
 | Google review screenshots       | `public/reviews/review-01.png` … `review-08.png` | `reviewScreenshots` array in `reviews.ts`                                                                                                                                  |
-| Gallery photos                  | Admin app, Photos tab                            | `useGallery` in `useContent.ts`                                                                                                                                            |
+| Gallery photos                  | Admin app, Photos tab (up to 5 per post)         | `useGallery` in `useContent.ts`                                                                                                                                            |
 | Restoration before/after photos | Admin app, Projects tab                          | `useRestorations` in `useContent.ts`                                                                                                                                       |
-| Product photos                  | Admin app, Products tab                          | `useProducts` in `useContent.ts`                                                                                                                                           |
+| Product photos                  | Admin app, Products tab (up to 5 per product)    | `useProducts` in `useContent.ts`                                                                                                                                           |
 
 General rule: for the sections handled by the admin app, upload in the admin app. For the others, drop the image file into the matching `public/` subfolder, then either match the existing filename or update the path string in the relevant `data/*.ts` file.
 
@@ -434,7 +449,7 @@ Without it, opening a product link directly (for example from WhatsApp) or refre
 ## Recommended Editing Workflow
 
 1. Update business identity in [src/data/siteConfig.ts](src/data/siteConfig.ts)
-2. In the admin app: create the categories (Settings → Categories), then upload gallery photos, before/after projects and accessories (with Price, and a WhatsApp number if an owner has his own)
+2. In the admin app: create the categories (Settings → Categories), then upload gallery photos, before/after projects and accessories (with Price, extra photos if wanted, and a WhatsApp number if an owner has his own)
 3. Update contact details and social links
 4. Edit service/review/timeline copy in the data files
 5. Update SEO metadata in [index.html](index.html)
@@ -452,6 +467,7 @@ When updating this project, preserve these rules:
 - The `category` field of `GalleryImage`, `RestorationProject` and `Product` is a plain `string`
 - Use `FilterBar` for any new list that needs a category dropdown and search
 - Show photos whole (`object-contain`); do not crop with `object-cover`
+- Items can have several photos: `GalleryImage.images` and `Product.images` (optional, first = cover). Always fall back to the single `src` / `image` when `images` is missing, and show several photos with `PhotoSlider`, not a new carousel
 - Product WhatsApp links must be built with `productWhatsappHref()` so the product's own number is used; the default number is `siteConfig.contact.whatsappNumber`
 - Do not hard-code business details directly into components unless necessary
 - Use the existing `siteConfig` as the main source of truth for contact details
@@ -461,6 +477,8 @@ When updating this project, preserve these rules:
 - Keep section vertical spacing consistent — see [Section spacing](#section-spacing) below; don't reintroduce the old, larger `py-28 sm:py-36` spacing
 - Keep horizontal-scroll sections (`Services`, `Reviews`, `WhyChooseUs`) using the scroll pattern described below rather than reverting to a wrapping grid, unless asked
 - Keep the phone navbar as a visible link row under the logo (no hamburger) unless asked
+- Keep `overflow-x: clip` and the iron background on `html` and `body` in `src/index.css`: they stop the phone page from opening zoomed in, scrolling sideways or showing a black line (use `clip`, not `hidden`, so sticky elements keep working)
+- Keep the sticky Restorations | Accessories switch and the 6-project limit on the Restorations page, and keep the switch offsets (`top-[104px] lg:top-20`) and section offsets (`scroll-mt-[152px] lg:scroll-mt-32`) in step with the navbar height
 - In Tailwind v3, avoid arbitrary-value classes with nested `calc()`/`max()` and commas (e.g. `px-[max(2.5rem,calc(...))]`) — the class scanner can silently fail to pick these up. Prefer plain responsive padding (`px-6 sm:px-8 lg:px-12`) instead
 
 ---
@@ -522,7 +540,7 @@ To adjust animation feel site-wide: tweak the `transition` defaults inside `Reve
 
 This works with touch, trackpad, and mouse-drag scrolling on all devices with no JS carousel library. To add snap-to-card behavior, add `snap-x snap-mandatory` on the outer scroll div and `snap-start` on each child — use simple fixed pixel widths when doing this, and avoid `calc()`/`max()` inside arbitrary Tailwind classes (see the Tailwind v3 note above).
 
-The same hidden-scrollbar classes are used by the phone navbar link row.
+The same hidden-scrollbar classes are used by the phone navbar link row and by `PhotoSlider`.
 
 ---
 
@@ -566,8 +584,9 @@ The app is already wired for multi-page growth via `react-router-dom`. To add a 
 | `RevealOnScroll`       | `components/ui/RevealOnScroll.tsx`        | Scroll-triggered fade/slide wrapper                                                  |
 | `Divider`              | `components/ui/Divider.tsx`               | Thin horizontal rule for separating content                                          |
 | `BeforeAfterSlider`    | `components/shared/BeforeAfterSlider.tsx` | Draggable before/after comparison, both photos shown whole, keyboard-accessible      |
-| `ProductCard`          | `components/shared/ProductCard.tsx`       | Compact product card; opens the pop-up, Buy opens WhatsApp                           |
-| `ProductModal`         | `components/shared/ProductModal.tsx`      | Large product view with details and "Buy on WhatsApp"                                |
+| `PhotoSlider`          | `components/shared/PhotoSlider.tsx`       | Swipe through several photos (dots, arrows on desktop); one photo = plain image      |
+| `ProductCard`          | `components/shared/ProductCard.tsx`       | Compact product card with photo-count badge; opens the pop-up, Buy opens WhatsApp    |
+| `ProductModal`         | `components/shared/ProductModal.tsx`      | Large product view with swipeable photos, details and "Buy on WhatsApp"              |
 
 Favor extending these over writing new one-off markup — most visual consistency in the site comes from every section reusing the same handful of primitives.
 
@@ -593,11 +612,11 @@ All major sections use `py-16 sm:py-20` for vertical rhythm (reduced from an ear
 
 ## Performance Optimizations
 
-- **Lazy-loaded images** — every content image (`loading="lazy"`) below the hero fold is deferred until it's near the viewport.
+- **Lazy-loaded images** — every content image (`loading="lazy"`) below the hero fold is deferred until it's near the viewport. In `PhotoSlider` only the first photo loads eagerly; the other photos load lazily as they are swiped to.
 - **Code splitting** — `vite.config.ts` splits `react`/`react-dom`/`react-router-dom` and `framer-motion` into separate vendor chunks, so route/library code caches independently from your own code.
 - **Animate-once reveals** — `RevealOnScroll` uses `viewport={{ once: true }}`, so animations don't re-trigger or keep listening after the first play.
 - **Client-side filtering** — category and search filters use array `.filter()` on already-loaded data rather than re-fetching.
-- **One Firebase read per collection per visit** — `useContent.ts` caches each collection for the page load, so several components share one read. Each visit to the Gallery page reads the gallery once; the Restorations page reads the projects once, and the products once plus one read of the site document (`sites/shamsalam`) for the category names. These count toward the free Firestore limit shared with the other websites; see `ADMIN-README.md` section 8.
+- **One Firebase read per collection per visit** — `useContent.ts` caches each collection for the page load, so several components share one read. Each visit to the Gallery page reads the gallery once; the Restorations page reads the projects once, and the products once plus one read of the site document (`sites/shamsalam`) for the category names. Several photos per item add no reads (the list is inside the same document). These count toward the free Firestore limit shared with the other websites; see `ADMIN-README.md` section 8.
 - **No unnecessary client state libraries** — the project relies on local component state and props; there's no global state library to ship or hydrate.
 
 **For production, also consider:** converting all images to WebP/AVIF, adding explicit `width`/`height` attributes (or `aspect-ratio` CSS, already used in several sections) to prevent layout shift, and serving images from an image CDN that can resize on the fly.
@@ -609,7 +628,7 @@ All major sections use `py-16 sm:py-20` for vertical rhythm (reduced from an ear
 - `index.html` includes descriptive `<title>`, `<meta name="description">`, Open Graph, and Twitter Card tags — update these with the real business name/description before launch. They say "over 90 years of trust".
 - Semantic heading levels are used throughout (`h1` in the Hero only, `h2` for section titles via `SectionHeading`, `h3` for card/item titles) — don't skip levels when adding new sections.
 - Page text (services, about, reviews, contact) is static JSX. The gallery, before/after projects and accessories are loaded in the browser from Firebase after the page opens (the site is not pre-rendered), so crawlers that do not run JavaScript will not see those items.
-- `alt` text is required and descriptive on every content image. Gallery photos use the title (or caption) set in the admin app as `alt`; give real review screenshots distinct, descriptive `alt` text (e.g. "Google review from Punit Chand") rather than a repeated generic string.
+- `alt` text is required and descriptive on every content image. Gallery photos use the title (or caption) set in the admin app as `alt`; in `PhotoSlider` each photo's alt gets "(2 of 4)" added. Give real review screenshots distinct, descriptive `alt` text (e.g. "Google review from Punit Chand") rather than a repeated generic string.
 - Add a `sitemap.xml` and `robots.txt` to `public/` once the site has a real domain and (if applicable) multiple pages.
 
 ---
@@ -619,7 +638,7 @@ All major sections use `py-16 sm:py-20` for vertical rhythm (reduced from an ear
 - **Visible focus states** — `:focus-visible` is styled globally in `index.css` with a brass outline, so keyboard users can always see what's focused.
 - **Keyboard-operable before/after slider** — `BeforeAfterSlider` responds to arrow keys when focused, not just drag gestures.
 - **Dialogs** — the product pop-up and the gallery photo viewer close with Esc, the X button, or a tap outside.
-- **`aria-label`s** on icon-only controls (photo viewer close, product pop-up close, WhatsApp float button, slider) since they have no visible text. The category dropdown and search box have `aria-label`s too.
+- **`aria-label`s** on icon-only controls (photo viewer close, product pop-up close, WhatsApp float button, slider, previous / next photo buttons) since they have no visible text. The category dropdown and search box have `aria-label`s too.
 - **Reduced motion respected** — see [Animations](#animations).
 - **Color contrast** — the ivory-on-iron and ash-on-charcoal text pairings were chosen to stay comfortably readable at body-copy sizes; if you customize the palette, re-check contrast with a tool like the [WebAIM contrast checker](https://webaim.org/resources/contrastchecker/).
 - **Form labels** — every input in the Contact form has a real, associated `<label>` (not just a placeholder).
@@ -629,13 +648,16 @@ All major sections use `py-16 sm:py-20` for vertical rhythm (reduced from an ear
 
 ## Troubleshooting
 
+- **Home page opens slightly zoomed in, scrolls sideways, or shows a thin black line on the left on a phone (it fixes itself after scrolling):** something on the page is wider than the screen while it animates in. `src/index.css` must keep `overflow-x: clip` and the iron background on `html` and `body`. If it still happens, check the `RevealOnScroll` sections that slide in from the left or right.
 - **Dropdown only lists one category:** expected. Only categories that have at least one item are listed. Check the items' categories in the admin app.
 - **Photos or projects show under "All categories" only:** the item has no category, or its category was removed. In the admin app (Photos / Projects) tap the "Move them to…" button.
 - **A product opens a blank page or 404 from a WhatsApp link:** the Vercel SPA fallback is missing. Add `vercel.json` (see "Deploying on Vercel") and redeploy.
 - **Buy opens the shop number instead of the owner's:** the product has no number saved. Open it in the admin app and fill in "WhatsApp number for this product".
 - **Product shows "Ask price":** the Price box was left empty in the admin app.
+- **A product or gallery post shows only one photo although several were added:** save the item again in the admin app (tap Save after adding photos), make sure this website is the latest version (`useContent.ts` with `photosOf`, `PhotoSlider.tsx`), and reload the page.
 - **Website shows nothing (Loading, then "No … found"):** check `VITE_SITE_ID` and the four Firebase values on Vercel, then redeploy. Without these values the old sample data files are shown instead.
 - **Top of Gallery / Restorations touches the navbar:** adjust `pt-[104px] lg:pt-20` in the two page files.
+- **The Restorations | Accessories switch hides a section heading after tapping it:** the section's `scroll-mt-[152px] lg:scroll-mt-32` does not match the navbar plus switch height. Adjust both together.
 
 ---
 

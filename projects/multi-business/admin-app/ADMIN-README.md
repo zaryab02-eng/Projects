@@ -6,19 +6,20 @@ Last updated: 1 Dec 2026
 
 ## 0. Quick facts (read this first in a new chat)
 
-| Item                        | Value                                                                                                                                                                                                                                                  |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| What it is                  | Installable phone app (PWA) called **StorePilot**, where a website owner changes his own website: products, photos, categories (and before/after projects for sites that need it)                                                                      |
-| Stack                       | React + Vite + Tailwind, Firebase Auth + Firestore, Cloudinary (photos), Cloudflare Pages (hosting)                                                                                                                                                    |
-| Folder                      | `admin-app` (inside the repo `zaryab02-eng/Projects`, next to `natusz-website`)                                                                                                                                                                        |
-| Hosting                     | Its own Cloudflare Pages project (`natusz-admin`), separate from every website                                                                                                                                                                         |
-| One app, many sites         | Each login is linked to ONE `siteId`; it only sees and edits that site. Sites so far: `natusz`, `shamsalam`. Each site's tab names, extra screens and extra options are set in `src/data/sitePresets.js`                                               |
-| Names follow the website    | The app shows the same words the website uses. Natusz: Products, Photos. Gun House (`shamsalam`): Accessories, Gallery, Restorations. Buttons and messages use the same words ("Add accessory", "New restoration"). Set in `sitePresets.js` → `labels` |
-| Nothing extra               | A site only sees the tabs, boxes and switches its website really uses (for example Gun House has no "Show on home page" and no sample products)                                                                                                        |
-| Categories                  | ONE list per site (Settings → Categories). It is used by products, and (for sites with photo categories) also by photos and projects. Nothing about categories is fixed in code                                                                        |
-| Language                    | Simple English only                                                                                                                                                                                                                                    |
-| Never change without asking | Firestore data format (section 3), `firestore.rules`, the Cloudinary upload logic in `src/lib/upload.js`                                                                                                                                               |
-| Keep                        | `noindex` and the title "StorePilot" in `index.html` (so Google never lists the admin)                                                                                                                                                                 |
+| Item                        | Value                                                                                                                                                                                                                                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| What it is                  | Installable phone app (PWA) called **StorePilot**, where a website owner changes his own website: products, photos, categories (and before/after projects for sites that need it)                                                                                                                            |
+| Stack                       | React + Vite + Tailwind, Firebase Auth + Firestore, Cloudinary (photos), Cloudflare Pages (hosting)                                                                                                                                                                                                          |
+| Folder                      | `admin-app` (inside the repo `zaryab02-eng/Projects`, next to `natusz-website`)                                                                                                                                                                                                                              |
+| Hosting                     | Its own Cloudflare Pages project (`natusz-admin`), separate from every website                                                                                                                                                                                                                               |
+| One app, many sites         | Each login is linked to ONE `siteId`; it only sees and edits that site. Sites so far: `natusz`, `shamsalam`. Each site's tab names, extra screens and extra options are set in `src/data/sitePresets.js`                                                                                                     |
+| Names follow the website    | The app shows the same words the website uses. Natusz: Products, Photos. Gun House (`shamsalam`): Accessories, Gallery, Restorations. Buttons and messages use the same words ("Add accessory", "New restoration"). Set in `sitePresets.js` → `labels`                                                       |
+| Nothing extra               | A site only sees the tabs, boxes and switches its website really uses (for example Gun House has no "Show on home page" and no sample products)                                                                                                                                                              |
+| Categories                  | ONE list per site (Settings → Categories). It is used by products, and (for sites with photo categories) also by photos and projects. Nothing about categories is fixed in code                                                                                                                              |
+| Several photos              | A product or a gallery photo can have up to 5 photos (swipe on the website, like an Instagram post). The first one is the "Main" photo. Switched on for products and gallery on every site unless `options.multiPhotoProducts` / `multiPhotoGallery` is `false`. Before/after projects keep exactly 2 photos |
+| Language                    | Simple English only                                                                                                                                                                                                                                                                                          |
+| Never change without asking | Firestore data format (section 3), `firestore.rules`, the Cloudinary upload logic in `src/lib/upload.js`                                                                                                                                                                                                     |
+| Keep                        | `noindex` and the title "StorePilot" in `index.html` (so Google never lists the admin)                                                                                                                                                                                                                       |
 
 ```
                          ┌────────────────────────────────────────────┐
@@ -55,12 +56,12 @@ admin-app/
    ├─ lib/upload.js        Shrinks photos on the phone, uploads to Cloudinary (unsigned preset)
    ├─ lib/useInstall.js    "Install app" logic (Android / iPhone)
    └─ components/
-      ├─ ui.jsx            Shared pieces: Sheet (form panel with Back button), Field, Switch, ImagePicker, Spinner, Loading,
-      │                    Notice (info / error box), Empty (empty list message), Fab (floating Add button), cap() (capitalise a word),
+      ├─ ui.jsx            Shared pieces: Sheet (form panel with Back button), Field, Switch, ImagePicker (ONE photo), MultiImagePicker + PhotoTile (up to 5 photos, "Main" photo, Make main, Remove),
+      │                    Spinner, Loading, Notice (info / error box), Empty (empty list message), Fab (floating Add button), cap() (capitalise a word),
       │                    useToast (message at TOP), useConfirm ("Are you sure?" box), friendlyError
       ├─ Login.jsx         Email + password, Show/Hide, Forgot password
-      ├─ Products.jsx      List + form for products / accessories (WhatsApp number box only with `product-whatsapp`; "Show on home page" only if `options.featured`)
-      ├─ Gallery.jsx       Photo grid (3 across) + photo form; Category box on sites with photo categories, and a banner to fix photos whose category was removed
+      ├─ Products.jsx      List + form for products / accessories (Photos box = MultiImagePicker; WhatsApp number box only with `product-whatsapp`; "Show on home page" only if `options.featured`)
+      ├─ Gallery.jsx       Photo grid (3 across) + photo form (Photos box = MultiImagePicker, "N photos" badge on posts with several); Category box on sites with photo categories, and a banner to fix photos whose category was removed
       ├─ Restorations.jsx  Before & After list + form (Before photo, After photo); same category box and banner
       ├─ Categories.jsx    Edit categories (opened from Settings). Short description box only if `options.categoryBlurb`
       └─ Settings.jsx      Site name, Categories, see website, sign out, "More options" (install app, sample products only if `options.samples`)
@@ -73,8 +74,8 @@ admin-app/
 Words in **bold italics below** change per website (see `labels` in section 7). Natusz example first, Gun House example in brackets.
 
 - **Products tab (_Products_ / [Accessories]):** list of compact rows (photo, name, price · category, "Hidden from website" label). Search box appears only when there are more than 8 items. A small **Add product / [Add accessory]** button floats above the bottom bar.
-- **Product form (opens as a panel with a Back button):** Photo, name, Price (₹) and Category side by side, **WhatsApp number (optional; only sites with `product-whatsapp`, e.g. Gun House)**, Short description, "Show on website" switch. **More details** opens: extra detail rows with quick suggestions (Natusz: Pack size, Composition, Form, How to use; Gun House: Brand, Size, Material, Colour) and "Show on home page" (only if `options.featured`, so Natusz only).
-- **Photos tab (_Photos_ / [Gallery]):** grid of photos (3 across), button **Add photos** (several at once). Tap a photo: title (max 24 characters), caption (max 180), Earlier / Later (order), Delete.
+- **Product form (opens as a panel with a Back button):** **Photos** (up to 5: tap "Add more", the first one is "Main", "Make main" moves a photo to the front, "Remove" deletes one), name, Price (₹) and Category side by side, **WhatsApp number (optional; only sites with `product-whatsapp`, e.g. Gun House)**, Short description, "Show on website" switch. **More details** opens: extra detail rows with quick suggestions (Natusz: Pack size, Composition, Form, How to use; Gun House: Brand, Size, Material, Colour) and "Show on home page" (only if `options.featured`, so Natusz only).
+- **Photos tab (_Photos_ / [Gallery]):** grid of photos (3 across), button **Add photos** (several at once; each becomes its own post). Tap a photo: **Photos** box (add more photos to the same post, Make main, Remove), title (max 24 characters), caption (max 180), Earlier / Later (order), Delete. Posts with several photos show an "N photos" badge in the grid.
 - **Photos tab, sites with photo categories (e.g. Gun House):** the photo form also has a **Category** box (list from Settings → Categories), used for the filter dropdown on the website. If some photos have a category that no longer exists, a box at the top says so and one button moves them to the first category.
 - **Projects tab (_Projects_ / [Restorations]), only sites with Before & After (e.g. `shamsalam`):** list of items (small before + after pictures, title, category) and the **Add restoration** button. The form has a Before photo, an After photo, title, category (from Settings → Categories), "About" and "Work done" (one item per line), plus Earlier / Later (order) and Delete. Same "category no longer exists" box as Photos.
 - **Settings tab:** site name card, **Categories** (one list for products, photos and projects), See my website (only if `VITE_SITE_URL` is set), Signed in as + Sign out. **More options** (collapsed): Install app, and Add sample products (only Natusz, because the samples are Natusz medicines).
@@ -110,8 +111,10 @@ sites/{siteId}/products/{id}     name, category (category id or "others"), descr
                                  details: [ { label, value }, ... ],
                                  pack, form, composition      ← copied from details named "Pack size", "Form", "Composition"
                                  featured (bool), visible (bool), image (Cloudinary URL or ""), visual ("tube"|"jar"|"bottle"), order (number)
+                                 optional: images (array of Cloudinary URLs, up to 5; the first one is always the same as `image`)
                                  optional: whatsapp (text, digits only, e.g. "919415281681"; only saved for sites with the `product-whatsapp` feature; empty = use the shop's main number)
 sites/{siteId}/gallery/{id}      src (Cloudinary URL), title, description, order (number)
+                                 optional: images (array of Cloudinary URLs, up to 5; the first one is always the same as `src`)
                                  optional: category (text = the category NAME, only for sites with photo categories)
 sites/{siteId}/restorations/{id} title, category (the category NAME), description, workPerformed (array of text),
                                  beforeImage (Cloudinary URL), afterImage (Cloudinary URL), order (number)
@@ -123,6 +126,7 @@ Notes:
 - `visual` is kept (default "tube") because the Natusz website uses it when a product has no photo; the owner no longer sees it.
 - Category `color` is kept (default `#059EA9`) because the Natusz website uses it for no-photo products; the owner no longer sees a colour picker.
 - `featured` is still saved (false) on sites that hide the switch.
+- **Several photos (`images`):** StorePilot saves `images` only for sections where several photos are on, and always keeps `image` / `src` equal to the first photo, so old items and old website code keep working. Items without `images` simply have one photo. The limit of 5 is set in StorePilot only (`MultiImagePicker`, `max = 5`), to protect the free Cloudinary credits. The websites show every URL in `images`, in order, as a swipe slider.
 - Photos are shrunk on the phone before upload (products 1200px, gallery and before/after 1600px). Deleting a photo removes it from the website only; the file stays in Cloudinary.
 - Before/after photos go to the Cloudinary folder `<siteId>/restorations`; gallery photos to `<siteId>/gallery`; product photos to `<siteId>/products`.
 - **Categories for photos and projects are saved as the category NAME** (for example "Tools"), while products save the category ID. The Gun House website lists only the category names that photos / projects really have, and turns product ids into names using `sites/{siteId}.categories`.
@@ -213,7 +217,7 @@ Checklist for a brand-new website `clientb`:
 3. Add a block for `clientb` in `src/data/sitePresets.js`. Write only what is different from the defaults:
    - `features`: `"restorations"` (own tab for before/after), `"gallery-categories"` (Category box on photos), `"product-whatsapp"` (own WhatsApp number per product)
    - `labels`: the words the website uses, for example `products: { tab: "Menu", one: "dish", many: "dishes" }`, and the same for `gallery` and `restorations`
-   - `options`: `samples` (sample products button), `featured` ("Show on home page" switch), `categoryBlurb` (short description on categories), `detailSuggestions` (quick buttons in "More details"), `namePlaceholder` (grey example in the name box)
+   - `options`: `samples` (sample products button), `featured` ("Show on home page" switch), `categoryBlurb` (short description on categories), `detailSuggestions` (quick buttons in "More details"), `namePlaceholder` (grey example in the name box), `multiPhotoProducts` and `multiPhotoGallery` (several photos per item; ON unless you set them to `false`, so set `false` only if the new website cannot show several photos)
    - `categories`: optional default list until the owner saves his own
      Example:
    ```js
@@ -224,10 +228,11 @@ Checklist for a brand-new website `clientb`:
                 detailSuggestions: ["Size", "Spice level"], namePlaceholder: "e.g. Paneer tikka" },
    },
    ```
-   A TypeScript website can start from `src/lib/firebase.ts` + `src/lib/useContent.ts` + `src/lib/productWhatsapp.ts` + `src/components/ui/FilterBar.tsx` of the Sham's Alam Gun House project.
+   A TypeScript website can start from `src/lib/firebase.ts` + `src/lib/useContent.ts` + `src/lib/productWhatsapp.ts` + `src/components/ui/FilterBar.tsx` + `src/components/shared/PhotoSlider.tsx` of the Sham's Alam Gun House project.
 4. The owner signs in to StorePilot, sets categories (Settings → Categories), then adds items and photos.
 5. The new website's product card and pop-up must show the `details` list (copy `ProductCard.jsx` / `ProductModal.jsx` from the Natusz website). The Gun House website instead reads the price from the detail named "Price" (`priceOf` in `useContent.ts`) and shows the other details in its own `ProductModal.tsx`.
 6. Do not hard-code category lists in a new website. Build the dropdown from the categories the loaded items have, and get product category names from `sites/<id>.categories` (as `useContent.ts` of the Gun House project does).
+7. To show several photos, read `images` (fall back to the single `image` / `src` when it is missing) and show them with a swipe slider (`PhotoSlider.tsx` in Gun House, `PhotoSlider.jsx` in Natusz).
 
 The Natusz website is pre-rendered: at build time a script copies the public product list. **After adding, renaming or deleting products, redeploy the website project** (Deployments → Retry) so product pages and the sitemap update. Visitors see changes without that.
 
@@ -243,6 +248,7 @@ The Natusz website is pre-rendered: at build time a script copies the public pro
 | Cloudflare Pages           | 500 builds/month, unlimited visitors for static pages, up to 100 projects per account | every push rebuilds every project connected to the repo                                                               |
 
 **Real bottleneck: Firestore reads.** Rough guide: 50,000 ÷ 35 reads ≈ 1,400 website visits per day in total across ALL websites. When this runs out, Spark stops serving reads until the next day (no bill, but sites show sample data).
+Several photos per item do NOT add Firestore reads (they are a list inside the same document). They only use more Cloudinary storage and bandwidth, which is why the limit is 5 photos per item.
 Sham's Alam Gun House is not pre-rendered: every visit to a page reads that page's collection once (one read per item, once per visit), and the products list also reads the site document once for the category names. This counts toward the same shared total.
 **Photos have no per-site count limit,** only the shared Cloudinary credits (about 3,000+ photos per GB because photos are shrunk).
 **Builds:** if several websites share one repo, one push triggers one build per website. Use Cloudflare **Build watch paths** (project Settings → Builds) so each project only rebuilds when its own folder changes.
@@ -265,6 +271,9 @@ Ways to stretch the free plan later: make websites use only the build-time copy 
 - **A form shows medicine words (Pack size, Composition) on a new site:** set `options.detailSuggestions` for that site.
 - **Photo / project Category box is empty or missing:** create categories first (Settings → Categories). The box lists those. Photos also need the `gallery-categories` feature.
 - **"N photo(s) with a category that no longer exists":** a category was renamed or deleted. Tap the button in that box to move them to the first category, or edit them one by one.
+- **Only ONE photo box (no "Add more") in a product or gallery form:** the site's `options` has `multiPhotoProducts: false` or `multiPhotoGallery: false`, or the installed app is old (close it fully and open it twice).
+- **Several photos were added but the website shows only one:** the website is an old version (push and rebuild it; for Natusz also redeploy so its build-time copy refreshes), or the item was not saved (tap Save after adding photos).
+- **Natusz gallery: the big photo does not swipe:** `src/gallery/NatuszGallery.js` must be the version with `setupPhotoSwiper`, and `src/lib/catalog.js` must keep `images` in `normalizeGallery`. If the arrows are hidden behind the photo, check the `z-index` of `.scaling-image-overlay` in `src/gallery.css`.
 - **Website dropdown shows only one category:** expected when all items use one category. Only categories that have items are listed.
 - **Header shows the id instead of a name:** add `sites/<siteId>` with field `name`.
 - **Photo upload fails:** check the Cloudinary cloud name and that the preset is **Unsigned**.
@@ -283,6 +292,7 @@ Ways to stretch the free plan later: make websites use only the build-time copy 
 
 ## 10. Change log
 
+- **1 Dec 2026 (later), several photos per item:** products and gallery posts can now have up to 5 photos (optional `images` list, first = `image` / `src`). New `MultiImagePicker` and `PhotoTile` in `ui.jsx`; `Products.jsx` and `Gallery.jsx` use them; gallery grid shows an "N photos" badge. New options `multiPhotoProducts` / `multiPhotoGallery` (on unless `false`). Websites: Gun House got `PhotoSlider.tsx` (product pop-up and gallery viewer), Natusz got `PhotoSlider.jsx` (product pop-up) and a swipe layer in `NatuszGallery.js`. Data format gained only the optional `images` field. `firestore.rules` and upload logic unchanged. Before/after projects unchanged (always 2 photos).
 - **1 Dec 2026, StorePilot redesign:** app renamed **StorePilot** (`index.html`, `vite.config.js`, `Login.jsx`). Tab kept on refresh (`App.jsx`). Full UI polish: 16px text, 48px buttons, lighter cards, smaller floating Add button, 3-across photo grid, compact category rows, no Yes/No words on switches. Section names now come from each website (`labels` in `sitePresets.js`): Natusz = Products / Photos, Gun House = Accessories / Gallery / Restorations. New `options` per site (sample products, "Show on home page", category description, detail suggestions, name placeholder). New shared pieces in `ui.jsx` (`Fab`, `Empty`, `Notice`, `Loading`, `cap`). The old fixed `galleryCategories` / `restorationCategories` lists were removed from `sitePresets.js`. Files changed: `App.jsx`, `index.css`, `data/sitePresets.js`, `lib/site.jsx`, `components/ui.jsx`, `Products.jsx`, `Gallery.jsx`, `Restorations.jsx`, `Categories.jsx`, `Settings.jsx`, `Login.jsx`. Data format, `firestore.rules` and upload logic unchanged.
 - **30 Nov 2026 (evening), categories and WhatsApp:** photo and project categories now come from the same list as products; new "category no longer exists" box with a one-tap fix. New optional field `whatsapp` on products and a WhatsApp number box, only for sites with the `product-whatsapp` feature. Natusz not affected. `firestore.rules` unchanged.
 - **30 Nov 2026, second website:** `shamsalam` added. New Projects (Before & After) tab, photo categories, `sitePresets.js`, `Restorations.jsx`, new `restorations` rule. Natusz data format unchanged.
