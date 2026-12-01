@@ -1,6 +1,6 @@
 # Neu Natusz Healthcare Private Limited: Website
 
-Last updated: 28 Nov 2026
+Last updated: 1 Dec 2026
 
 A premium, multi-page website for **Neu Natusz Healthcare Private Limited** (short form: **Neu Natusz Healthcare Pvt Ltd**;
 pharmaceutical marketing, skin care medicines), Dombivli, Thane, Maharashtra 421203. Working hours: 10:00 AM – 6:00 PM.
@@ -12,9 +12,9 @@ so search engines read the full text of every page straight from the HTML.
 | ------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Home          | `/`               | Animated logo hero, category strip, scroll-reveal statement, category tiles, featured products, "what to expect", call to action |
 | About         | `/about`          | Company story, team note, values, company details                                                                                |
-| Products      | `/products`       | Search bar, category filters, sort, product cards, detail pop-up, **tap to message on WhatsApp**                                 |
+| Products      | `/products`       | Search bar, category filters, sort, product cards, detail pop-up (swipe through several photos), **tap to message on WhatsApp**  |
 | Product (one) | `/products/:slug` | One medicine. Opens the same pop-up on top of the Products page. Shareable and indexable by Google                               |
-| Gallery       | `/gallery`        | Full-screen draggable zoom-grid gallery (your supplied GSAP code)                                                                |
+| Gallery       | `/gallery`        | Full-screen draggable zoom-grid gallery (your supplied GSAP code); a post with several photos can be swiped when opened          |
 | Contact       | `/contact`        | Phone, email, address, working hours, WhatsApp, message form (sends via WhatsApp), Google Map                                    |
 
 ---
@@ -58,7 +58,7 @@ natusz-website/
 ├─ vite.config.js              Vite + pre-render (SSG) options
 ├─ .env.example                Template for the Firebase values and site id (copy to .env)
 ├─ scripts/
-│  └─ fetch-content.mjs        Runs before every build: saves the products and writes public/sitemap.xml
+│  └─ fetch-content.mjs        Runs before every build: saves the products and gallery (every field, including `images`) and writes public/sitemap.xml
 ├─ public/
 │  ├─ favicon.ico              ┐
 │  ├─ favicon.svg              │
@@ -78,10 +78,10 @@ natusz-website/
    ├─ main.jsx                 Starts the pre-rendered app
    ├─ data/products.js         ★ Built-in sample products and categories (fallback)
    ├─ data/gallery.js          ★ Built-in sample gallery (fallback)
-   ├─ data/snapshot.json       Products saved at build time (written by the build; do not edit)
+   ├─ data/snapshot.json       Products and gallery saved at build time (written by the build; do not edit)
    ├─ lib/firebase.js          Connects to Firebase, reads VITE_SITE_ID
    ├─ lib/content.jsx          Loads products, gallery and categories (build-time copy first, then live from Firebase)
-   ├─ lib/catalog.js           Shared product / gallery cleaning used by the build and the browser
+   ├─ lib/catalog.js           Shared product / gallery cleaning used by the build and the browser (also builds the `images` list of several photos; old items get a list with their one photo)
    ├─ lib/slug.js              Turns a product name into its web address (slug)
    ├─ lib/hydrated.js          Tiny flag used by the product pop-up
    ├─ lib/images.js            Asks Cloudinary for web-sized photos
@@ -89,7 +89,8 @@ natusz-website/
    ├─ lib/whatsapp.js          Builds the WhatsApp message links
    ├─ pages/                   One file per page (Home, About, Products, Gallery, Contact, NotFound, Paused)
    ├─ components/              Reusable pieces (Navbar, Footer, Logo, Seo, Preloader, WhatsAppFloat, product cards, animations...)
-   ├─ gallery/NatuszGallery.js The gallery engine (your supplied code, adapted)
+   │  └─ PhotoSlider.jsx       Swipe through several product photos (dots, arrows on computers); one photo = plain image. Used in ProductModal.jsx
+   ├─ gallery/NatuszGallery.js The gallery engine (your supplied code, adapted; includes the swipe layer `setupPhotoSwiper` for posts with several photos)
    ├─ gallery.css              Gallery styling (only affects the Gallery page)
    └─ index.css                Global styles and button styles
 ```
@@ -161,6 +162,11 @@ Products added in the admin app also carry a `details` list, for example
 `details: [{ label: "Price", value: "₹250" }, { label: "Pack size", value: "50 g" }]`. The product pop-up shows
 every detail in order. Products without `details` (like the built-in samples) show `form`, `pack` and `composition`.
 
+**Several photos:** a product from the admin app can also carry `images`, a list of up to 5 photo addresses (the first is the
+same as `image`). The product card shows the first photo plus a small badge with the number of photos. The pop-up shows all of
+them as a swipe slider (`src/components/PhotoSlider.jsx`). A product with one photo (or none) looks exactly as before.
+You do not need to put `images` on the built-in samples in `src/data/products.js`.
+
 ### Product web addresses (slugs)
 
 Every product gets an address made from its name, for example `Sun Shield SPF 50` becomes `/products/sun-shield-spf-50`
@@ -169,13 +175,19 @@ Tapping a product card goes to that address and opens the pop-up. Close goes bac
 
 ### Add or rename a category
 
-**Use the admin app** (Settings → Product categories). The `categories` list at the top of `src/data/products.js` is only the
+**Use the admin app** (Settings → Categories). The `categories` list at the top of `src/data/products.js` is only the
 fallback. The Home page category tiles pick an icon in `src/pages/Home.jsx` (`icons` list near the top).
 
 ### Gallery photos
 
 **Use the admin app** (Photos tab). Photos go to Cloudinary and appear on the website straight away.
 The built-in placeholders live in `public/gallery/` and `src/data/gallery.js` (fallback only).
+
+A gallery post can have several photos (up to 5, added in the admin app by opening a photo and tapping "Add more"). The first
+photo is the one shown in the grid. When such a post is opened, you can swipe the big photo left or right, or use the small
+arrows and the arrow keys; dots at the bottom show which photo you are on. Posts with one photo behave exactly as before.
+The swipe code is `setupPhotoSwiper` in `src/gallery/NatuszGallery.js`, and the list of photos comes from `normalizeGallery` in
+`src/lib/catalog.js`.
 
 Gallery controls: drag to move, tap a photo to open, **Esc** or the back arrow to close.
 When a photo is open, the grid behind it and the menu bar are blurred, and the photo is shown whole in the centre with
@@ -309,6 +321,8 @@ If the website and the admin app share one repo, one push rebuilds both Cloudfla
 - **A new product shows on the site but its own link gives "page not found" or no sitemap entry**: its page is created at build time. Redeploy (Deployments → Retry deployment).
 - **A detail (like price) added in the admin app does not show:** make sure `ProductCard.jsx`, `ProductModal.jsx` and
   `src/lib/content.jsx` / `src/lib/catalog.js` are the current versions that read the `details` list, then refresh.
+- **A product has several photos in the admin app but the website shows only one:** make sure `src/lib/catalog.js` (the `images` list), `src/components/PhotoSlider.jsx` and `ProductModal.jsx` are the current versions, that the product was saved again in the admin app after adding photos, and that the website was redeployed (the product copy is saved at build time, so the pre-rendered page shows the old photos until then; visitors get the new ones from Firebase after the page loads).
+- **Gallery post with several photos shows only one in the big view, or does not swipe:** `src/gallery/NatuszGallery.js` must be the version with `setupPhotoSwiper`, and `normalizeGallery` in `src/lib/catalog.js` must keep `images`. Redeploy so the build-time copy has the new photos. If the arrows or swipe do not respond, check the `z-index` of `.scaling-image-overlay` in `src/gallery.css` (the swipe layer sits one level above it).
 - **Hero blank on the very first visit, fine after a refresh:** make sure `src/lib/ready.js` is the current version
   (it starts the waiting animations outside the intro's own GSAP callback, with an 8 second safety net).
 - **Gallery photo does not open when tapped:** `src/gallery/NatuszGallery.js` needs the `onClick` callback inside
@@ -322,7 +336,7 @@ If the website and the admin app share one repo, one push rebuilds both Cloudfla
 
 ## 8. Connecting the admin app (edit products and gallery from a phone)
 
-A separate project, the **admin app**, lets the owner log in on his phone and change products, categories and gallery photos
+A separate project, the **admin app** (called **StorePilot**), lets the owner log in on his phone and change products, categories and gallery photos
 without touching code. It is hosted **separately** from this website, and **one admin app can manage many websites**
 (each website has its own id). This website reads its content from Firebase.
 
@@ -336,10 +350,10 @@ without touching code. It is hosted **separately** from this website, and **one 
 
 How it behaves:
 
-- At build time the products are copied into the pre-rendered pages (so Google sees them). In the browser, the live content from Firebase then replaces that copy straight away.
+- At build time the products and gallery are copied into the pre-rendered pages (so Google sees them). In the browser, the live content from Firebase then replaces that copy straight away.
 - If Firebase is empty, not configured, or unreachable, it shows the built-in samples in `src/data/products.js`
   and `src/data/gallery.js`, so the site never looks broken.
-- Changes made in the admin app appear for visitors immediately, with no redeploy. Only the product's own page and the sitemap wait for the next build.
+- Changes made in the admin app appear for visitors immediately, with no redeploy. Only the product's own page, the sitemap and the pre-rendered copy of products and gallery photos wait for the next build.
 - **Others:** a product in the "Others" category (or in a category that was deleted) is grouped under **Others**. The
   Others card and filter only appear when at least one product uses it (`src/lib/catalog.js`).
 - **Product details:** whatever details the owner adds (price, pack size, anything) show in the product pop-up
@@ -347,25 +361,26 @@ How it behaves:
   A detail named **Price, MRP, Cost or Rate** is shown in bold, and a plain number gets a rupee sign (250 shows as ₹250).
 - **Photos:** product photos are shown whole (`object-contain`), never stretched or cropped. In the gallery, the small
   grid tiles are square crops; opening a photo shows the whole picture (`src/gallery.css`).
-- Categories are managed in the admin app (Settings → Product categories). The list in `src/data/products.js` is only the
+- **Several photos per item:** products and gallery posts can have up to 5 photos (the limit is set in the admin app). The website reads the optional `images` list (`src/lib/catalog.js`), and falls back to the single photo when it is missing, so old items keep working. Products: swipe slider in the pop-up (`PhotoSlider.jsx`), photo-count badge on the card. Gallery: swipe in the opened photo (`NatuszGallery.js`). Before/after projects do not exist on this website, and the admin app does not show them for the Natusz login.
+- Categories are managed in the admin app (Settings → Categories). The list in `src/data/products.js` is only the
   fallback used when nothing is set in Firebase.
 
 Relevant files: `src/lib/firebase.js` (connection and site id), `src/lib/content.jsx` and `src/lib/catalog.js` (load products, gallery and
-categories), `src/lib/images.js` (asks Cloudinary for web-sized photos), `scripts/fetch-content.mjs` (build-time copy).
+categories), `src/lib/images.js` (asks Cloudinary for web-sized photos), `src/components/PhotoSlider.jsx` (several photos), `scripts/fetch-content.mjs` (build-time copy).
 
 ### Reusing this setup for another website
 
-For your next website, copy only the pieces it needs (`src/lib/firebase.js`, `src/lib/content.jsx`, `src/lib/catalog.js`, `src/lib/slug.js`, `src/lib/images.js`, `scripts/fetch-content.mjs`),
+For your next website, copy only the pieces it needs (`src/lib/firebase.js`, `src/lib/content.jsx`, `src/lib/catalog.js`, `src/lib/slug.js`, `src/lib/images.js`, `scripts/fetch-content.mjs`, and `src/components/PhotoSlider.jsx` if it shows several photos),
 use a new `VITE_SITE_ID` (e.g. `clientb`), and create that owner's login in the admin app (`ADMIN-README.md`, section 5).
 
 ---
 
 ## 9. Pre-rendering, product pages and redeploys
 
-- `npm run build` (locally and on Cloudflare) does two things: `scripts/fetch-content.mjs` reads the public product list from Firebase (REST) and writes `src/data/snapshot.json` and `public/sitemap.xml`; then `vite-react-ssg build` writes one HTML file per page and per product (for example `dist/about/index.html`, `dist/products/<slug>/index.html`).
+- `npm run build` (locally and on Cloudflare) does two things: `scripts/fetch-content.mjs` reads the public product list and gallery from Firebase (REST) and writes `src/data/snapshot.json` and `public/sitemap.xml`; then `vite-react-ssg build` writes one HTML file per page and per product (for example `dist/about/index.html`, `dist/products/<slug>/index.html`).
 - If Firebase cannot be reached during the build, it keeps the last saved copy (or the built-in samples) and the build still passes.
-- **A new, renamed or deleted product needs a redeploy** for its own page and sitemap entry: Cloudflare → Deployments → **Retry deployment**. Visitors still see the change instantly on the Products page.
-- Optional automation: Cloudflare Pages project → Settings → **Builds → Deploy hooks** creates a link that rebuilds the site when opened. You can open it after bulk product changes.
+- **A new, renamed or deleted product needs a redeploy** for its own page and sitemap entry: Cloudflare → Deployments → **Retry deployment**. Visitors still see the change instantly on the Products page. The same redeploy refreshes the saved copy of the products' extra photos and of the gallery photos.
+- Optional automation: Cloudflare Pages project → Settings → **Builds → Deploy hooks** creates a link that rebuilds the site when opened. You can open it after bulk product or gallery changes.
 - To check a build: open `dist/about/index.html` in VS Code. You should see the real About text, the page title and "Dombivli".
 
 ---
