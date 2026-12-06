@@ -2,7 +2,7 @@
 
 Last updated: 6 Dec 2026
 
-## STATUS: LIVE (SEO / pre-render update built, build check pending; Gun House redesign built, push, upload and go-live checks pending; StorePilot rename and redesign written, build, push and phone checks pending; Gun House Gallery switch, Accessories page and spacing update written, build, push and phone checks pending)
+## STATUS: LIVE (SEO / pre-render update built, build check pending; Gun House redesign built, push, upload and go-live checks pending; StorePilot rename and redesign written, build, push and phone checks pending; Gun House Gallery switch, Accessories page and spacing update written, build, push and phone checks pending; StorePilot drag and drop order written, install, build, push and phone checks pending)
 
 Both the website and the admin app are deployed on Cloudflare Pages and working. The owner can log in on his phone and
 change products, categories and gallery photos, and the website shows the changes straight away.
@@ -18,7 +18,8 @@ On 1 Dec 2026 the admin app was renamed **StorePilot**, its tab is now kept on r
 (smaller, calmer, and its section names now follow each website). See "Update 1 Dec 2026" below.
 
 On 6 Dec 2026 the Gun House website got a Photos | Restorations switch on the Gallery page, its own Accessories page,
-a fixed Accessories category dropdown, scroll-to-top on every page and tighter spacing. See "Update 6 Dec 2026" below.
+a fixed Accessories category dropdown, scroll-to-top on every page and tighter spacing. The same day StorePilot got a
+drag and drop **Change order** screen on every list. See the two "Update 6 Dec 2026" blocks below.
 
 ## Documents (which file to read for what)
 
@@ -30,7 +31,7 @@ a fixed Accessories category dropdown, scroll-to-top on every page and tighter s
 ## What we built
 
 1. **Website** for Neu Natusz Healthcare Private Limited (React + Vite + pre-rendering). Folder: `natusz-website`
-2. **StorePilot** (installable phone app, login, edits products / categories / photos / before-after). Folder: `admin-app`
+2. **StorePilot** (installable phone app, login, edits products / categories / photos / before-after, drag and drop order). Folder: `admin-app`
    (was `admin app`; the app was called "Website Admin" before 1 Dec 2026). One StorePilot app is meant to serve many future websites.
    It shows each website's own section names (Natusz: Products, Photos; Gun House: Accessories, Gallery, Restorations).
 3. **Website for Sham's Alam Gun House** (React + TypeScript + Vite, Gorakhpur). Its own project, hosted on Vercel.
@@ -101,6 +102,7 @@ No quotes, no spaces around `=`. After changing a variable on Cloudflare or Verc
 - [x] Gun House: Accessories category dropdown lists every category from StorePilot Settings (6 Dec)
 - [x] Gun House: every new page starts at the top (`ScrollToTop`); tapping the current page's navbar link scrolls to the top (6 Dec)
 - [x] Gun House: compact headers and tighter spacing on Gallery and Accessories (6 Dec)
+- [x] StorePilot: drag and drop **Change order** on Products / Accessories, Photos / Gallery and Restorations; old Earlier / Later buttons removed; files edited and checked (6 Dec)
 
 ## How to update the live sites later
 
@@ -114,7 +116,7 @@ No quotes, no spaces around `=`. After changing a variable on Cloudflare or Verc
    ```
 4. Cloudflare rebuilds BOTH projects automatically (normal, free). Wait a few minutes.
 5. If you change an environment variable on Cloudflare, redeploy that project.
-6. After adding, renaming or deleting products in StorePilot, redeploy the Natusz WEBSITE project (Deployments → Retry deployment) so product pages and the sitemap update. (The Gun House site does not need this.)
+6. After adding, renaming, deleting or reordering products in StorePilot, redeploy the Natusz WEBSITE project (Deployments → Retry deployment) so product pages and the sitemap update. (The Gun House site does not need this.)
 7. The Gun House website is a separate project hosted on Vercel: push it from its own folder/repo; Vercel rebuilds it.
 
 If VS Code shows no changes to push: save the files (`Ctrl + S`), check they are inside the repo folder, and run `git status`.
@@ -124,7 +126,7 @@ If VS Code shows no changes to push: save the files (`Ctrl + S`), check they are
 Follow `ADMIN-README.md`, section 7 (checklist) and section 5 (create the owner's login). Short version: new id (e.g. `clientb`),
 same 4 Firebase values, `VITE_SITE_ID=clientb`, copy the shared `src/lib` files and the product card / pop-up logic.
 In StorePilot add a block for the new id in `src/data/sitePresets.js`: `features` (extra screens), `labels` (the words the
-website uses for its sections) and `options` (which extra boxes the forms show).
+website uses for its sections) and `options` (which extra boxes the forms show). The new website must sort every list by `order`.
 
 ## Possible next steps (all optional)
 
@@ -147,6 +149,7 @@ website uses for its sections) and `options` (which extra boxes the forms show).
 - Gun House: photo and project categories are saved as the category NAME, products save the category id. Renaming a category in Settings does not rename it on old photos and projects; StorePilot shows a box to move them.
 - Gun House: the Accessories dropdown shows every category from Settings, but old products keep their old category (for example "Cap") until they are opened in StorePilot, given a new category and saved. The Gallery and Before & After dropdowns list only categories that have items.
 - Gun House: the Gallery page loads both the photos and the projects when it opens (same cached reads, no extra Firestore reads).
+- Order: every website sorts by each item's `order` field. **Change order** in StorePilot rewrites it as 1, 2, 3… for the items that moved; new items get a large number and appear last. The Natusz product pages and sitemap use a build-time copy, so redeploy the Natusz website after reordering products.
 - Section names and extra options per website live only in `sitePresets.js` (not in Firebase). A `features` field in `sites/<id>` in Firebase would override the `features` list there.
 - When something breaks: press F12 → Console, copy the red error, and send it with the file named in the error.
 
@@ -154,6 +157,28 @@ website uses for its sections) and `options` (which extra boxes the forms show).
 
 Paste this file, then say what you want to do next and any error text you see. Also attach the file the error names
 (for example `Settings.jsx`) so it can be fixed with the real code in front of it.
+
+---
+
+## Update 6 Dec 2026 (StorePilot: drag and drop order)
+
+**StorePilot (`admin-app`)**
+
+- New **Change order** button on every list: Products / Accessories, Photos / Gallery, Restorations (shown only when there are 2 or more items). It opens a full-screen drag and drop screen (`components/Reorder.jsx`, `ReorderSheet`) with one line of help at the top, a number, a small picture and name per row, and a drag handle (⋮⋮) on the right. **Save order** is disabled until something moves. Back without saving drops the change.
+- Saving rewrites `order` as 1, 2, 3… for the items that moved (batches of up to 400). The websites already sort by `order`, so they follow straight away. Data format, `firestore.rules` and upload logic are unchanged.
+- The old **Earlier / Later** buttons were removed from the Photos and Restorations forms (replaced by Change order).
+- New packages: `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` (installed with `npm install @dnd-kit/core @dnd-kit/sortable @dnd-kit/utilities`).
+- Files: new `components/Reorder.jsx`; changed `components/Gallery.jsx`, `components/Restorations.jsx`, `components/Products.jsx` (four small edits: icon import, `ReorderSheet` import, `reordering` state, button and sheet); `package.json` and `package-lock.json`. `ADMIN-README.md` updated.
+- Works for every login automatically and uses each site's own words (Products, Accessories, Photos, Gallery, Restorations).
+
+**Still to do**
+
+- [ ] Run `npm install` in `admin-app`, then `npm run build` and fix any red errors
+- [ ] Push `package.json` and `package-lock.json` too, check the Cloudflare build of `natusz-admin`
+- [ ] Close and reopen the installed app twice on the owner's phone
+- [ ] On a phone: log in as Gun House, open Accessories, Gallery and Restorations, tap **Change order**, drag a row, tap **Save order**, then check the Gun House website shows the new order
+- [ ] Check the same on the Natusz login (Products and Photos). Redeploy the Natusz website to refresh product pages after reordering products
+- [ ] Check the page still scrolls normally on a phone when you swipe outside the drag handle
 
 ---
 
@@ -169,7 +194,7 @@ Paste this file, then say what you want to do next and any error text you see. A
 - New `ScrollToTop` in `App.tsx`: every new page starts at the top (changing only `?product=` or `?tab=` does not trigger it).
 - Spacing: `SectionHeading` has a new `compact` option (small left-aligned header, no divider). Gallery, Before & After and Accessories use it with `py-5 sm:py-8` and `py-10` loading messages. Home sections are unchanged. The Accessories description was shortened to one line.
 - Files: new `pages/AccessoriesPage.tsx`; changed `App.tsx`, `components/layout/Navbar.tsx`, `pages/GalleryPage.tsx`, `pages/RestorationsPage.tsx`, `components/sections/AccessoriesShop.tsx`, `WorkshopGallery.tsx`, `BeforeAfterGallery.tsx`, `components/ui/SectionHeading.tsx`, `lib/useContent.ts`, `lib/productWhatsapp.ts`. Gun House `README.md` updated.
-- StorePilot, the data format, `firestore.rules` and the upload logic are unchanged.
+- StorePilot, the data format, `firestore.rules` and the upload logic are unchanged by this update.
 
 **Still to do**
 
@@ -307,7 +332,7 @@ Paste this file, then say what you want to do next and any error text you see. A
 - `public/robots.txt` and `public/sitemap.xml` added (sitemap regenerated each build).
 - Routes moved to `src/routes.jsx` (the pause switch moved there from `main.jsx`). `src/App.jsx` and `vercel.json` are no longer used.
 - Gallery engine loads only in the browser. `whatsapp.js` no longer prints "(undefined)" for products without a pack size.
-- GitHub secret-scanning email: the Firebase web key was found in `.vite-react-ssg-temp` (build temp folder). Fix: add `.vite-react-ssg-temp`, `dist`, `node_modules`, `.env` to `.gitignore`, `git rm -r --cached .vite-react-ssg-temp`, commit, push, close the alert as false positive. No key rotation needed.
+- GitHub secret-scanning email: the Firebase web key was found in `.vite-react-ssg-temp` (build temp folder). Fix: add `.vite-react-ssg-temp`, `dist`, `node_modules`, `.env` to `.gitignore`, `git rm -r --cached .vite-react-ssg-temp`, commit, push, close the alert as a false positive. No key rotation needed.
 
 **Files changed / added (website)**
 New: `src/routes.jsx`, `src/components/Seo.jsx`, `src/lib/catalog.js`, `src/lib/slug.js`, `src/lib/hydrated.js`, `src/data/snapshot.json`, `scripts/fetch-content.mjs`, `public/robots.txt`, `public/sitemap.xml`.
