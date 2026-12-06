@@ -13,6 +13,7 @@ export const defaultOptions = {
   samples: true, // "Add sample products" in Settings
   featured: true, // "Show on home page" switch on products
   categoryBlurb: true, // short description on each category
+  soldOut: false, // "Sold out" switch on products (only if the website shows it)
   detailSuggestions: ["Pack size", "Composition", "Form", "How to use"],
   namePlaceholder: "e.g. Hydra Moist Cream",
 };
@@ -35,6 +36,7 @@ export const sitePresets = {
       samples: false,
       featured: false,
       categoryBlurb: false,
+      soldOut: true,
       detailSuggestions: ["Brand", "Size", "Material", "Colour"],
       namePlaceholder: "e.g. Leather gun bag",
     },

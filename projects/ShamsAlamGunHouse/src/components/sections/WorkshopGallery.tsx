@@ -4,12 +4,14 @@ import { useGallery } from "@/lib/useContent";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { FilterBar } from "@/components/ui/FilterBar";
 import { PhotoSlider } from "@/components/shared/PhotoSlider";
+import { ZoomViewer } from "@/components/shared/ZoomViewer";
 
 export function WorkshopGallery() {
   const { items, loading } = useGallery();
   const [category, setCategory] = useState("All");
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [zoom, setZoom] = useState<number | null>(null);
 
   const categories = useMemo(
     () => Array.from(new Set(items.map((i) => i.category).filter(Boolean))),
@@ -26,13 +28,24 @@ export function WorkshopGallery() {
   }, [items, category, query]);
 
   const open = items.find((i) => i.id === openId) || null;
+  const openImages = open
+    ? open.images?.length
+      ? open.images
+      : [open.src]
+    : [];
+
+  useEffect(() => {
+    setZoom(null);
+  }, [openId]);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenId(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && zoom === null) setOpenId(null);
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, zoom]);
 
   return (
     <section id="gallery" className="bg-iron py-5 sm:py-8">
@@ -107,8 +120,9 @@ export function WorkshopGallery() {
             <div className="h-[70vh] w-[90vw] max-w-3xl">
               <PhotoSlider
                 key={open.id}
-                images={open.images?.length ? open.images : [open.src]}
+                images={openImages}
                 alt={open.alt}
+                onImageClick={setZoom}
               />
             </div>
             <figcaption className="mt-3 text-center text-sm text-ash">
@@ -116,6 +130,15 @@ export function WorkshopGallery() {
             </figcaption>
           </figure>
         </div>
+      )}
+
+      {open && zoom !== null && (
+        <ZoomViewer
+          images={openImages}
+          startIndex={zoom}
+          alt={open.alt}
+          onClose={() => setZoom(null)}
+        />
       )}
     </section>
   );

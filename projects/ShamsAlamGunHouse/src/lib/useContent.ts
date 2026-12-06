@@ -171,6 +171,7 @@ const toProduct = (r: Raw, names: Record<string, string>): Product | null =>
         images: photosOf(r, r.image),
         description: r.description || "",
         whatsapp: normalizeNumber(r.whatsapp),
+        soldOut: r.soldOut === true,
         details: (Array.isArray(r.details) ? r.details : [])
           .filter(
             (d: any) =>

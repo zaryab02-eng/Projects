@@ -60,6 +60,21 @@ function Shell({ user }) {
   const [toastNode, notify] = useToast();
   const title = tabs.find((t) => t.id === tab)?.label || "";
 
+  // Offline banner
+  const [online, setOnline] = useState(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine !== false,
+  );
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
+
   return (
     <div className="flex h-full flex-col">
       <header className="safe-top border-b border-ink/10 bg-white">
@@ -71,7 +86,16 @@ function Shell({ user }) {
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto">
+      {!online && (
+        <div
+          role="alert"
+          className="anim-fade bg-[#b4141a] px-4 py-2 text-center text-sm font-semibold text-white"
+        >
+          No internet. Saving and photo uploads need internet.
+        </div>
+      )}
+
+      <main key={tab} className="anim-fade flex-1 overflow-y-auto">
         {tab === "products" && <Products notify={notify} />}
         {tab === "gallery" && <Gallery notify={notify} />}
         {tab === "restorations" && <Restorations notify={notify} />}

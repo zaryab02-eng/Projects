@@ -19,7 +19,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import { db } from "../firebase";
 import { useSite } from "../lib/site";
-import { Sheet, Spinner, friendlyError } from "./ui";
+import { Sheet, Spinner, friendlyError, buzz } from "./ui";
 
 function Row({ item, number, children }) {
   const {
@@ -85,6 +85,7 @@ export default function ReorderSheet({
   const changed = list.some((x, i) => x.id !== items[i]?.id);
 
   const onDragEnd = ({ active, over }) => {
+    buzz(10);
     if (!over || active.id === over.id) return;
     setList((l) => {
       const from = l.findIndex((x) => x.id === active.id);
@@ -141,6 +142,7 @@ export default function ReorderSheet({
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
+        onDragStart={() => buzz(12)}
         onDragEnd={onDragEnd}
       >
         <SortableContext

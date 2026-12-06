@@ -1,15 +1,18 @@
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-/** Swipe left / right through photos (like an Instagram post). One photo = plain image. */
+/** Swipe left / right through photos (like an Instagram post). One photo = plain image.
+ *  onImageClick(index): optional, called when a photo is tapped (used to open the zoom view). */
 export function PhotoSlider({
   images,
   alt,
   imgClassName = "h-full w-full object-contain",
+  onImageClick,
 }: {
   images: string[];
   alt: string;
   imgClassName?: string;
+  onImageClick?: (index: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -43,7 +46,8 @@ export function PhotoSlider({
               alt={many ? `${alt} (${i + 1} of ${images.length})` : alt}
               loading={i === 0 ? "eager" : "lazy"}
               draggable={false}
-              className={imgClassName}
+              onClick={onImageClick ? () => onImageClick(i) : undefined}
+              className={`${imgClassName} ${onImageClick ? "cursor-zoom-in" : ""}`}
             />
           </div>
         ))}

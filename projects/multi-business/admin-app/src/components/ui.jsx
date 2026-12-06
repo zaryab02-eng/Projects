@@ -1,8 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, Camera, Loader2, Check, Plus } from "lucide-react";
+import {
+  ChevronLeft,
+  Camera,
+  Loader2,
+  Check,
+  Plus,
+  Crop,
+  ImagePlus,
+} from "lucide-react";
+import PhotoEditor from "./PhotoEditor";
 
 /** "accessory" -> "Accessory" */
 export const cap = (s = "") => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Small phone buzz (Android only; iPhone ignores it). */
+export function buzz(pattern = 12) {
+  try {
+    if (typeof navigator !== "undefined" && navigator.vibrate)
+      navigator.vibrate(pattern);
+  } catch {
+    // ignore
+  }
+}
 
 /** Full-height bottom sheet used for editing. */
 export function Sheet({ title, onClose, children, footer }) {
@@ -20,8 +39,8 @@ export function Sheet({ title, onClose, children, footer }) {
       aria-modal="true"
       aria-label={title}
     >
-      <div className="absolute inset-0 bg-ink/50" onClick={onClose} />
-      <div className="relative flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-paper shadow-2xl sm:rounded-2xl">
+      <div className="anim-fade absolute inset-0 bg-ink/50" onClick={onClose} />
+      <div className="anim-sheet relative flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-paper shadow-2xl sm:rounded-2xl">
         <div className="flex items-center gap-2 border-b border-ink/10 bg-white px-2 py-2">
           <button
             onClick={onClose}
@@ -61,7 +80,10 @@ export function Switch({ checked, onChange, label, hint }) {
       type="button"
       role="switch"
       aria-checked={checked}
-      onClick={() => onChange(!checked)}
+      onClick={() => {
+        buzz(10);
+        onChange(!checked);
+      }}
       className="flex w-full items-center justify-between gap-4 rounded-xl border border-ink/15 bg-white px-4 py-3 text-left"
     >
       <span className="min-w-0">
@@ -81,7 +103,7 @@ export function Switch({ checked, onChange, label, hint }) {
   );
 }
 
-/** Pick a photo from camera or gallery, with preview. The whole photo is shown (nothing is cropped). */
+/** Pick a photo from the phone or take one with the camera. The whole photo is shown (nothing is cropped). */
 export function ImagePicker({
   url,
   file,
@@ -92,7 +114,9 @@ export function ImagePicker({
   removable = true,
 }) {
   const input = useRef(null);
+  const cam = useRef(null);
   const [preview, setPreview] = useState(null);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     if (!file) return setPreview(null);
@@ -100,6 +124,12 @@ export function ImagePicker({
     setPreview(u);
     return () => URL.revokeObjectURL(u);
   }, [file]);
+
+  const handle = (e) => {
+    const f = e.target.files?.[0];
+    if (f) onPick(f);
+    e.target.value = "";
+  };
 
   const shown = preview || url;
   return (
@@ -109,11 +139,15 @@ export function ImagePicker({
         type="file"
         accept="image/*"
         className="hidden"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) onPick(f);
-          e.target.value = "";
-        }}
+        onChange={handle}
+      />
+      <input
+        ref={cam}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={handle}
       />
       {shown ? (
         <div>
@@ -122,13 +156,27 @@ export function ImagePicker({
           >
             <img src={shown} alt="" className="h-full w-full object-contain" />
           </div>
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => input.current?.click()}
-              className="btn-ghost btn-sm flex-1"
+              className="btn-ghost btn-sm"
             >
-              <Camera className="h-4 w-4" /> Change photo
+              <ImagePlus className="h-4 w-4" /> Change photo
+            </button>
+            <button
+              type="button"
+              onClick={() => cam.current?.click()}
+              className="btn-ghost btn-sm"
+            >
+              <Camera className="h-4 w-4" /> Take photo
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="btn-ghost btn-sm"
+            >
+              <Crop className="h-4 w-4" /> Crop / rotate
             </button>
             {removable && (
               <button
@@ -142,20 +190,39 @@ export function ImagePicker({
           </div>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => input.current?.click()}
-          className={`flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-ink/25 bg-white text-ink/65 transition hover:border-brand-dark hover:text-brand-dark ${aspect === "aspect-square" ? "py-10" : aspect}`}
-        >
-          <Camera className="h-8 w-8" strokeWidth={1.6} />
-          <span className="text-sm font-semibold">{label}</span>
-        </button>
+        <div>
+          <button
+            type="button"
+            onClick={() => input.current?.click()}
+            className={`flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-ink/25 bg-white text-ink/65 transition hover:border-brand-dark hover:text-brand-dark ${aspect === "aspect-square" ? "py-10" : aspect}`}
+          >
+            <ImagePlus className="h-8 w-8" strokeWidth={1.6} />
+            <span className="text-sm font-semibold">{label}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => cam.current?.click()}
+            className="btn-ghost btn-sm mt-2 w-full"
+          >
+            <Camera className="h-4 w-4" /> Take a photo now
+          </button>
+        </div>
+      )}
+      {editing && shown && (
+        <PhotoEditor
+          src={file || url}
+          onCancel={() => setEditing(false)}
+          onDone={(f) => {
+            setEditing(false);
+            onPick(f);
+          }}
+        />
       )}
     </div>
   );
 }
 
-function PhotoTile({ photo, first, onMakeFirst, onRemove }) {
+function PhotoTile({ photo, first, onMakeFirst, onRemove, onEdit }) {
   const [preview, setPreview] = useState(null);
   useEffect(() => {
     if (!photo.file) return setPreview(null);
@@ -176,23 +243,30 @@ function PhotoTile({ photo, first, onMakeFirst, onRemove }) {
           </span>
         )}
       </div>
-      <div className="mt-1 flex gap-1">
+      <div className="mt-1 grid grid-cols-2 gap-1">
+        <button
+          type="button"
+          onClick={onEdit}
+          className="min-h-[36px] rounded-lg border border-ink/20 bg-white text-xs font-semibold"
+        >
+          Crop
+        </button>
+        <button
+          type="button"
+          onClick={onRemove}
+          className="min-h-[36px] rounded-lg text-xs font-semibold text-[#b4141a]"
+        >
+          Remove
+        </button>
         {!first && (
           <button
             type="button"
             onClick={onMakeFirst}
-            className="min-h-[36px] flex-1 rounded-lg border border-ink/20 bg-white text-xs font-semibold"
+            className="col-span-2 min-h-[36px] rounded-lg border border-ink/20 bg-white text-xs font-semibold"
           >
             Make main
           </button>
         )}
-        <button
-          type="button"
-          onClick={onRemove}
-          className="min-h-[36px] flex-1 rounded-lg text-xs font-semibold text-[#b4141a]"
-        >
-          Remove
-        </button>
       </div>
     </div>
   );
@@ -201,6 +275,8 @@ function PhotoTile({ photo, first, onMakeFirst, onRemove }) {
 /** Several photos. photos = [{ key, url } or { key, file }]. The first one is the main photo. */
 export function MultiImagePicker({ photos, onChange, max = 5 }) {
   const input = useRef(null);
+  const cam = useRef(null);
+  const [editIndex, setEditIndex] = useState(null);
   const add = (files) => {
     const room = Math.max(max - photos.length, 0);
     const next = Array.from(files)
@@ -211,6 +287,7 @@ export function MultiImagePicker({ photos, onChange, max = 5 }) {
   const makeFirst = (i) =>
     onChange([photos[i], ...photos.filter((_, j) => j !== i)]);
   const remove = (i) => onChange(photos.filter((_, j) => j !== i));
+  const editing = editIndex !== null ? photos[editIndex] : null;
   return (
     <div>
       <input
@@ -218,6 +295,17 @@ export function MultiImagePicker({ photos, onChange, max = 5 }) {
         type="file"
         accept="image/*"
         multiple
+        className="hidden"
+        onChange={(e) => {
+          add(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={cam}
+        type="file"
+        accept="image/*"
+        capture="environment"
         className="hidden"
         onChange={(e) => {
           add(e.target.files);
@@ -232,25 +320,50 @@ export function MultiImagePicker({ photos, onChange, max = 5 }) {
             first={i === 0}
             onMakeFirst={() => makeFirst(i)}
             onRemove={() => remove(i)}
+            onEdit={() => setEditIndex(i)}
           />
         ))}
         {photos.length < max && (
-          <button
-            type="button"
-            onClick={() => input.current?.click()}
-            className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-ink/25 bg-white text-ink/65 transition hover:border-brand-dark hover:text-brand-dark"
-          >
-            <Camera className="h-6 w-6" strokeWidth={1.6} />
-            <span className="text-xs font-semibold">
-              {photos.length ? "Add more" : "Add photo"}
-            </span>
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() => input.current?.click()}
+              className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-ink/25 bg-white text-ink/65 transition hover:border-brand-dark hover:text-brand-dark"
+            >
+              <ImagePlus className="h-6 w-6" strokeWidth={1.6} />
+              <span className="text-xs font-semibold">
+                {photos.length ? "Add more" : "Add photo"}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => cam.current?.click()}
+              className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-ink/25 bg-white text-ink/65 transition hover:border-brand-dark hover:text-brand-dark"
+            >
+              <Camera className="h-6 w-6" strokeWidth={1.6} />
+              <span className="text-xs font-semibold">Take photo</span>
+            </button>
+          </>
         )}
       </div>
       <p className="mt-1.5 text-xs text-ink/65">
         {photos.length} of {max} photos. People swipe to see them. The main one
         shows first.
       </p>
+      {editing && (
+        <PhotoEditor
+          src={editing.file || editing.url}
+          onCancel={() => setEditIndex(null)}
+          onDone={(f) => {
+            onChange(
+              photos.map((p, j) =>
+                j === editIndex ? { key: p.key, file: f, url: "" } : p,
+              ),
+            );
+            setEditIndex(null);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -263,6 +376,57 @@ export function Loading() {
   return (
     <div className="mt-16 flex justify-center text-brand-dark">
       <Spinner className="h-7 w-7" />
+    </div>
+  );
+}
+
+/** Grey placeholder shapes while a list loads. kind: "list" | "grid" */
+export function Skeleton({ kind = "list" }) {
+  if (kind === "grid") {
+    return (
+      <div
+        className="grid grid-cols-3 gap-2 sm:grid-cols-4"
+        aria-busy="true"
+        aria-label="Loading"
+      >
+        {Array.from({ length: 9 }).map((_, i) => (
+          <div
+            key={i}
+            className="aspect-square animate-pulse rounded-xl bg-ink/10"
+          />
+        ))}
+      </div>
+    );
+  }
+  return (
+    <ul className="space-y-2" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: 5 }).map((_, i) => (
+        <li key={i} className="card flex items-center gap-3 p-2.5">
+          <div className="h-16 w-16 shrink-0 animate-pulse rounded-lg bg-ink/10" />
+          <div className="flex-1 space-y-2">
+            <div className="h-4 w-2/3 animate-pulse rounded bg-ink/10" />
+            <div className="h-3 w-1/3 animate-pulse rounded bg-ink/10" />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Progress bar for photo uploads. percent: 0 to 100 */
+export function UploadBar({ percent }) {
+  return (
+    <div aria-live="polite">
+      <div className="mb-1 flex justify-between text-xs font-semibold text-ink/70">
+        <span>Uploading photos…</span>
+        <span>{percent}%</span>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-ink/10">
+        <div
+          className="h-full rounded-full bg-brand-dark transition-all"
+          style={{ width: `${percent}%` }}
+        />
+      </div>
     </div>
   );
 }
@@ -312,14 +476,18 @@ export function Fab({ onClick, icon: Icon = Plus, disabled, children }) {
   );
 }
 
-/** Message at the top of the screen (always visible, even over a form). */
+/**
+ * Message at the top of the screen (always visible, even over a form).
+ * notify(text, kind = "ok", action)  where action = { label: "Undo", onClick }
+ */
 export function useToast() {
   const [toast, setToast] = useState(null);
   const timer = useRef(null);
-  const notify = useCallback((text, kind = "ok") => {
+  const notify = useCallback((text, kind = "ok", action = null) => {
     clearTimeout(timer.current);
-    setToast({ text, kind });
-    timer.current = setTimeout(() => setToast(null), 3500);
+    setToast({ text, kind, action });
+    buzz(kind === "error" ? [40, 60, 40] : 12);
+    timer.current = setTimeout(() => setToast(null), action ? 7000 : 3500);
   }, []);
   const node = toast ? (
     <div
@@ -328,12 +496,25 @@ export function useToast() {
     >
       <div
         role="status"
-        className={`flex max-w-md items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-xl ${
-          toast.kind === "error" ? "bg-[#b4141a]" : "bg-brand-dark"
-        }`}
+        className={`anim-toast flex max-w-md items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-xl ${
+          toast.action ? "pointer-events-auto" : ""
+        } ${toast.kind === "error" ? "bg-[#b4141a]" : "bg-brand-dark"}`}
       >
         {toast.kind !== "error" && <Check className="h-5 w-5 shrink-0" />}
         <span>{toast.text}</span>
+        {toast.action && (
+          <button
+            type="button"
+            onClick={() => {
+              clearTimeout(timer.current);
+              setToast(null);
+              toast.action.onClick();
+            }}
+            className="ml-1 shrink-0 rounded-md bg-white/20 px-3 py-1.5 text-sm font-bold"
+          >
+            {toast.action.label}
+          </button>
+        )}
       </div>
     </div>
   ) : null;
@@ -357,7 +538,7 @@ export function useConfirm() {
   };
   const node = state ? (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/60 p-5"
+      className="anim-fade fixed inset-0 z-[70] flex items-center justify-center bg-ink/60 p-5"
       role="alertdialog"
       aria-modal="true"
     >

@@ -25,8 +25,15 @@ export function ProductCard({
             src={product.image}
             alt={product.name}
             loading="lazy"
-            className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
+            className={`h-full w-full object-contain transition-transform duration-500 group-hover:scale-105 ${
+              product.soldOut ? "opacity-50" : ""
+            }`}
           />
+          {product.soldOut && (
+            <span className="absolute left-1.5 top-1.5 rounded-sm bg-iron/90 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-widest2 text-ivory">
+              Sold out
+            </span>
+          )}
           {product.images && product.images.length > 1 && (
             <span className="absolute right-1.5 top-1.5 flex items-center gap-1 rounded-sm bg-iron/80 px-1.5 py-0.5 font-mono text-[10px] text-ivory">
               <Images size={12} /> {product.images.length}
@@ -52,14 +59,20 @@ export function ProductCard({
         >
           {hasPrice ? currency.format(product.price) : "Ask price"}
         </span>
-        <a
-          href={productWhatsappHref(product)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="rounded-sm bg-brass-gradient px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest2 text-iron transition-transform hover:scale-105"
-        >
-          Buy
-        </a>
+        {product.soldOut ? (
+          <span className="rounded-sm border border-white/15 px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest2 text-ash">
+            Sold out
+          </span>
+        ) : (
+          <a
+            href={productWhatsappHref(product)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-sm bg-brass-gradient px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest2 text-iron transition-transform hover:scale-105"
+          >
+            Buy
+          </a>
+        )}
       </div>
     </div>
   );

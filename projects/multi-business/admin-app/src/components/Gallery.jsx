@@ -2,30 +2,37 @@ import { useRef, useState } from "react";
 import {
   addDoc,
   collection,
-  deleteDoc,
   doc,
   setDoc,
   writeBatch,
 } from "firebase/firestore";
-import { ImagePlus, Images, ArrowUpDown } from "lucide-react";
+import {
+  ImagePlus,
+  Images,
+  ArrowUpDown,
+  ListChecks,
+  Trash2,
+} from "lucide-react";
 import { db } from "../firebase";
-import { uploadImage } from "../lib/upload";
+import { uploadImages } from "../lib/upload";
+import { deleteWithUndo } from "../lib/bulk";
 import useCollection from "../lib/useCollection";
 import { useSite } from "../lib/site";
 import ReorderSheet from "./Reorder";
+import { useSelect, Tick, SelectBar } from "./Select";
 import {
   Sheet,
   Field,
   ImagePicker,
   MultiImagePicker,
   Spinner,
-  Loading,
+  Skeleton,
+  UploadBar,
   Notice,
   Empty,
   Fab,
   cap,
   friendlyError,
-  useConfirm,
 } from "./ui";
 
 function PhotoForm({ item, onClose, notify }) {
@@ -35,7 +42,6 @@ function PhotoForm({ item, onClose, notify }) {
     features.includes("gallery-categories") && galleryCategories.length > 0;
   // several photos per post: only on sites that need it (Gun House for now)
   const multi = options?.multiPhotoGallery !== false;
-  const [confirmNode, ask] = useConfirm();
   const [title, setTitle] = useState(item.title || "");
   const [description, setDescription] = useState(item.description || "");
   const [category, setCategory] = useState(
@@ -54,6 +60,7 @@ function PhotoForm({ item, onClose, notify }) {
     return urls.map((url, i) => ({ key: `old-${i}`, url }));
   });
   const [busy, setBusy] = useState(false);
+  const [pct, setPct] = useState(null);
 
   const save = async () => {
     if (multi && photos.length === 0)
@@ -61,25 +68,25 @@ function PhotoForm({ item, onClose, notify }) {
     setBusy(true);
     try {
       let src = item.src;
-      const images = [];
+      let images = [];
+      const opts = { maxSize: 1600, folder: `${siteId}/gallery` };
       if (multi) {
-        for (const p of photos) {
-          images.push(
-            p.file
-              ? await uploadImage(p.file, {
-                  maxSize: 1600,
-                  folder: `${siteId}/gallery`,
-                })
-              : p.url,
-          );
-        }
+        const pending = photos.filter((p) => p.file);
+        const urls = pending.length
+          ? await uploadImages(
+              pending.map((p) => p.file),
+              opts,
+              setPct,
+            )
+          : [];
+        let k = 0;
+        images = photos.map((p) => (p.file ? urls[k++] : p.url));
         src = images[0];
       } else if (file) {
-        src = await uploadImage(file, {
-          maxSize: 1600,
-          folder: `${siteId}/gallery`,
-        });
+        const [u] = await uploadImages([file], opts, setPct);
+        src = u;
       }
+      setPct(null);
       await setDoc(
         doc(db, "sites", siteId, "gallery", item.id),
         {
@@ -94,21 +101,22 @@ function PhotoForm({ item, onClose, notify }) {
       notify("Saved");
       onClose();
     } catch (e) {
+      setPct(null);
       notify(friendlyError(e), "error");
       setBusy(false);
     }
   };
 
   const remove = async () => {
-    const yes = await ask(`Remove this ${L.one} from your website?`, {
-      yes: "Yes, remove it",
-      no: "No, keep it",
-    });
-    if (!yes) return;
     setBusy(true);
     try {
-      await deleteDoc(doc(db, "sites", siteId, "gallery", item.id));
-      notify(`${cap(L.one)} removed`);
+      await deleteWithUndo({
+        siteId,
+        col: "gallery",
+        items: [item],
+        notify,
+        message: `${cap(L.one)} removed`,
+      });
       onClose();
     } catch (e) {
       notify(friendlyError(e), "error");
@@ -117,11 +125,12 @@ function PhotoForm({ item, onClose, notify }) {
   };
 
   return (
-    <>
-      <Sheet
-        title={`Edit ${L.one}`}
-        onClose={busy ? () => {} : onClose}
-        footer={
+    <Sheet
+      title={`Edit ${L.one}`}
+      onClose={busy ? () => {} : onClose}
+      footer={
+        <div className="space-y-2">
+          {pct !== null && <UploadBar percent={pct} />}
           <div className="flex gap-2">
             <button onClick={remove} disabled={busy} className="btn-danger">
               Delete
@@ -134,61 +143,60 @@ function PhotoForm({ item, onClose, notify }) {
               {busy ? <Spinner /> : "Save"}
             </button>
           </div>
-        }
-      >
-        <div className="space-y-5">
-          {multi ? (
-            <MultiImagePicker photos={photos} onChange={setPhotos} />
-          ) : (
-            <ImagePicker
-              url={item.src}
-              file={file}
-              onPick={setFile}
-              onClear={() => setFile(null)}
-              aspect="aspect-[4/3]"
-              removable={Boolean(file)}
-            />
-          )}
-          {useCats && (
-            <Field label="Category" hint="Used for the filter on the website.">
-              <select
-                className="input"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-              >
-                {galleryCategories.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          )}
-          <Field
-            label="Title"
-            hint={`Shown when someone opens the ${L.one}. ${title.length}/24`}
-          >
-            <input
-              className="input"
-              maxLength={24}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Workshop bench"
-            />
-          </Field>
-          <Field label="Caption (optional)" hint={`${description.length}/180`}>
-            <textarea
-              className="input"
-              rows={3}
-              maxLength={180}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </Field>
         </div>
-      </Sheet>
-      {confirmNode}
-    </>
+      }
+    >
+      <div className="space-y-5">
+        {multi ? (
+          <MultiImagePicker photos={photos} onChange={setPhotos} />
+        ) : (
+          <ImagePicker
+            url={item.src}
+            file={file}
+            onPick={setFile}
+            onClear={() => setFile(null)}
+            aspect="aspect-[4/3]"
+            removable={Boolean(file)}
+          />
+        )}
+        {useCats && (
+          <Field label="Category" hint="Used for the filter on the website.">
+            <select
+              className="input"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+            >
+              {galleryCategories.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        <Field
+          label="Title"
+          hint={`Shown when someone opens the ${L.one}. ${title.length}/24`}
+        >
+          <input
+            className="input"
+            maxLength={24}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Workshop bench"
+          />
+        </Field>
+        <Field label="Caption (optional)" hint={`${description.length}/180`}>
+          <textarea
+            className="input"
+            rows={3}
+            maxLength={180}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </Field>
+      </div>
+    </Sheet>
   );
 }
 
@@ -201,7 +209,13 @@ export default function Gallery({ notify }) {
   const [editing, setEditing] = useState(null);
   const [reordering, setReordering] = useState(false);
   const [progress, setProgress] = useState(null);
+  const [pct, setPct] = useState(0);
+  const [working, setWorking] = useState(false);
   const input = useRef(null);
+  const cam = useRef(null);
+  const sel = useSelect();
+
+  const chosen = items.filter((g) => sel.ids.includes(g.id));
 
   const stale = useCats
     ? items.filter((g) => !galleryCategories.includes(g.category))
@@ -226,12 +240,14 @@ export default function Gallery({ notify }) {
     if (!list.length) return;
     let done = 0;
     for (let i = 0; i < list.length; i++) {
-      setProgress(`Uploading ${i + 1} of ${list.length}…`);
+      setProgress(`Uploading ${i + 1} of ${list.length}`);
+      setPct(0);
       try {
-        const src = await uploadImage(list[i], {
-          maxSize: 1600,
-          folder: `${siteId}/gallery`,
-        });
+        const [src] = await uploadImages(
+          [list[i]],
+          { maxSize: 1600, folder: `${siteId}/gallery` },
+          setPct,
+        );
         await addDoc(collection(db, "sites", siteId, "gallery"), {
           src,
           title: "",
@@ -250,8 +266,26 @@ export default function Gallery({ notify }) {
       notify(done === 1 ? `${cap(L.one)} added` : `${done} ${L.many} added`);
   };
 
+  const removeSelected = async () => {
+    if (!chosen.length) return;
+    setWorking(true);
+    try {
+      await deleteWithUndo({
+        siteId,
+        col: "gallery",
+        items: chosen,
+        notify,
+        message: `${chosen.length} ${chosen.length === 1 ? L.one : L.many} removed`,
+      });
+      sel.stop();
+    } catch (e) {
+      notify(friendlyError(e), "error");
+    }
+    setWorking(false);
+  };
+
   return (
-    <div className="px-4 pb-32 pt-4">
+    <div className={`px-4 pt-4 ${sel.on ? "pb-56" : "pb-32"}`}>
       <input
         ref={input}
         type="file"
@@ -263,9 +297,20 @@ export default function Gallery({ notify }) {
           e.target.value = "";
         }}
       />
+      <input
+        ref={cam}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={(e) => {
+          addPhotos(e.target.files);
+          e.target.value = "";
+        }}
+      />
 
       {error && <Notice kind="error">{friendlyError(error)}</Notice>}
-      {loading && <Loading />}
+      {loading && <Skeleton kind="grid" />}
 
       {stale.length > 0 && (
         <div className="mb-3 rounded-xl bg-mist p-3">
@@ -281,70 +326,126 @@ export default function Gallery({ notify }) {
 
       {!loading && items.length === 0 && !error && (
         <Empty icon={Images} title={`No ${L.many} yet`}>
-          Tap <b>Add {L.many}</b>. You can pick several at once.
+          Tap <b>Add {L.many}</b>. You can pick several at once, or take a photo
+          now.
         </Empty>
       )}
 
-      {items.length > 0 && (
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <p className="text-xs text-ink/65">
-            {items.length} {items.length === 1 ? L.one : L.many} · tap one to
-            edit
-          </p>
-          {items.length > 1 && (
-            <button
-              onClick={() => setReordering(true)}
-              className="btn-ghost btn-sm shrink-0"
-            >
-              <ArrowUpDown className="h-4 w-4" /> Change order
-            </button>
+      {!loading && !sel.on && (
+        <div className="mb-3">
+          {items.length > 0 && (
+            <p className="mb-2 text-xs text-ink/65">
+              {items.length} {items.length === 1 ? L.one : L.many} · tap one to
+              edit
+            </p>
           )}
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              onClick={() => cam.current?.click()}
+              disabled={Boolean(progress)}
+              className="btn-ghost btn-sm px-2 text-[13px]"
+            >
+              Take photo
+            </button>
+            {items.length > 1 && (
+              <>
+                <button
+                  onClick={sel.start}
+                  className="btn-ghost btn-sm px-2 text-[13px]"
+                >
+                  Select
+                </button>
+                <button
+                  onClick={() => setReordering(true)}
+                  className="btn-ghost btn-sm px-2 text-[13px]"
+                >
+                  Change order
+                </button>
+              </>
+            )}
+          </div>
         </div>
+      )}
+      {sel.on && (
+        <p className="mb-3 rounded-xl bg-mist px-3 py-2.5 text-sm text-ink/80">
+          Tap the {L.many} you want to choose.
+        </p>
       )}
 
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-        {items.map((g) => (
-          <button
-            key={g.id}
-            onClick={() => setEditing(g)}
-            className="relative aspect-square overflow-hidden rounded-xl border border-ink/10 bg-mist text-left"
-          >
-            <img
-              src={g.src}
-              alt={g.title || cap(L.one)}
-              loading="lazy"
-              className="h-full w-full object-contain"
-            />
-            {Array.isArray(g.images) && g.images.length > 1 && (
-              <span className="absolute right-1 top-1 rounded-md bg-ink/75 px-1.5 py-0.5 text-xs font-semibold text-white">
-                {g.images.length} photos
-              </span>
-            )}
-            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 to-transparent px-2 pb-1.5 pt-6 text-xs font-semibold text-white">
-              <span className="block truncate">{g.title || "No title"}</span>
-              {useCats && !galleryCategories.includes(g.category) && (
-                <span className="block truncate text-white/80">
-                  No category
+        {items.map((g) => {
+          const picked = sel.has(g.id);
+          return (
+            <button
+              key={g.id}
+              onClick={() => (sel.on ? sel.toggle(g.id) : setEditing(g))}
+              className={`relative aspect-square overflow-hidden rounded-xl border bg-mist text-left ${
+                picked
+                  ? "border-brand-dark ring-2 ring-brand-dark"
+                  : "border-ink/10"
+              }`}
+            >
+              <img
+                src={g.src}
+                alt={g.title || cap(L.one)}
+                loading="lazy"
+                className="h-full w-full object-contain"
+              />
+              {sel.on && (
+                <span className="absolute left-1.5 top-1.5">
+                  <Tick on={picked} />
                 </span>
               )}
-            </span>
-          </button>
-        ))}
+              {Array.isArray(g.images) && g.images.length > 1 && (
+                <span className="absolute right-1 top-1 rounded-md bg-ink/75 px-1.5 py-0.5 text-xs font-semibold text-white">
+                  {g.images.length} photos
+                </span>
+              )}
+              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 to-transparent px-2 pb-1.5 pt-6 text-xs font-semibold text-white">
+                <span className="block truncate">{g.title || "No title"}</span>
+                {useCats && !galleryCategories.includes(g.category) && (
+                  <span className="block truncate text-white/80">
+                    No category
+                  </span>
+                )}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      <Fab
-        icon={ImagePlus}
-        onClick={() => input.current?.click()}
-        disabled={Boolean(progress)}
-      >
-        {progress ? (
-          <>
-            <Spinner /> {progress}
-          </>
-        ) : (
-          `Add ${L.many}`
-        )}
-      </Fab>
+      {!sel.on && (
+        <Fab
+          icon={ImagePlus}
+          onClick={() => input.current?.click()}
+          disabled={Boolean(progress)}
+        >
+          {progress ? (
+            <>
+              <Spinner /> {progress} · {pct}%
+            </>
+          ) : (
+            `Add ${L.many}`
+          )}
+        </Fab>
+      )}
+
+      {sel.on && (
+        <SelectBar
+          count={sel.ids.length}
+          allOn={items.length > 0 && sel.ids.length === items.length}
+          onAll={() => sel.toggleAll(items)}
+          onCancel={sel.stop}
+        >
+          <button
+            disabled={!chosen.length || working}
+            onClick={removeSelected}
+            className="btn-danger btn-sm flex-1"
+          >
+            <Trash2 className="h-4 w-4" /> Delete
+          </button>
+        </SelectBar>
+      )}
 
       {reordering && (
         <ReorderSheet

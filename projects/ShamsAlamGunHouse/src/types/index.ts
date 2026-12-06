@@ -89,6 +89,8 @@ export interface Product {
   images?: string[];
   description: string;
   whatsapp?: string;
+  /** Set from the admin app. Shows a "Sold out" label and hides Buy. */
+  soldOut?: boolean;
   details?: { label: string; value: string }[];
 }
 
