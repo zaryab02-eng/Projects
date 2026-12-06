@@ -2,7 +2,7 @@
 
 Last updated: 6 Dec 2026
 
-## STATUS: LIVE (SEO / pre-render update built, build check pending; Gun House redesign built, push, upload and go-live checks pending; StorePilot rename and redesign written, build, push and phone checks pending; Gun House Gallery switch, Accessories page and spacing update written, build, push and phone checks pending; StorePilot drag and drop order written, install, build, push and phone checks pending)
+## STATUS: LIVE (SEO / pre-render update built, build check pending; Gun House redesign built, push, upload and go-live checks pending; StorePilot rename and redesign written, build, push and phone checks pending; Gun House Gallery switch, Accessories page and spacing update written, build, push and phone checks pending; StorePilot drag and drop order written, install, build, push and phone checks pending; owner tools update (undo, select many, crop, camera, duplicate, sold out, zoom, share) written, NOT yet built or tested)
 
 Both the website and the admin app are deployed on Cloudflare Pages and working. The owner can log in on his phone and
 change products, categories and gallery photos, and the website shows the changes straight away.
@@ -19,7 +19,9 @@ On 1 Dec 2026 the admin app was renamed **StorePilot**, its tab is now kept on r
 
 On 6 Dec 2026 the Gun House website got a Photos | Restorations switch on the Gallery page, its own Accessories page,
 a fixed Accessories category dropdown, scroll-to-top on every page and tighter spacing. The same day StorePilot got a
-drag and drop **Change order** screen on every list. See the two "Update 6 Dec 2026" blocks below.
+drag and drop **Change order** screen on every list. Later that day StorePilot and the Gun House website got a set of
+"premium" features (undo, select many, crop, camera, duplicate, sold out, zoom, share). See the "Update 6 Dec 2026"
+blocks below.
 
 ## Documents (which file to read for what)
 
@@ -31,7 +33,7 @@ drag and drop **Change order** screen on every list. See the two "Update 6 Dec 2
 ## What we built
 
 1. **Website** for Neu Natusz Healthcare Private Limited (React + Vite + pre-rendering). Folder: `natusz-website`
-2. **StorePilot** (installable phone app, login, edits products / categories / photos / before-after, drag and drop order). Folder: `admin-app`
+2. **StorePilot** (installable phone app, login, edits products / categories / photos / before-after, drag and drop order, undo, select many, crop, camera). Folder: `admin-app`
    (was `admin app`; the app was called "Website Admin" before 1 Dec 2026). One StorePilot app is meant to serve many future websites.
    It shows each website's own section names (Natusz: Products, Photos; Gun House: Accessories, Gallery, Restorations).
 3. **Website for Sham's Alam Gun House** (React + TypeScript + Vite, Gorakhpur). Its own project, hosted on Vercel.
@@ -103,6 +105,8 @@ No quotes, no spaces around `=`. After changing a variable on Cloudflare or Verc
 - [x] Gun House: every new page starts at the top (`ScrollToTop`); tapping the current page's navbar link scrolls to the top (6 Dec)
 - [x] Gun House: compact headers and tighter spacing on Gallery and Accessories (6 Dec)
 - [x] StorePilot: drag and drop **Change order** on Products / Accessories, Photos / Gallery and Restorations; old Earlier / Later buttons removed; files edited and checked (6 Dec)
+- [x] StorePilot: Undo on delete, Select many, Duplicate, Sold out switch (Gun House), camera "Take photo", Crop / rotate, upload progress bar, loading placeholders, animations, offline bar, small buzz: code written (6 Dec, night). NOT built or tested yet
+- [x] Gun House website: pinch to zoom (`ZoomViewer.tsx`), Share button, Sold out label and no Buy button: code written (6 Dec, night). NOT built or tested yet
 
 ## How to update the live sites later
 
@@ -126,7 +130,7 @@ If VS Code shows no changes to push: save the files (`Ctrl + S`), check they are
 Follow `ADMIN-README.md`, section 7 (checklist) and section 5 (create the owner's login). Short version: new id (e.g. `clientb`),
 same 4 Firebase values, `VITE_SITE_ID=clientb`, copy the shared `src/lib` files and the product card / pop-up logic.
 In StorePilot add a block for the new id in `src/data/sitePresets.js`: `features` (extra screens), `labels` (the words the
-website uses for its sections) and `options` (which extra boxes the forms show). The new website must sort every list by `order`.
+website uses for its sections) and `options` (which extra boxes the forms show; turn `soldOut` on only if the website shows it). The new website must sort every list by `order`.
 
 ## Possible next steps (all optional)
 
@@ -137,7 +141,11 @@ website uses for its sections) and `options` (which extra boxes the forms show).
 - Give every gallery photo a short title (max 24 characters) in StorePilot, so the name shows when it opens.
 - Set `VITE_SITE_URL` on the StorePilot Cloudflare project to show the "See my website" button.
 - Add a Cloudflare deploy hook so the website rebuilds itself after product changes.
-- Ideas: enquiry basket, price list PDF, blog page, Hindi/Marathi, analytics.
+- Move the Gun House website from Vercel to Cloudflare Pages (Vercel's free plan is meant for non-commercial use; Cloudflare Pages is free for business use).
+- Faster photos on the websites: Cloudinary `f_auto,q_auto` with 2 or 3 fixed sizes (not a different size per screen, to protect the free credits).
+- Pre-render the Gun House website (Natusz already is) so Google can see the accessories.
+- Skip passkeys (face / fingerprint login) for now: they may need a paid Firebase upgrade.
+- Ideas: enquiry basket, price list PDF, blog page, Hindi/Marathi, analytics, dashboard home in StorePilot, reorder photos inside one post.
 
 ## Known notes
 
@@ -151,12 +159,56 @@ website uses for its sections) and `options` (which extra boxes the forms show).
 - Gun House: the Gallery page loads both the photos and the projects when it opens (same cached reads, no extra Firestore reads).
 - Order: every website sorts by each item's `order` field. **Change order** in StorePilot rewrites it as 1, 2, 3… for the items that moved; new items get a large number and appear last. The Natusz product pages and sitemap use a build-time copy, so redeploy the Natusz website after reordering products.
 - Section names and extra options per website live only in `sitePresets.js` (not in Firebase). A `features` field in `sites/<id>` in Firebase would override the `features` list there.
+- Sold out (`soldOut`) is a new optional product field, saved only for sites with `options.soldOut` (Gun House). Missing = not sold out. It is not the same as "Show on website" (hidden).
+- Undo works for 7 seconds after a delete and only restores the Firestore document. Photos are never removed from Cloudinary, so nothing is lost.
+- Haptics (phone buzz) work on Android only. The offline bar only shows a warning; the app does not save changes for later.
+- `src/lib/upload.js` changed on 6 Dec 2026 (progress bar) with the owner's OK. Preset, folders and photo shrinking are the same.
 - When something breaks: press F12 → Console, copy the red error, and send it with the file named in the error.
 
 ## How to continue in a new chat
 
 Paste this file, then say what you want to do next and any error text you see. Also attach the file the error names
 (for example `Settings.jsx`) so it can be fixed with the real code in front of it.
+
+---
+
+## Update 6 Dec 2026, night (owner tools: undo, select many, crop, camera, duplicate, sold out, zoom, share)
+
+**StorePilot (`admin-app`)**
+
+- **Undo on delete:** deleting an item (from its form, or many with Select) shows "Deleted. Undo" at the top for 7 seconds; Undo writes the items back with the same ids. The "Are you sure?" box is no longer used for items (still used for other deletes, for example categories). New `lib/bulk.js` (`deleteWithUndo`, `deleteMany`, `restoreMany`, `setVisibleMany`); the toast (`useToast`) can now carry an action button.
+- **Select many:** new **Select** button on Products, Gallery and Restorations. Products: Hide / Show / Delete. Gallery and Restorations: Delete. New `components/Select.jsx` (`useSelect`, `Tick`, `SelectBar`).
+- **Photos:** every photo box now has **Take photo** (phone camera, `capture="environment"`) and **Crop** / **Crop / rotate** (new `components/PhotoEditor.jsx`, plain canvas code, no package). Gallery also has a **Take photo** button above the grid.
+- **Upload progress bar:** `lib/upload.js` now sends with XMLHttpRequest (same preset, folders and shrinking) and has `uploadImages(files, opts, onPercent)`. Product, photo and restoration forms show a progress bar; the Gallery floating button shows "Uploading 2 of 5 · 40%".
+- **Duplicate** button in the product form (opens a copy, nothing saved until Add).
+- **Sold out** switch in the product form, only for sites with `options.soldOut` (now `shamsalam`). Saves optional `soldOut` on the product. Natusz unchanged.
+- **Polish:** loading placeholders (`Skeleton`), slide / fade animations (`.anim-*` in `index.css`, off with "reduce motion"), red "No internet" bar (`App.jsx`), small phone buzz (`buzz()` in `ui.jsx`, Android only).
+- Files: new `lib/bulk.js`, `components/Select.jsx`, `components/PhotoEditor.jsx`; changed `lib/upload.js`, `components/ui.jsx`, `Products.jsx`, `Gallery.jsx`, `Restorations.jsx`, `Reorder.jsx`, `App.jsx`, `index.css`, `data/sitePresets.js`. No new packages. `firestore.rules` unchanged. Data format gained only the optional `soldOut` field.
+
+**Gun House website (`shamsalam`)**
+
+- **Pinch to zoom:** new `components/shared/ZoomViewer.tsx` (pinch, drag, double-tap, mouse wheel, previous / next). `PhotoSlider.tsx` has a new optional `onImageClick(index)`; `ProductModal.tsx` and `WorkshopGallery.tsx` use it.
+- **Share button** in the product pop-up (phone share sheet, or copies the link `/accessories?product=<id>`).
+- **Sold out:** `useContent.ts` maps `soldOut: r.soldOut === true`; `types/index.ts` has `Product.soldOut?`; `ProductCard.tsx` shows a label, a faded photo and no Buy button; `ProductModal.tsx` shows a label and a disabled button.
+- Files: new `components/shared/ZoomViewer.tsx`; changed `PhotoSlider.tsx`, `ProductModal.tsx`, `ProductCard.tsx`, `WorkshopGallery.tsx`, `lib/useContent.ts`, `types/index.ts`. `productWhatsapp.ts` and `package.json` unchanged. Gun House `README.md` updated.
+- Natusz website: not changed.
+
+**Still to do** (nothing in this update has been built or run yet)
+
+- [ ] StorePilot: `npm run build` in `admin-app` and fix any red errors (check especially the 3 new files and the imports of `buzz`, `Skeleton`, `UploadBar` from `./ui`)
+- [ ] Gun House: `npm run build` and fix any red errors (check `ZoomViewer.tsx` types)
+- [ ] Push both, check the Cloudflare build of `natusz-admin` and the Vercel build of Gun House
+- [ ] Close and reopen the installed StorePilot app twice on both owners' phones
+- [ ] On a phone, Gun House login: add an accessory with 2 photos and watch the progress bar; tap **Take photo**; tap **Crop**, drag a corner, rotate, Done, Save
+- [ ] Delete an accessory and tap **Undo** within 7 seconds; check it returns in the same place with its photos
+- [ ] **Select** 3 accessories: Hide, Show, then Delete + Undo. Check the same Select on Gallery and Restorations
+- [ ] **Duplicate** an accessory: change the name, tap Add, check there is a new item and the old one is unchanged
+- [ ] Turn **Sold out** on, save, open the Gun House website: label shows, Buy is gone on the card and in the pop-up, the share link still opens it. Turn it off and check Buy returns
+- [ ] On the Gun House website on a phone: open an accessory, tap its photo, pinch to zoom, double-tap, drag, swipe between photos in the zoom view, close it; check the same in the Gallery photo viewer
+- [ ] Tap **Share** in the pop-up (phone share sheet) and on a computer (should say "Link copied")
+- [ ] Turn the phone to airplane mode: the red "No internet" bar should show, and go away when the connection is back
+- [ ] Check the Natusz login: no Sold out switch; Select, Undo, Crop and Take photo work; Natusz website unchanged
+- [ ] Check the crop screen with an existing Cloudinary photo (it is fetched from the web). If it says "could not be opened for editing", tell me, because Cloudinary's cross-origin setting may need checking
 
 ---
 

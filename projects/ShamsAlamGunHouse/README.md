@@ -42,6 +42,13 @@ and conversion-focused.
 - Several photos per product and per gallery post: swipe left / right
   like an Instagram post (arrows on desktop, dots, and a photo-count
   badge on the grid)
+- **Pinch to zoom:** tap a photo in the product pop-up or the gallery
+  viewer to open a full-screen zoom view (pinch, drag, double-tap,
+  mouse wheel)
+- **Share button** in the product pop-up (phone share sheet, or copies
+  the link on a computer)
+- **Sold out label:** a product marked "Sold out" in the admin app
+  stays on the site with a label and no Buy button
 - "Buy" opens WhatsApp with the product info and links, using the
   product's own owner number (or the shop default)
 - Floating WhatsApp CTA
@@ -128,7 +135,8 @@ ShamsAlamGunHouse/
 │   │   │   ├── BeforeAfterSlider.tsx
 │   │   │   ├── PhotoSlider.tsx
 │   │   │   ├── ProductCard.tsx
-│   │   │   └── ProductModal.tsx
+│   │   │   ├── ProductModal.tsx
+│   │   │   └── ZoomViewer.tsx
 │   │   └── ui/
 │   │       ├── Button.tsx
 │   │       ├── Divider.tsx
@@ -297,6 +305,12 @@ How it behaves:
   **Price** (a missing price shows "Ask price"). Products with "Show
   on website" off are hidden. Other details (pack size, etc.) show in
   the product pop-up.
+- **Sold out:** the admin app saves an optional `soldOut` field on a
+  product. `useContent.ts` maps it with `soldOut: r.soldOut === true`,
+  so old products (without the field) are simply "not sold out". A
+  sold out product is NOT hidden (that is what "Show on website" is
+  for): it stays in the list with a "Sold out" label, a faded photo and
+  no Buy button.
 - **Several photos:** products and gallery posts can have an optional
   `images` list (up to 5 URLs; the first is the cover and is also
   saved as `image` / `src`). `useContent.ts` builds `images` with the
@@ -373,14 +387,38 @@ Swipe left / right through photos, like an Instagram post. It is a plain
 horizontal scroll-snap row (no library), with small previous / next
 arrows on wider screens, and dots at the bottom. One photo = a plain
 image (no dots or arrows). Props: `images: string[]`, `alt`, optional
-`imgClassName`. It fills its parent (`h-full w-full`), so the parent
-must have a size (for example `aspect-square`). Use `key={item.id}` on
-it so it resets when another item opens.
+`imgClassName`, optional `onImageClick(index)`. It fills its parent
+(`h-full w-full`), so the parent must have a size (for example
+`aspect-square`). Use `key={item.id}` on it so it resets when another
+item opens.
+
+When `onImageClick` is given, tapping a photo calls it with the photo's
+number and the photo shows a zoom-in cursor. A swipe does not count as a
+tap (the browser only sends a click for a real tap). Both users of the
+slider pass it, to open the zoom view.
 
 Used in: `ProductModal.tsx` (big product photo) and the gallery viewer
 in `WorkshopGallery.tsx`. Grid cards (`ProductCard.tsx`, gallery tiles)
 show only the cover photo plus a small "photos" badge with the count
 when an item has 2 or more.
+
+### Pinch to zoom: `ZoomViewer` (`src/components/shared/ZoomViewer.tsx`)
+
+A full-screen photo view with zoom. Props: `images: string[]`,
+`startIndex`, `alt`, `onClose`.
+
+- **Phone:** pinch with two fingers to zoom (up to 5x), drag with one
+  finger when zoomed in, double-tap to zoom in or back out. If you let
+  go while nearly zoomed out, it snaps back to normal size.
+- **Computer:** mouse wheel zooms, double-click zooms, drag moves.
+- Several photos: previous / next arrows and a "2 / 4" counter; the
+  arrow keys also work. Esc or the X closes it.
+- It is built with plain pointer events (no library, no new package).
+  The image area has `touch-none`, so the browser does not scroll or
+  zoom the page while you pinch.
+- Sits above everything (`z-[80]`, the pop-up and viewer are `z-[60]`).
+  While it is open, Esc closes only the zoom view, not the pop-up under
+  it.
 
 ---
 
@@ -388,11 +426,19 @@ when an item has 2 or more.
 
 - `ProductCard.tsx`: compact card (cover photo with a photo-count
   badge, category, name, price, Buy). Tapping the photo or name opens
-  the large view; Buy goes straight to WhatsApp.
+  the large view; Buy goes straight to WhatsApp. A sold out product
+  shows a "Sold out" label on the photo, a faded photo and a "Sold
+  out" box in place of the Buy button.
 - `ProductModal.tsx`: large pop-up with the swipeable photos
-  (`PhotoSlider`), category, name, price, description, the details
-  list and a "Buy on WhatsApp" button. Closes with the X, a tap
-  outside, or Esc.
+  (`PhotoSlider`, tap a photo to zoom), category, name, price, a
+  "Sold out" label when it applies, description, the details list, a
+  **Buy on WhatsApp** button (or a disabled "Sold out" box) and a
+  **Share** button. Closes with the X, a tap outside, or Esc.
+- **Share button:** on phones it opens the phone's share sheet
+  (`navigator.share`). Where that is not available (most computers) it
+  copies the product link and the button says "Link copied" for 2
+  seconds. The link is `/accessories?product=<id>`. A sold out product
+  can still be opened and shared.
 - The open product is kept in the web address as `?product=<id>` (for
   example `/accessories?product=abc123`). That is the link sent in
   WhatsApp, and opening it shows that product's pop-up directly.
@@ -409,8 +455,8 @@ when an item has 2 or more.
     owner set one in the admin app, otherwise
     `siteConfig.contact.whatsappNumber`. This lets each of several
     owners get the buyers for their own products.
-- `Product` type has optional `whatsapp`, `details` and `images`
-  fields; `useContent.ts` fills them (`toProduct`).
+- `Product` type has optional `whatsapp`, `details`, `images` and
+  `soldOut` fields; `useContent.ts` fills them (`toProduct`).
 
 ---
 
@@ -581,7 +627,8 @@ Most text content is stored in these files:
 
 If you want to change wording, service titles or review details, start
 here. To change gallery photos, before/after projects, accessories,
-their prices, WhatsApp numbers or categories, use the admin app.
+their prices, sold out status, WhatsApp numbers or categories, use the
+admin app.
 
 ---
 
@@ -642,7 +689,7 @@ or refreshing `/gallery` can show a 404.
 2.  In the admin app: create the categories (Settings → Categories),
     then upload gallery photos, before/after projects and accessories
     (with Price, extra photos if wanted, and a WhatsApp number if an
-    owner has his own)
+    owner has his own). Turn on "Sold out" when an accessory runs out
 3.  Update contact details and social links
 4.  Edit service/review/timeline copy in the data files
 5.  Update SEO metadata in [index.html](index.html)
@@ -677,6 +724,12 @@ When updating this project, preserve these rules:
   `Product.images` (optional, first = cover). Always fall back to the
   single `src` / `image` when `images` is missing, and show several
   photos with `PhotoSlider`, not a new carousel
+- Photo zoom is `ZoomViewer`. Open it from `PhotoSlider`'s
+  `onImageClick`. Do not add a zoom library
+- `Product.soldOut` is optional. Treat a missing value as "not sold
+  out". A sold out product stays visible, shows a "Sold out" label and
+  has no Buy button (card and pop-up). Do not hide sold out products
+  and do not build a WhatsApp link for them
 - Product WhatsApp links must be built with `productWhatsappHref()` so
   the product's own number is used; the default number is
   `siteConfig.contact.whatsappNumber`
@@ -725,8 +778,8 @@ important files to edit are:
   the founding-story fields
 - [src/data/timeline.ts](src/data/timeline.ts) for family history
 - [src/data/services.ts](src/data/services.ts) for services offered
-- the admin app for before/after work, gallery photos, accessories and
-  categories
+- the admin app for before/after work, gallery photos, accessories
+  (including sold out) and categories
 - [src/data/reviews.ts](src/data/reviews.ts) for social proof and
   business stats
 - [index.html](index.html) for SEO and browser metadata
@@ -863,9 +916,10 @@ too. `ScrollToTop` also covers new pages automatically.
 | `RevealOnScroll`       | `components/ui/RevealOnScroll.tsx`        | Scroll-triggered fade/slide wrapper                                                                                                                                                      |
 | `Divider`              | `components/ui/Divider.tsx`               | Thin horizontal rule for separating content                                                                                                                                              |
 | `BeforeAfterSlider`    | `components/shared/BeforeAfterSlider.tsx` | Draggable before/after comparison, both photos shown whole, keyboard-accessible                                                                                                          |
-| `PhotoSlider`          | `components/shared/PhotoSlider.tsx`       | Swipe through several photos (dots, arrows on desktop); one photo = plain image                                                                                                          |
-| `ProductCard`          | `components/shared/ProductCard.tsx`       | Compact product card with photo-count badge; opens the pop-up, Buy opens WhatsApp                                                                                                        |
-| `ProductModal`         | `components/shared/ProductModal.tsx`      | Large product view with swipeable photos, details and "Buy on WhatsApp"                                                                                                                  |
+| `PhotoSlider`          | `components/shared/PhotoSlider.tsx`       | Swipe through several photos (dots, arrows on desktop); one photo = plain image; optional `onImageClick` to open the zoom view                                                           |
+| `ZoomViewer`           | `components/shared/ZoomViewer.tsx`        | Full-screen photo with pinch / double-tap / wheel zoom, drag, and previous / next for several photos                                                                                     |
+| `ProductCard`          | `components/shared/ProductCard.tsx`       | Compact product card with photo-count badge and Sold out label; opens the pop-up, Buy opens WhatsApp                                                                                     |
+| `ProductModal`         | `components/shared/ProductModal.tsx`      | Large product view with swipeable, zoomable photos, details, "Buy on WhatsApp" (or Sold out) and Share                                                                                   |
 
 Favor extending these over writing new one-off markup --- most visual
 consistency in the site comes from every section reusing the same
@@ -939,13 +993,14 @@ loading and empty messages. Home sections keep the spacing above.
   share one read. The Gallery page reads the gallery and the projects
   once each (both tabs load together); the Accessories page reads the
   products once plus one read of the site document (`sites/shamsalam`)
-  for the category names. Several photos per item add no reads (the
-  list is inside the same document). These count toward the free
-  Firestore limit shared with the other websites; see
+  for the category names. Several photos per item and the `soldOut`
+  field add no reads (they are inside the same document). These count
+  toward the free Firestore limit shared with the other websites; see
   `ADMIN-README.md` section 8.
 - **No unnecessary client state libraries** --- the project relies on
   local component state and props; there's no global state library to
-  ship or hydrate.
+  ship or hydrate. The zoom view uses plain pointer events, not a
+  gesture library.
 
 **For production, also consider:** converting remaining non-WebP images
 to WebP/AVIF (the two responsive hero images are already WebP), adding
@@ -990,12 +1045,13 @@ from an image CDN that can resize on the fly.
 - **Gallery switch** --- the Photos | Restorations buttons use
   `role="tab"` with `aria-selected`, and each section is a
   `role="tabpanel"`.
-- **Dialogs** --- the product pop-up and the gallery photo viewer
-  close with Esc, the X button, or a tap outside.
-- **`aria-label`s** on icon-only controls (photo viewer close, product
-  pop-up close, WhatsApp float button, slider, previous / next photo
-  buttons) since they have no visible text. The category dropdown and
-  search box have `aria-label`s too.
+- **Dialogs** --- the product pop-up, the gallery photo viewer and the
+  zoom view close with Esc, the X button, or (pop-up and viewer) a tap
+  outside. The zoom view also uses the arrow keys for previous / next.
+- **`aria-label`s** on icon-only controls (photo viewer close, zoom
+  close, product pop-up close, WhatsApp float button, slider, previous
+  / next photo buttons, Share button) since they have no visible text.
+  The category dropdown and search box have `aria-label`s too.
 - **Reduced motion respected** --- see [Animations](#animations).
 - **Color contrast** --- the ivory-on-iron and ash-on-charcoal text
   pairings were chosen to stay comfortably readable at body-copy
@@ -1047,10 +1103,24 @@ from an image CDN that can resize on the fly.
   adding photos), make sure this website is the latest version
   (`useContent.ts` with `photosOf`, `PhotoSlider.tsx`), and reload the
   page.
-- **Website shows nothing (Loading, then "No ... found"):** check
-  `VITE_SITE_ID` and the four Firebase values on Vercel, then
-  redeploy. Without these values the old sample data files are shown
-  instead.
+- **A product is marked Sold out in the admin app but the website
+  still shows Buy:** make sure this website is the latest version
+  (`useContent.ts` with `soldOut: r.soldOut === true`, `types/index.ts`
+  with `soldOut?`, `ProductCard.tsx`, `ProductModal.tsx`), and that the
+  product was saved after turning the switch on. Reload the page.
+- **The Sold out switch is missing in the admin app:** it is shown only
+  for sites with `options.soldOut: true` in the admin app's
+  `sitePresets.js` (see `ADMIN-README.md`).
+- **Tapping a photo does not open the zoom view:** `PhotoSlider.tsx`
+  must be the version with `onImageClick`, and the parent must pass it
+  (`ProductModal.tsx`, `WorkshopGallery.tsx`). A swipe never opens it,
+  only a tap.
+- **The page scrolls or the browser zooms while pinching in the zoom
+  view:** the image area of `ZoomViewer.tsx` must keep the `touch-none`
+  class.
+- **The Share button only says "Link copied":** expected on computers
+  and browsers without a share sheet. On a phone over https it opens
+  the share sheet.
 - **Top of Gallery / Accessories touches the navbar:** adjust
   `pt-[104px] lg:pt-20` in `GalleryPage.tsx` and `AccessoriesPage.tsx`.
 - **The Photos | Restorations switch overlaps the navbar or leaves a
@@ -1059,6 +1129,10 @@ from an image CDN that can resize on the fly.
   padding.
 - **A page opens scrolled down instead of at the top:** `ScrollToTop`
   is missing from `App.tsx`.
+- **Website shows nothing (Loading, then "No ... found"):** check
+  `VITE_SITE_ID` and the four Firebase values on Vercel, then
+  redeploy. Without these values the old sample data files are shown
+  instead.
 
 ---
 
@@ -1077,8 +1151,8 @@ it is the shared admin app):
 - **Online payments** --- replacing the WhatsApp "Buy" flow with real
   checkout (Razorpay/Stripe) once the business is ready to sell
   online.
-- **Inventory management** --- stock counts and availability for the
-  Accessories Shop.
+- **Inventory management** --- stock counts for the Accessories Shop
+  (a simple Sold out switch already exists).
 - **Product categories as dedicated pages** --- SEO-friendly category
   landing pages instead of in-page filters only.
 - **Blog section** --- for gunsmithing tips, maintenance guides, and
@@ -1098,6 +1172,10 @@ it is the shared admin app):
 - **Analytics dashboard** --- internal reporting on popular
   services/products and conversion from the contact form (the
   `VITE_ANALYTICS_ID` env var is already reserved for this).
+- **Pre-rendering** --- the site is not pre-rendered, so Google cannot
+  see the accessories. The Natusz website already does this.
+- **Faster photos** --- Cloudinary `f_auto,q_auto` with 2 or 3 fixed
+  sizes.
 - **Legacy timeline photos** --- render `gen.photo` from `timeline.ts`
   inside `LegacyTimeline.tsx` (currently unused data field).
 - **Editable reviews and services from the admin app** --- not built
