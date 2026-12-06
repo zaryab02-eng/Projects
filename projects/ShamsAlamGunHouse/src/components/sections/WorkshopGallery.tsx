@@ -35,9 +35,10 @@ export function WorkshopGallery() {
   }, [open]);
 
   return (
-    <section id="gallery" className="py-16 sm:py-20 bg-iron">
+    <section id="gallery" className="bg-iron py-5 sm:py-8">
       <div className="container-px">
         <SectionHeading
+          compact
           eyebrow="Inside the Workshop"
           title="Photo Gallery"
           description="An honest look at the bench behind every restoration."
@@ -54,9 +55,9 @@ export function WorkshopGallery() {
         />
 
         {loading ? (
-          <p className="py-16 text-center text-ash">Loading photos…</p>
+          <p className="py-10 text-center text-ash">Loading photos…</p>
         ) : filtered.length === 0 ? (
-          <p className="py-16 text-center text-ash">No photos found.</p>
+          <p className="py-10 text-center text-ash">No photos found.</p>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {filtered.map((img) => (

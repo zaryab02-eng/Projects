@@ -24,7 +24,7 @@ export function productWhatsappHref(p: Product): string {
   if (/^https?:/i.test(p.image)) lines.push("", `Photo: ${p.image}`);
   lines.push(
     "",
-    `Link: ${window.location.origin}/restorations?product=${encodeURIComponent(p.id)}`,
+    `Link: ${window.location.origin}/accessories?product=${encodeURIComponent(p.id)}`,
   );
   return `https://wa.me/${number}?text=${encodeURIComponent(lines.join("\n"))}`;
 }

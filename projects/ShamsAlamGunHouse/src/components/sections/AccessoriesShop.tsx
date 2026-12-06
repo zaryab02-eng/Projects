@@ -7,16 +7,23 @@ import { ProductCard } from "@/components/shared/ProductCard";
 import { ProductModal } from "@/components/shared/ProductModal";
 
 export function AccessoriesShop() {
-  const { items, loading } = useProducts();
+  const { items, loading, siteCategories } = useProducts();
   const [category, setCategory] = useState("All");
   const [query, setQuery] = useState("");
   const [params, setParams] = useSearchParams();
 
   const selected = items.find((p) => p.id === params.get("product")) || null;
 
+  // Every category from the admin app, plus any a product already uses.
   const categories = useMemo(
-    () => Array.from(new Set(items.map((p) => p.category).filter(Boolean))),
-    [items],
+    () =>
+      Array.from(
+        new Set([
+          ...siteCategories,
+          ...items.map((p) => p.category).filter(Boolean),
+        ]),
+      ),
+    [items, siteCategories],
   );
 
   const filtered = useMemo(() => {
@@ -30,15 +37,13 @@ export function AccessoriesShop() {
   }, [items, category, query]);
 
   return (
-    <section
-      id="shop"
-      className="scroll-mt-[152px] lg:scroll-mt-32 py-16 sm:py-20 bg-iron"
-    >
+    <section id="shop" className="bg-iron py-5 sm:py-8">
       <div className="container-px">
         <SectionHeading
+          compact
           eyebrow="Accessories Shop"
           title="Field-Ready Gear"
-          description="Every accessory we stock is legal for civilian purchase in India. Tap Buy to order on WhatsApp. No online payment needed."
+          description="Legal for civilian purchase in India. Tap Buy to order on WhatsApp."
         />
 
         <FilterBar
@@ -52,9 +57,9 @@ export function AccessoriesShop() {
         />
 
         {loading ? (
-          <p className="py-16 text-center text-ash">Loading products…</p>
+          <p className="py-10 text-center text-ash">Loading products…</p>
         ) : filtered.length === 0 ? (
-          <p className="py-16 text-center text-ash">No products found.</p>
+          <p className="py-10 text-center text-ash">No products found.</p>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {filtered.map((product) => (

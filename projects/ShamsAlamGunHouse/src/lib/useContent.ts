@@ -35,25 +35,36 @@ function load(name: string): Promise<Raw[]> {
   return p;
 }
 
-// Product category names (id -> name) from the site document, read once.
-let siteCategoriesPromise: Promise<Record<string, string>> | null = null;
-function loadSiteCategories(): Promise<Record<string, string>> {
-  if (!db) return Promise.resolve({});
+// Category names from the site document, read once.
+// `map` = id -> name, `list` = names in the order set in the admin app.
+interface SiteCategories {
+  map: Record<string, string>;
+  list: string[];
+}
+let siteCategoriesPromise: Promise<SiteCategories> | null = null;
+function loadSiteCategories(): Promise<SiteCategories> {
+  if (!db) return Promise.resolve({ map: {}, list: [] });
   if (!siteCategoriesPromise) {
     siteCategoriesPromise = getDoc(doc(db, "sites", siteId))
       .then((snap) => {
-        const list: { id?: string; name?: string }[] = Array.isArray(
-          snap.data()?.categories,
-        )
-          ? snap.data()!.categories
+        const raw = snap.data()?.categories;
+        const items: { id?: string; name?: string }[] = Array.isArray(raw)
+          ? raw
           : [];
         const map: Record<string, string> = {};
-        list.forEach((c) => {
-          if (c.id && c.name) map[c.id] = c.name;
+        const list: string[] = [];
+        items.forEach((c) => {
+          if (c.name) {
+            list.push(c.name);
+            if (c.id) map[c.id] = c.name;
+          }
         });
-        return map;
+        return { map, list };
       })
-      .catch(() => ({}));
+      .catch((e) => {
+        console.error("[shams] site categories failed:", e);
+        return { map: {}, list: [] };
+      });
   }
   return siteCategoriesPromise;
 }
@@ -178,22 +189,29 @@ export const useGallery = () => useLive("gallery", galleryImages, toGallery);
 export const useRestorations = () =>
   useLive("restorations", restorationProjects, toRestoration);
 
-export function useProducts(): Live<Product> {
-  const [state, setState] = useState<Live<Product>>({
+interface LiveProducts extends Live<Product> {
+  /** Category names from the admin app (Settings → Categories). */
+  siteCategories: string[];
+}
+
+export function useProducts(): LiveProducts {
+  const [state, setState] = useState<LiveProducts>({
     items: db ? [] : products,
     loading: Boolean(db),
+    siteCategories: [],
   });
   useEffect(() => {
     if (!db) return;
     let alive = true;
     Promise.all([load("products"), loadSiteCategories()]).then(
-      ([rows, names]) => {
+      ([rows, cats]) => {
         if (!alive) return;
         setState({
           items: rows
-            .map((r) => toProduct(r, names))
+            .map((r) => toProduct(r, cats.map))
             .filter((x): x is Product => x !== null),
           loading: false,
+          siteCategories: cats.list,
         });
       },
     );

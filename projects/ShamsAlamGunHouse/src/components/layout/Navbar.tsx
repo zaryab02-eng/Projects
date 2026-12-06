@@ -7,15 +7,15 @@ const navLinks = [
   { label: "Home", to: "/#home" },
   { label: "Legacy", to: "/#legacy" },
   { label: "Services", to: "/#services" },
-  { label: "Restorations", to: "/restorations" },
   { label: "Gallery", to: "/gallery" },
+  { label: "Accessories", to: "/accessories" },
   { label: "Contact", to: "/#contact" },
 ];
 
 // Links shown in the row under the logo on phones/tablets.
 // Legacy and Services are left out on purpose.
 const quickLinks = navLinks.filter(
-  (l) => l.label !== "Legacy" && l.label !== "Services"
+  (l) => l.label !== "Legacy" && l.label !== "Services",
 );
 
 /**
@@ -28,6 +28,7 @@ const quickLinks = navLinks.filter(
  *
  * Hash links (e.g. "/#contact") are handled manually in handleNavClick,
  * because React Router's <Link> does not auto-scroll to on-page anchors.
+ * Opening a different page starts at its top (ScrollToTop in App.tsx).
  */
 export function Navbar() {
   const scrolled = useScrolled(60);
@@ -43,7 +44,14 @@ export function Navbar() {
   };
 
   const handleNavClick = (e: React.MouseEvent, to: string) => {
-    if (!to.includes("#")) return; // plain route: let Link handle it
+    if (!to.includes("#")) {
+      // Plain route. Already on that page: go back to its top.
+      if (location.pathname === to) {
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      return; // otherwise let Link handle it
+    }
 
     e.preventDefault();
     const [path, hash] = to.split("#");

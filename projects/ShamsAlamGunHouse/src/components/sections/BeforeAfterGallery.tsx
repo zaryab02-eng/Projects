@@ -32,12 +32,10 @@ export function BeforeAfterGallery() {
   const visible = showAll ? filtered : filtered.slice(0, LIMIT);
 
   return (
-    <section
-      id="restorations"
-      className="scroll-mt-[152px] lg:scroll-mt-32 py-16 sm:py-20 bg-charcoal"
-    >
+    <section id="restorations" className="bg-charcoal py-5 sm:py-8">
       <div className="container-px">
         <SectionHeading
+          compact
           eyebrow="Restoration Highlights"
           title="Before & After"
           description="Drag the slider on any project to see the transformation."
@@ -60,9 +58,9 @@ export function BeforeAfterGallery() {
         />
 
         {loading ? (
-          <p className="py-16 text-center text-ash">Loading projects…</p>
+          <p className="py-10 text-center text-ash">Loading projects…</p>
         ) : filtered.length === 0 ? (
-          <p className="py-16 text-center text-ash">No projects found.</p>
+          <p className="py-10 text-center text-ash">No projects found.</p>
         ) : (
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
