@@ -7,11 +7,12 @@ import {
   setDoc,
   writeBatch,
 } from "firebase/firestore";
-import { Wrench, ChevronLeft, ChevronRight } from "lucide-react";
+import { Wrench, ArrowUpDown } from "lucide-react";
 import { db } from "../firebase";
 import { uploadImage } from "../lib/upload";
 import useCollection from "../lib/useCollection";
 import { useSite } from "../lib/site";
+import ReorderSheet from "./Reorder";
 import {
   Sheet,
   Field,
@@ -26,7 +27,7 @@ import {
   useConfirm,
 } from "./ui";
 
-function ProjectForm({ item, items, onClose, notify }) {
+function ProjectForm({ item, onClose, notify }) {
   const { siteId, restorationCategories, labels } = useSite();
   const L = labels.restorations;
   const isNew = !item.id;
@@ -42,7 +43,6 @@ function ProjectForm({ item, items, onClose, notify }) {
   const [beforeFile, setBeforeFile] = useState(null);
   const [afterFile, setAfterFile] = useState(null);
   const [busy, setBusy] = useState(false);
-  const index = items.findIndex((x) => x.id === item.id);
 
   const save = async () => {
     if (!title.trim()) return notify("Please write a title", "error");
@@ -96,27 +96,6 @@ function ProjectForm({ item, items, onClose, notify }) {
     try {
       await deleteDoc(doc(db, "sites", siteId, "restorations", item.id));
       notify(`${cap(L.one)} removed`);
-      onClose();
-    } catch (e) {
-      notify(friendlyError(e), "error");
-      setBusy(false);
-    }
-  };
-
-  const move = async (dir) => {
-    const other = items[index + dir];
-    if (!other) return;
-    setBusy(true);
-    try {
-      const batch = writeBatch(db);
-      batch.update(doc(db, "sites", siteId, "restorations", item.id), {
-        order: other.order,
-      });
-      batch.update(doc(db, "sites", siteId, "restorations", other.id), {
-        order: item.order,
-      });
-      await batch.commit();
-      notify(dir < 0 ? "Moved earlier" : "Moved later");
       onClose();
     } catch (e) {
       notify(friendlyError(e), "error");
@@ -216,29 +195,6 @@ function ProjectForm({ item, items, onClose, notify }) {
               onChange={(e) => setWork(e.target.value)}
             />
           </Field>
-          {!isNew && (
-            <div>
-              <p className="mb-1.5 text-sm font-semibold">
-                Order on the website
-              </p>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => move(-1)}
-                  disabled={busy || index <= 0}
-                  className="btn-ghost btn-sm flex-1"
-                >
-                  <ChevronLeft className="h-4 w-4" /> Earlier
-                </button>
-                <button
-                  onClick={() => move(1)}
-                  disabled={busy || index >= items.length - 1}
-                  className="btn-ghost btn-sm flex-1"
-                >
-                  Later <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       </Sheet>
       {confirmNode}
@@ -251,6 +207,7 @@ export default function Restorations({ notify }) {
   const L = labels.restorations;
   const { items, loading, error } = useCollection("restorations");
   const [editing, setEditing] = useState(null);
+  const [reordering, setReordering] = useState(false);
   const stale = items.filter(
     (r) => !restorationCategories.includes(r.category),
   );
@@ -294,9 +251,20 @@ export default function Restorations({ notify }) {
       )}
 
       {items.length > 0 && (
-        <p className="mb-3 text-xs text-ink/65">
-          {items.length} {items.length === 1 ? L.one : L.many} · tap one to edit
-        </p>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <p className="text-xs text-ink/65">
+            {items.length} {items.length === 1 ? L.one : L.many} · tap one to
+            edit
+          </p>
+          {items.length > 1 && (
+            <button
+              onClick={() => setReordering(true)}
+              className="btn-ghost btn-sm shrink-0"
+            >
+              <ArrowUpDown className="h-4 w-4" /> Change order
+            </button>
+          )}
+        </div>
       )}
 
       <div className="space-y-2">
@@ -334,11 +302,39 @@ export default function Restorations({ notify }) {
 
       <Fab onClick={() => setEditing({})}>Add {L.one}</Fab>
 
+      {reordering && (
+        <ReorderSheet
+          title={`Change order of ${L.many}`}
+          collectionName="restorations"
+          items={items}
+          onClose={() => setReordering(false)}
+          notify={notify}
+          renderItem={(r) => (
+            <>
+              <div className="grid w-20 shrink-0 grid-cols-2 gap-1">
+                <img
+                  src={r.beforeImage}
+                  alt=""
+                  className="aspect-square w-full rounded-md bg-mist object-cover"
+                />
+                <img
+                  src={r.afterImage}
+                  alt=""
+                  className="aspect-square w-full rounded-md bg-mist object-cover"
+                />
+              </div>
+              <p className="min-w-0 flex-1 truncate text-[15px] font-semibold">
+                {r.title}
+              </p>
+            </>
+          )}
+        />
+      )}
+
       {editing && (
         <ProjectForm
           key={editing.id || "new"}
           item={editing}
-          items={items}
           onClose={() => setEditing(null)}
           notify={notify}
         />

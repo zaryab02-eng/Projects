@@ -1,10 +1,17 @@
 import { useMemo, useState } from "react";
 import { addDoc, collection, deleteDoc, doc, setDoc } from "firebase/firestore";
-import { Package, Search, EyeOff, ChevronDown } from "lucide-react";
+import {
+  Package,
+  Search,
+  EyeOff,
+  ChevronDown,
+  ArrowUpDown,
+} from "lucide-react";
 import { db } from "../firebase";
 import { useSite } from "../lib/site";
 import { uploadImage } from "../lib/upload";
 import useCollection from "../lib/useCollection";
+import ReorderSheet from "./Reorder";
 import {
   Sheet,
   Field,
@@ -422,6 +429,7 @@ export default function Products({ notify }) {
   const { items, loading, error } = useCollection("products");
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState(null);
+  const [reordering, setReordering] = useState(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -456,6 +464,14 @@ export default function Products({ notify }) {
         </div>
       )}
 
+      {items.length > 1 && (
+        <button
+          onClick={() => setReordering(true)}
+          className="btn-ghost btn-sm mb-3 w-full"
+        >
+          <ArrowUpDown className="h-4 w-4" /> Change order of {L.many}
+        </button>
+      )}
       {error && <Notice kind="error">{friendlyError(error)}</Notice>}
       {loading && <Loading />}
 
@@ -506,6 +522,25 @@ export default function Products({ notify }) {
 
       <Fab onClick={() => setEditing({})}>Add {L.one}</Fab>
 
+      {reordering && (
+        <ReorderSheet
+          title={`Change order of ${L.many}`}
+          collectionName="products"
+          items={items}
+          onClose={() => setReordering(false)}
+          notify={notify}
+          renderItem={(p) => (
+            <>
+              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-mist">
+                <Thumb p={p} />
+              </div>
+              <p className="min-w-0 flex-1 truncate text-[15px] font-semibold">
+                {p.name}
+              </p>
+            </>
+          )}
+        />
+      )}
       {editing && (
         <ProductForm
           key={editing.id || "new"}

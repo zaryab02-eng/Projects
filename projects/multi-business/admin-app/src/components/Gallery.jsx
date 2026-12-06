@@ -7,11 +7,12 @@ import {
   setDoc,
   writeBatch,
 } from "firebase/firestore";
-import { ImagePlus, Images, ChevronLeft, ChevronRight } from "lucide-react";
+import { ImagePlus, Images, ArrowUpDown } from "lucide-react";
 import { db } from "../firebase";
 import { uploadImage } from "../lib/upload";
 import useCollection from "../lib/useCollection";
 import { useSite } from "../lib/site";
+import ReorderSheet from "./Reorder";
 import {
   Sheet,
   Field,
@@ -27,7 +28,7 @@ import {
   useConfirm,
 } from "./ui";
 
-function PhotoForm({ item, items, onClose, notify }) {
+function PhotoForm({ item, onClose, notify }) {
   const { siteId, features, galleryCategories, labels, options } = useSite();
   const L = labels.gallery;
   const useCats =
@@ -53,7 +54,6 @@ function PhotoForm({ item, items, onClose, notify }) {
     return urls.map((url, i) => ({ key: `old-${i}`, url }));
   });
   const [busy, setBusy] = useState(false);
-  const index = items.findIndex((x) => x.id === item.id);
 
   const save = async () => {
     if (multi && photos.length === 0)
@@ -109,28 +109,6 @@ function PhotoForm({ item, items, onClose, notify }) {
     try {
       await deleteDoc(doc(db, "sites", siteId, "gallery", item.id));
       notify(`${cap(L.one)} removed`);
-      onClose();
-    } catch (e) {
-      notify(friendlyError(e), "error");
-      setBusy(false);
-    }
-  };
-
-  // swap the order value with the neighbour
-  const move = async (dir) => {
-    const other = items[index + dir];
-    if (!other) return;
-    setBusy(true);
-    try {
-      const batch = writeBatch(db);
-      batch.update(doc(db, "sites", siteId, "gallery", item.id), {
-        order: other.order,
-      });
-      batch.update(doc(db, "sites", siteId, "gallery", other.id), {
-        order: item.order,
-      });
-      await batch.commit();
-      notify(dir < 0 ? "Moved earlier" : "Moved later");
       onClose();
     } catch (e) {
       notify(friendlyError(e), "error");
@@ -207,25 +185,6 @@ function PhotoForm({ item, items, onClose, notify }) {
               onChange={(e) => setDescription(e.target.value)}
             />
           </Field>
-          <div>
-            <p className="mb-1.5 text-sm font-semibold">Order on the website</p>
-            <div className="flex gap-2">
-              <button
-                onClick={() => move(-1)}
-                disabled={busy || index <= 0}
-                className="btn-ghost btn-sm flex-1"
-              >
-                <ChevronLeft className="h-4 w-4" /> Earlier
-              </button>
-              <button
-                onClick={() => move(1)}
-                disabled={busy || index >= items.length - 1}
-                className="btn-ghost btn-sm flex-1"
-              >
-                Later <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
         </div>
       </Sheet>
       {confirmNode}
@@ -240,6 +199,7 @@ export default function Gallery({ notify }) {
     features.includes("gallery-categories") && galleryCategories.length > 0;
   const { items, loading, error } = useCollection("gallery");
   const [editing, setEditing] = useState(null);
+  const [reordering, setReordering] = useState(false);
   const [progress, setProgress] = useState(null);
   const input = useRef(null);
 
@@ -326,9 +286,20 @@ export default function Gallery({ notify }) {
       )}
 
       {items.length > 0 && (
-        <p className="mb-3 text-xs text-ink/65">
-          {items.length} {items.length === 1 ? L.one : L.many} · tap one to edit
-        </p>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <p className="text-xs text-ink/65">
+            {items.length} {items.length === 1 ? L.one : L.many} · tap one to
+            edit
+          </p>
+          {items.length > 1 && (
+            <button
+              onClick={() => setReordering(true)}
+              className="btn-ghost btn-sm shrink-0"
+            >
+              <ArrowUpDown className="h-4 w-4" /> Change order
+            </button>
+          )}
+        </div>
       )}
 
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
@@ -375,11 +346,34 @@ export default function Gallery({ notify }) {
         )}
       </Fab>
 
+      {reordering && (
+        <ReorderSheet
+          title={`Change order of ${L.many}`}
+          collectionName="gallery"
+          items={items}
+          onClose={() => setReordering(false)}
+          notify={notify}
+          renderItem={(g) => (
+            <>
+              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-mist">
+                <img
+                  src={g.src}
+                  alt=""
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <p className="min-w-0 flex-1 truncate text-[15px] font-semibold">
+                {g.title || "No title"}
+              </p>
+            </>
+          )}
+        />
+      )}
+
       {editing && (
         <PhotoForm
           key={editing.id}
           item={editing}
-          items={items}
           onClose={() => setEditing(null)}
           notify={notify}
         />
