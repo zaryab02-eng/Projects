@@ -1,8 +1,8 @@
 # PROJECT PROGRESS (read this first in a new chat)
 
-Last updated: 1 Dec 2026
+Last updated: 6 Dec 2026
 
-## STATUS: LIVE (SEO / pre-render update built, build check pending; Gun House redesign built, push, upload and go-live checks pending; StorePilot rename and redesign written, build, push and phone checks pending)
+## STATUS: LIVE (SEO / pre-render update built, build check pending; Gun House redesign built, push, upload and go-live checks pending; StorePilot rename and redesign written, build, push and phone checks pending; Gun House Gallery switch, Accessories page and spacing update written, build, push and phone checks pending)
 
 Both the website and the admin app are deployed on Cloudflare Pages and working. The owner can log in on his phone and
 change products, categories and gallery photos, and the website shows the changes straight away.
@@ -16,6 +16,9 @@ later the same day its navbar, Gallery and Restorations pages, categories and pr
 
 On 1 Dec 2026 the admin app was renamed **StorePilot**, its tab is now kept on refresh, and the whole app was redesigned
 (smaller, calmer, and its section names now follow each website). See "Update 1 Dec 2026" below.
+
+On 6 Dec 2026 the Gun House website got a Photos | Restorations switch on the Gallery page, its own Accessories page,
+a fixed Accessories category dropdown, scroll-to-top on every page and tighter spacing. See "Update 6 Dec 2026" below.
 
 ## Documents (which file to read for what)
 
@@ -86,7 +89,7 @@ No quotes, no spaces around `=`. After changing a variable on Cloudflare or Verc
 - [x] Sham's Alam Gun House connected to the admin app: Projects (Before & After) tab, photo categories, `sitePresets.js`, new `restorations` rule (30 Nov)
 - [x] Gun House `users` and `sites` documents created in Firebase for `shamsalam` (30 Nov)
 - [x] Gun House: phone navbar with an always-visible link row, no hamburger (30 Nov)
-- [x] Gun House: Gallery page = photos only, Restorations page = before/after + accessories, compact grids, category dropdown + search on every list (30 Nov)
+- [x] Gun House: Gallery page = photos only, Restorations page = before/after + accessories, compact grids, category dropdown + search on every list (30 Nov; changed again on 6 Dec, see below)
 - [x] Gun House + admin: categories no longer hard-coded; one category list (Settings) for products, photos and projects (30 Nov)
 - [x] Gun House + admin: product pop-up, WhatsApp message with product info and links, own WhatsApp number per product (30 Nov)
 - [x] Gun House: photos shown whole, before/after slider shows both photos without cropping (30 Nov)
@@ -94,6 +97,10 @@ No quotes, no spaces around `=`. After changing a variable on Cloudflare or Verc
 - [x] Admin app renamed to StorePilot: code written (`index.html`, `vite.config.js`, `Login.jsx`) (1 Dec)
 - [x] StorePilot keeps the open tab on refresh (`App.jsx`, sessionStorage) (1 Dec)
 - [x] StorePilot full redesign written: smaller text and buttons, section names per website (`labels`), extra options per website (`options`) (1 Dec)
+- [x] Gun House: Gallery page with Photos | Restorations switch (Photos default), Accessories on its own page, phone navbar row Home / Gallery / Accessories / Contact (6 Dec)
+- [x] Gun House: Accessories category dropdown lists every category from StorePilot Settings (6 Dec)
+- [x] Gun House: every new page starts at the top (`ScrollToTop`); tapping the current page's navbar link scrolls to the top (6 Dec)
+- [x] Gun House: compact headers and tighter spacing on Gallery and Accessories (6 Dec)
 
 ## How to update the live sites later
 
@@ -138,6 +145,8 @@ website uses for its sections) and `options` (which extra boxes the forms show).
 - Keep folder names without spaces.
 - A product's web address comes from its name (Natusz). Renaming a product changes its link.
 - Gun House: photo and project categories are saved as the category NAME, products save the category id. Renaming a category in Settings does not rename it on old photos and projects; StorePilot shows a box to move them.
+- Gun House: the Accessories dropdown shows every category from Settings, but old products keep their old category (for example "Cap") until they are opened in StorePilot, given a new category and saved. The Gallery and Before & After dropdowns list only categories that have items.
+- Gun House: the Gallery page loads both the photos and the projects when it opens (same cached reads, no extra Firestore reads).
 - Section names and extra options per website live only in `sitePresets.js` (not in Firebase). A `features` field in `sites/<id>` in Firebase would override the `features` list there.
 - When something breaks: press F12 → Console, copy the red error, and send it with the file named in the error.
 
@@ -145,6 +154,33 @@ website uses for its sections) and `options` (which extra boxes the forms show).
 
 Paste this file, then say what you want to do next and any error text you see. Also attach the file the error names
 (for example `Settings.jsx`) so it can be fixed with the real code in front of it.
+
+---
+
+## Update 6 Dec 2026 (Gun House: Gallery switch, Accessories page, spacing)
+
+**Gun House website (`shamsalam`)**
+
+- Navbar: phone row is now Home, Gallery, Accessories, Contact (Legacy and Services only on desktop). The separate Restorations link was removed. Tapping the link of the page you are already on scrolls to its top.
+- Gallery page (`/gallery`): a sticky **Photos | Restorations** switch under the navbar. Photos is the default, only one section shows at a time, and the tab is kept in the address (`?tab=restorations`). Both sections stay loaded, so category and search choices are kept when you switch.
+- Accessories is its own page (`/accessories`, new `AccessoriesPage.tsx`). `/restorations` now only redirects: `?product=` goes to `/accessories?product=`, otherwise to `/gallery?tab=restorations`, so old WhatsApp links keep working.
+- WhatsApp product links now use `/accessories?product=<id>` (`lib/productWhatsapp.ts`).
+- Accessories dropdown: `useProducts` now also returns `siteCategories` (the names from `sites/shamsalam.categories`), and `AccessoriesShop.tsx` lists all of them plus any category a product already has.
+- New `ScrollToTop` in `App.tsx`: every new page starts at the top (changing only `?product=` or `?tab=` does not trigger it).
+- Spacing: `SectionHeading` has a new `compact` option (small left-aligned header, no divider). Gallery, Before & After and Accessories use it with `py-5 sm:py-8` and `py-10` loading messages. Home sections are unchanged. The Accessories description was shortened to one line.
+- Files: new `pages/AccessoriesPage.tsx`; changed `App.tsx`, `components/layout/Navbar.tsx`, `pages/GalleryPage.tsx`, `pages/RestorationsPage.tsx`, `components/sections/AccessoriesShop.tsx`, `WorkshopGallery.tsx`, `BeforeAfterGallery.tsx`, `components/ui/SectionHeading.tsx`, `lib/useContent.ts`, `lib/productWhatsapp.ts`. Gun House `README.md` updated.
+- StorePilot, the data format, `firestore.rules` and the upload logic are unchanged.
+
+**Still to do**
+
+- [ ] Push the Gun House website, check the Vercel build
+- [ ] On a phone: open Gallery (Photos should be selected), switch to Restorations and back, check the switch sits under the navbar with no gap or overlap
+- [ ] Open Accessories and check the dropdown lists the categories created in StorePilot Settings
+- [ ] Open old Accessories products in StorePilot and save them with the new categories
+- [ ] Test Buy from a card and the pop-up: the link in the message should be `/accessories?product=<id>`; also open an old `/restorations?product=<id>` link
+- [ ] Check that tapping a navbar link opens the page at the top
+- [ ] Optional: in `FilterBar.tsx` change `mb-6` to `mb-4` to tighten the gap above the grids
+- [ ] If tapping Home or Contact on the Home page leaves the section top hidden under the navbar, add a scroll offset in `index.css`
 
 ---
 
@@ -176,12 +212,14 @@ Paste this file, then say what you want to do next and any error text you see. A
 
 ## Update 30 Nov 2026, evening (Gun House navbar, pages, categories, WhatsApp)
 
+(Note: the Gallery / Restorations page layout described here was changed on 6 Dec 2026. See the update above.)
+
 **Gun House website (`shamsalam`)**
 
 - `Navbar.tsx`: on phones/tablets no hamburger. Logo bar on top and a second row under it with Home, Restorations, Gallery, Contact (Legacy and Services left out). Desktop unchanged. Phone navbar is about 104px tall, so the Gallery and Restorations pages use `pt-[104px] lg:pt-20`.
 - Gallery page: photos only, compact grid, category dropdown + search box, tap a photo for a larger view. Restorations page: before/after grid, then the Accessories shop (small marketplace-style cards), each with its own dropdown + search. New shared `components/ui/FilterBar.tsx`.
 - Categories are not hard-coded any more: the dropdowns list only categories that the loaded items have. `category` is a plain string in `types/index.ts`. Product category ids are turned into names using `sites/shamsalam.categories`. The data files (`gallery.ts`, `restorations.ts`, `products.ts`) are used ONLY when Firebase is not configured (`useContent.ts` now returns `{ items, loading }`).
-- Products: card opens a large pop-up (`ProductModal.tsx`). Buy (card and pop-up) opens WhatsApp with name, price, category, photo link and a link to the product (`/restorations?product=<id>`). Each product can have its own WhatsApp number; empty means the default number from `siteConfig.ts`. Logic in `lib/productWhatsapp.ts`. No price shows "Ask price".
+- Products: card opens a large pop-up (`ProductModal.tsx`). Buy (card and pop-up) opens WhatsApp with name, price, category, photo link and a link to the product (`/restorations?product=<id>`, now `/accessories?product=<id>`). Each product can have its own WhatsApp number; empty means the default number from `siteConfig.ts`. Logic in `lib/productWhatsapp.ts`. No price shows "Ask price".
 - Photos are shown whole (`object-contain`) in the gallery, products and before/after. `BeforeAfterSlider.tsx` was rewritten to show both photos inside the same box without cutting.
 - Files: new `FilterBar.tsx`, `ProductModal.tsx`, `lib/productWhatsapp.ts`; changed `Navbar.tsx`, `GalleryPage.tsx`, `RestorationsPage.tsx`, `WorkshopGallery.tsx`, `BeforeAfterGallery.tsx`, `AccessoriesShop.tsx`, `ProductCard.tsx`, `BeforeAfterSlider.tsx`, `lib/useContent.ts`, `types/index.ts`.
 
@@ -198,7 +236,7 @@ Paste this file, then say what you want to do next and any error text you see. A
 - [ ] In StorePilot Photos and Projects tabs (Gun House: Gallery and Restorations), tap "Move to…" once so old items use your categories
 - [ ] Check the product form shows the WhatsApp number box (Accessories → open one), then add each owner's number on his items
 - [ ] Push the Gun House website, check the Vercel build, and check the new navbar, Gallery and Restorations pages on a phone
-- [ ] Make sure the Gun House project has `vercel.json` with the SPA rewrite (`/(.*)` to `/index.html`), then test a product link `/restorations?product=<id>` opened directly
+- [ ] Make sure the Gun House project has `vercel.json` with the SPA rewrite (`/(.*)` to `/index.html`), then test a product link opened directly
 - [ ] Test Buy from a card and from the pop-up (message text, photo link, product link, correct owner number)
 - [ ] Earlier open items below that are still open: publish the new `firestore.rules`, add the 5 Firebase variables on Vercel, upload real photos / projects / accessories (with Price), check `Hero.tsx`, `timeline.ts` and `Footer.tsx` for old "100 years" text
 - (The optional rename of "Product categories" to "Categories" is DONE in the 1 Dec redesign.)

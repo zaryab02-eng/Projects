@@ -1,6 +1,6 @@
 # Sham's Alam Gun House
 
-Last updated: 1 Dec 2026
+Last updated: 6 Dec 2026
 
 A premium React + TypeScript + Vite website for a licensed gun repair
 and restoration workshop in Gorakhpur, India.
@@ -29,9 +29,9 @@ and conversion-focused.
 ## Features
 
 - Premium single-page marketing layout for a firearms workshop
-- Dedicated Restorations page (before/after projects + accessories
-  shop, with a sticky Restorations \| Accessories switch) and Gallery
-  page (photos only)
+- Gallery page with a **Photos | Restorations** switch under the navbar
+  (Photos is the default; only one section shows at a time), and a
+  separate Accessories page for the shop
 - Gallery photos, before/after projects, accessories and ALL their
   categories are edited from the phone admin app (Firebase +
   Cloudinary). Nothing about them is hard-coded
@@ -104,7 +104,7 @@ ShamsAlamGunHouse/
 │   ├── family/
 │   └── reviews/
 ├── src/
-│   ├── App.tsx
+│   ├── App.tsx                (router, ScrollToTop, layout)
 │   ├── main.tsx
 │   ├── index.css
 │   ├── components/
@@ -151,9 +151,10 @@ ShamsAlamGunHouse/
 │   │   ├── productWhatsapp.ts
 │   │   └── useContent.ts
 │   ├── pages/
+│   │   ├── AccessoriesPage.tsx
 │   │   ├── GalleryPage.tsx
 │   │   ├── Home.tsx
-│   │   └── RestorationsPage.tsx
+│   │   └── RestorationsPage.tsx   (only redirects old links)
 │   ├── types/
 │   │   └── index.ts
 │   └── vite-env.d.ts
@@ -202,23 +203,11 @@ DEFAULT number. A product can have its own number set in the admin app
 `siteConfig.ts` tracks the business's history. The years of trust are
 always counted from 1935:
 
----
-
-Field Value Meaning
-
----
-
-`establishedYear` `1935` When the family craft began
-
-`trustYears` `new Date().getFullYear() - 1935` Years of trust, always counted from
-1935 (91 in 2026). Updates itself
-every year
-
-`independentSince` / `2023-10-03` / `3 October 2023` When this specific shop reopened
-`independentSinceDisplay` independently after the family
-business division
-
----
+| Field                                          | Value                             | Meaning                                                                           |
+| ---------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------- |
+| `establishedYear`                              | `1935`                            | When the family craft began                                                       |
+| `trustYears`                                   | `new Date().getFullYear() - 1935` | Years of trust, always counted from 1935 (91 in 2026). Updates itself every year  |
+| `independentSince` / `independentSinceDisplay` | `2023-10-03` / `3 October 2023`   | When this specific shop reopened independently after the family business division |
 
 These are consumed in: `AboutUs.tsx` (founding story, "Years of Trust"
 badge, Experience pillar), `WhyChooseUs.tsx` (section description) and
@@ -267,29 +256,15 @@ time.
 ## Content managed from the admin app
 
 The gallery, before/after projects, accessories and their categories are
-edited from the phone admin app (site id `shamsalam`), not in code. See
-`ADMIN-README.md` for the admin app.
+edited from the phone admin app, StorePilot (site id `shamsalam`), not
+in code. See `ADMIN-README.md` for the admin app.
 
----
-
-Website section Admin app Firestore path Read by (hook in
-tab `src/lib/useContent.ts`)
-
----
-
-Photo gallery Photos `sites/shamsalam/gallery` `useGallery`
-(`WorkshopGallery.tsx`)
-
-Before & After Projects `sites/shamsalam/restorations` `useRestorations`
-(`BeforeAfterGallery.tsx`)
-
-Accessories shop Products `sites/shamsalam/products` `useProducts`
-(`AccessoriesShop.tsx`)
-
-Category names for products Settings → `sites/shamsalam` (field `useProducts` (via
-Categories `categories`) `loadSiteCategories`)
-
----
+| Website section                     | Admin app tab         | Firestore path                         | Read by (hook in `src/lib/useContent.ts`)    |
+| ----------------------------------- | --------------------- | -------------------------------------- | -------------------------------------------- |
+| Photos (Gallery page)               | Gallery               | `sites/shamsalam/gallery`              | `useGallery` (`WorkshopGallery.tsx`)         |
+| Before & After (Gallery page)       | Restorations          | `sites/shamsalam/restorations`         | `useRestorations` (`BeforeAfterGallery.tsx`) |
+| Accessories shop (Accessories page) | Accessories           | `sites/shamsalam/products`             | `useProducts` (`AccessoriesShop.tsx`)        |
+| Category names for products         | Settings → Categories | `sites/shamsalam` (field `categories`) | `useProducts` (via `loadSiteCategories`)     |
 
 How it behaves:
 
@@ -299,11 +274,8 @@ How it behaves:
   ONLY when Firebase is not configured at all (no env values). An
   empty section on a configured site shows "No photos / projects /
   products found".
-- **Categories are never hard-coded.** The category dropdown on every
-  list is built from the categories that the items actually have.
-  There are no fixed category lists in the code any more.
-  `GalleryImage`, `RestorationProject` and `Product` have
-  `category: string`.
+- **Categories are never hard-coded.** `GalleryImage`,
+  `RestorationProject` and `Product` have `category: string`.
 - Photos and projects save the category NAME (text) picked in the
   admin app. Products save a category id; the website turns the id
   into a name using the `categories` list of the site document
@@ -312,6 +284,13 @@ How it behaves:
 - In the admin app, Settings → Categories is the single list used by
   Products, Photos and Projects. Whatever is created there is what
   visitors see.
+- **Accessories dropdown:** it lists EVERY category from the admin app
+  (Settings → Categories), even with no products yet, plus any category
+  a product already has (`useProducts` returns `siteCategories`).
+  Products saved with an old category stay under that old name until
+  they are opened in the admin app, given a new category and saved.
+  The Gallery and Before & After dropdowns still list only categories
+  that have at least one item.
 - An item with no category (or a removed one) shows only under "All
   categories".
 - Accessories: the price is read from the product detail named
@@ -334,46 +313,41 @@ Files: `src/lib/firebase.ts` (connection and site id) and
 
 ## Pages
 
----
+| Page         | Route           | What it has                                                                                                                            |
+| ------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Home         | `/`             | Hero, legacy, about, services, reviews, stats, why choose us, contact                                                                  |
+| Gallery      | `/gallery`      | A sticky **Photos \| Restorations** switch under the navbar. Photos is the default. `?tab=restorations` opens the other one            |
+| Accessories  | `/accessories`  | The accessories shop (2 across on phones, 5 on desktop) with its own dropdown + search. `?product=<id>` opens a product pop-up         |
+| Restorations | `/restorations` | No content. Redirects: with `?product=` to `/accessories?product=`, otherwise to `/gallery?tab=restorations` (keeps old links working) |
 
-Page Route What it has
+Inner pages use top padding `pt-[104px] lg:pt-20` so content clears the
+navbar (taller on phones because of the link row). If the navbar height
+changes, update these values in `GalleryPage.tsx` and
+`AccessoriesPage.tsx`, and the sticky switch's `top-[104px] lg:top-20`
+in `GalleryPage.tsx`.
 
----
+### Gallery page switch (`src/pages/GalleryPage.tsx`)
 
-Home `/` Hero, legacy, about, services, reviews, stats, why choose us,
-contact
-
-Restorations `/restorations` A sticky **Restorations \| Accessories** switch under the
-navbar, then Before & After projects (3 across on desktop; first
-6 shown with a "Show all N projects" button) with category
-dropdown + search, then the Accessories shop (2 across on
-phones, 5 on desktop) with its own dropdown + search
-
-Gallery `/gallery` Photos only, compact grid (2 across on phones, 5 on desktop),
-category dropdown + search, tap a photo to view it larger (swipe
-if the post has several photos)
-
----
-
-Both inner pages use top padding `pt-[104px] lg:pt-20` so content clears
-the navbar (taller on phones because of the link row). If the navbar
-height changes, update these values in `GalleryPage.tsx` and
-`RestorationsPage.tsx`.
-
-### Restorations page switch (`src/pages/RestorationsPage.tsx`)
-
-- A sticky bar (`sticky top-[104px] lg:top-20 z-40`) with two buttons:
-  Restorations and Accessories. Tapping one scrolls smoothly to
-  `#restorations` or `#shop`. A scroll listener highlights the one you
-  are in (it switches to "Accessories" when the shop's top passes 45%
-  of the screen height).
-- The two sections use `scroll-mt-[152px] lg:scroll-mt-32` so the
-  sticky bar does not cover their headings. If the navbar height
-  changes, update these numbers and the bar's `top-…` together.
+- The open tab is stored in the address (`?tab=photos` or
+  `?tab=restorations`), so refresh and the back button keep it.
+  No `tab` = Photos.
+- Both sections stay mounted; the hidden one uses the `hidden` class.
+  This keeps each section's category and search choices when you
+  switch. Both load their content when the page opens (same cached
+  reads, no extra Firestore reads).
+- Changing tab scrolls to the top. Each tab button shows the item
+  count.
 - `BeforeAfterGallery.tsx` shows only the first `LIMIT = 6` projects
-  until "Show all N projects" is tapped (so the shop is never buried).
-  Changing the category or search resets it to 6. The button only
-  appears when there are more than 6 results.
+  until "Show all N projects" is tapped. Changing the category or
+  search resets it to 6. The "Show all" button only appears when there
+  are more than 6 results.
+
+### Scrolling to the top
+
+`ScrollToTop` (inside `App.tsx`) scrolls to the top whenever the page
+path changes. Changing only `?product=` or `?tab=` does not trigger it.
+In `Navbar.tsx`, tapping the link of the page you are already on
+scrolls smoothly to its top.
 
 ### Filter bar (`src/components/ui/FilterBar.tsx`)
 
@@ -420,15 +394,17 @@ when an item has 2 or more.
   list and a "Buy on WhatsApp" button. Closes with the X, a tap
   outside, or Esc.
 - The open product is kept in the web address as `?product=<id>` (for
-  example `/restorations?product=abc123`). That is the link sent in
+  example `/accessories?product=abc123`). That is the link sent in
   WhatsApp, and opening it shows that product's pop-up directly.
+  Older links with `/restorations?product=` still work through the
+  redirect in `RestorationsPage.tsx`.
 - `src/lib/productWhatsapp.ts`:
   - `normalizeNumber()` turns `9415281681`, `09415281681` or
     `+91 94152 81681` into `919415281681`.
   - `productWhatsappHref(product)` builds the WhatsApp link. The
     message has the product name, category, price, a link to the
     product photo (the cover photo) and a link to the product on the
-    website.
+    website (`/accessories?product=<id>`).
   - The number used is the product's own `whatsapp` number if the
     owner set one in the admin app, otherwise
     `siteConfig.contact.whatsappNumber`. This lets each of several
@@ -477,39 +453,16 @@ not hard-code the Years of Trust value.
 
 ### Photos
 
----
-
-What Where it comes from Path is set in
-
----
-
-Hero background `public/hero/grandfather-desktop.webp` `Hero.tsx` (`<picture>` source at 768px and
-(desktop) above)
-
-Hero background `public/hero/grandfather-mobile.webp` `Hero.tsx` (default `<img>` source below 768px)
-(mobile/tablet)
-
-About Us photo `public/about.png` `AboutUs.tsx` (`<img src>`)
-
-Family legacy `public/family/*.jpg` `photo` field per entry in `timeline.ts` (data
-photos exists but is not yet rendered in
-`LegacyTimeline.tsx` --- add an
-`<img src={gen.photo}>` there if you want these
-to display)
-
-Google review `public/reviews/review-01.png` ... `reviewScreenshots` array in `reviews.ts`
-screenshots `review-08.png`
-
-Gallery photos Admin app, Photos tab (up to 5 per post) `useGallery` in `useContent.ts`
-
-Restoration Admin app, Projects tab `useRestorations` in `useContent.ts`
-before/after  
- photos
-
-Product photos Admin app, Products tab (up to 5 per `useProducts` in `useContent.ts`
-product)
-
----
+| What                            | Where it comes from                                | Path is set in                                                                                                                                                            |
+| ------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hero background (desktop)       | `public/hero/grandfather-desktop.webp`             | `Hero.tsx` (`<picture>` source at 768px and above)                                                                                                                        |
+| Hero background (mobile/tablet) | `public/hero/grandfather-mobile.webp`              | `Hero.tsx` (default `<img>` source below 768px)                                                                                                                           |
+| About Us photo                  | `public/about.png`                                 | `AboutUs.tsx` (`<img src>`)                                                                                                                                               |
+| Family legacy photos            | `public/family/*.jpg`                              | `photo` field per entry in `timeline.ts` (data exists but is not yet rendered in `LegacyTimeline.tsx`; add an `<img src={gen.photo}>` there if you want these to display) |
+| Google review screenshots       | `public/reviews/review-01.png` ... `review-08.png` | `reviewScreenshots` array in `reviews.ts`                                                                                                                                 |
+| Gallery photos                  | Admin app, Gallery tab (up to 5 per post)          | `useGallery` in `useContent.ts`                                                                                                                                           |
+| Restoration before/after photos | Admin app, Restorations tab                        | `useRestorations` in `useContent.ts`                                                                                                                                      |
+| Product photos                  | Admin app, Accessories tab (up to 5 per product)   | `useProducts` in `useContent.ts`                                                                                                                                          |
 
 General rule: for the sections handled by the admin app, upload in the
 admin app. For the others, drop the image file into the matching
@@ -547,16 +500,18 @@ customized without changing the app structure.
 #### Navbar behaviour
 
 - **Desktop (lg and up):** one top bar (height `h-20`) with the shop
-  name, all links from `navLinks` (Home, Legacy, Services,
-  Restorations, Gallery, Contact) and the "Book a Service" button.
+  name, all links from `navLinks` (Home, Legacy, Services, Gallery,
+  Accessories, Contact) and the "Book a Service" button.
 - **Phones and tablets:** top bar `h-14` with the shop name, and under
-  it an always-visible row of links (no hamburger menu). The row uses
-  `quickLinks`, which is `navLinks` without Legacy and Services. The
-  current page has a brass underline. On very narrow phones (about
-  320px) the row can swipe sideways instead of squeezing the text.
+  it an always-visible row of links (no hamburger menu): Home, Gallery,
+  Accessories, Contact (`quickLinks`, which is `navLinks` without
+  Legacy and Services). The current page has a brass underline. On very
+  narrow phones (about 320px) the row can swipe sideways instead of
+  squeezing the text.
 - To add or remove a link, edit `navLinks` in `Navbar.tsx`. To hide a
   link from the phone row, add its label to the filter that builds
   `quickLinks`.
+- Tapping the link of the page you are already on scrolls to its top.
 - Navbar height on phones is about 104px. Pages under the navbar use
   `pt-[104px] lg:pt-20`.
 
@@ -568,10 +523,10 @@ customized without changing the app structure.
   than a full e-commerce app.
 - The contact section is intentionally minimal and does not duplicate
   the footer details.
-- The Restorations page (`/restorations`) is live and shows the
-  before/after projects and the accessories shop from the admin app.
-- The Accessories shop is on the Restorations page only (it is not on
-  the Home page).
+- Before/after projects are on the Gallery page (Restorations tab).
+  `/restorations` only redirects.
+- The Accessories shop is on its own page (`/accessories`). It is not
+  on the Home page.
 - For real launch content, replace demo placeholders such as the
   email, social URLs, and review links.
 
@@ -605,11 +560,11 @@ These files contain the section layout and visible text:
 ### Inner-page sections
 
 - [src/components/sections/BeforeAfterGallery.tsx](src/components/sections/BeforeAfterGallery.tsx)
-  (Restorations page)
-- [src/components/sections/AccessoriesShop.tsx](src/components/sections/AccessoriesShop.tsx)
-  (Restorations page)
+  (Gallery page, Restorations tab)
 - [src/components/sections/WorkshopGallery.tsx](src/components/sections/WorkshopGallery.tsx)
-  (Gallery page)
+  (Gallery page, Photos tab)
+- [src/components/sections/AccessoriesShop.tsx](src/components/sections/AccessoriesShop.tsx)
+  (Accessories page)
 
 ### Data-Driven Content
 
@@ -665,8 +620,9 @@ five Firebase values (see "Environment variables") and redeploy after
 changing them.
 
 Because the site is a single-page app, links such as
-`/restorations?product=...` must be served by `index.html`. Make sure
-the project has a `vercel.json` in the root with:
+`/accessories?product=...` and `/gallery?tab=restorations` must be
+served by `index.html`. Make sure the project has a `vercel.json` in the
+root with:
 
 ```json
 {
@@ -702,12 +658,15 @@ When updating this project, preserve these rules:
 - Gallery, before/after projects and accessories come from the admin
   app through the hooks in `src/lib/useContent.ts` (`useGallery`,
   `useRestorations`, `useProducts`). Each hook returns
-  `{ items, loading }`. Use these hooks in components; do not import
-  `gallery.ts`, `restorations.ts` or `products.ts` for the lists
+  `{ items, loading }` (`useProducts` also returns `siteCategories`).
+  Use these hooks in components; do not import `gallery.ts`,
+  `restorations.ts` or `products.ts` for the lists
 - Never hard-code category lists. Build the dropdown from the
-  categories present on the loaded items (see `WorkshopGallery.tsx`).
-  Do not bring back `productCategoryNames`, `galleryCategories` or
-  `restorationCategories` as fixed lists in components or types
+  categories present on the loaded items (see `WorkshopGallery.tsx`);
+  the Accessories dropdown also adds the categories from the site
+  document. Do not bring back `productCategoryNames`,
+  `galleryCategories` or `restorationCategories` as fixed lists in
+  components or types
 - The `category` field of `GalleryImage`, `RestorationProject` and
   `Product` is a plain `string`
 - Use `FilterBar` for any new list that needs a category dropdown and
@@ -739,16 +698,18 @@ When updating this project, preserve these rules:
   reverting to a wrapping grid, unless asked
 - Keep the phone navbar as a visible link row under the logo (no
   hamburger) unless asked
+- Keep Restorations and Photos together on the Gallery page as a
+  switch (one visible at a time, Photos default), and Accessories on
+  its own page. Do not stack them one below another again unless asked
+- Keep `ScrollToTop` in `App.tsx` so every new page starts at the top
 - Keep `overflow-x: clip` and the iron background on `html` and `body`
   in `src/index.css`: they stop the phone page from opening zoomed in,
   scrolling sideways or showing a black line (use `clip`, not
   `hidden`, so sticky elements keep working)
-- Keep the sticky Restorations \| Accessories switch and the 6-project
-  limit on the Restorations page, and keep the switch offsets
-  (`top-[104px] lg:top-20`) and section offsets
-  (`scroll-mt-[152px] lg:scroll-mt-32`) in step with the navbar height
+- Keep the Gallery page switch's offsets (`top-[104px] lg:top-20`) in
+  step with the navbar height
 - In Tailwind v3, avoid arbitrary-value classes with nested
-  `calc()`/`max()` and commas (e.g. `px-[max(2.5rem,calc(...))]`) ---
+  `calc()`/`max()` and commas (e.g. `px-[max(2.5rem,calc(...))]`) ---
   the class scanner can silently fail to pick these up. Prefer plain
   responsive padding (`px-6 sm:px-8 lg:px-12`) instead
 
@@ -782,7 +743,7 @@ continue development.
 ### Shared style utilities
 
 Reusable class combinations live in `src/index.css` under
-`@layer components`, e.g. `.btn-primary`, `.btn-ghost`, `.card-surface`,
+`@layer components`, e.g. `.btn-primary`, `.btn-ghost`, `.card-surface`,
 `.section-heading`, `.eyebrow`, `.glass-panel`. Prefer editing these
 over changing className strings in every component --- they're the
 site's design system in CSS form.
@@ -805,7 +766,7 @@ Animations are built with **Framer Motion**. Two conventions:
 
     `direction` accepts `up | left | right`; `delay` staggers multiple
     items (commonly `(index % n) * 0.08`). The compact grids on the
-    Gallery and Restorations pages (photos, projects, products) do not
+    Gallery and Accessories pages (photos, projects, products) do not
     use it, so filtering and searching feel instant.
 
 2.  **One-off animations** --- the Hero's staggered entrance and the
@@ -854,7 +815,7 @@ and by `PhotoSlider`.
 ## Adding New Pages
 
 The app is already wired for multi-page growth via `react-router-dom`.
-To add a page (e.g. a dedicated Blog):
+To add a page (e.g. a dedicated Blog):
 
 1.  Create `src/pages/Blog.tsx`:
 
@@ -888,48 +849,23 @@ To add a page (e.g. a dedicated Blog):
 
 `Navbar`, `Footer`, and `WhatsAppFloatButton` are already outside
 `<Routes>` in `App.tsx`, so they'll automatically appear on the new page
-too.
+too. `ScrollToTop` also covers new pages automatically.
 
 ---
 
 ## Reusable Components
 
----
-
-Component Location Purpose
-
----
-
-`Button`, `components/ui/Button.tsx` Primary/ghost CTA styles, as a
-`LinkButton` `<button>` or `<a>`
-
-`SectionHeading` `components/ui/SectionHeading.tsx` Eyebrow + title + description header,
-used at the top of every section
-
-`FilterBar` `components/ui/FilterBar.tsx` Category dropdown + search box (+
-count), used on Gallery, Restorations
-and Products
-
-`RevealOnScroll` `components/ui/RevealOnScroll.tsx` Scroll-triggered fade/slide wrapper
-
-`Divider` `components/ui/Divider.tsx` Thin horizontal rule for separating
-content
-
-`BeforeAfterSlider` `components/shared/BeforeAfterSlider.tsx` Draggable before/after comparison, both
-photos shown whole, keyboard-accessible
-
-`PhotoSlider` `components/shared/PhotoSlider.tsx` Swipe through several photos (dots,
-arrows on desktop); one photo = plain
-image
-
-`ProductCard` `components/shared/ProductCard.tsx` Compact product card with photo-count
-badge; opens the pop-up, Buy opens
-WhatsApp
-
-`ProductModal` `components/shared/ProductModal.tsx` Large product view with swipeable
-photos, details and "Buy on WhatsApp"
-
----
+| Component              | Location                                  | Purpose                                                                                                                                                                                  |
+| ---------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`, `LinkButton` | `components/ui/Button.tsx`                | Primary/ghost CTA styles, as a `<button>` or `<a>`                                                                                                                                       |
+| `SectionHeading`       | `components/ui/SectionHeading.tsx`        | Eyebrow + title + description header, used at the top of every section. The `compact` prop gives a tight, left-aligned version (small title, no divider) used on Gallery and Accessories |
+| `FilterBar`            | `components/ui/FilterBar.tsx`             | Category dropdown + search box (+ count), used on Gallery, Restorations and Products                                                                                                     |
+| `RevealOnScroll`       | `components/ui/RevealOnScroll.tsx`        | Scroll-triggered fade/slide wrapper                                                                                                                                                      |
+| `Divider`              | `components/ui/Divider.tsx`               | Thin horizontal rule for separating content                                                                                                                                              |
+| `BeforeAfterSlider`    | `components/shared/BeforeAfterSlider.tsx` | Draggable before/after comparison, both photos shown whole, keyboard-accessible                                                                                                          |
+| `PhotoSlider`          | `components/shared/PhotoSlider.tsx`       | Swipe through several photos (dots, arrows on desktop); one photo = plain image                                                                                                          |
+| `ProductCard`          | `components/shared/ProductCard.tsx`       | Compact product card with photo-count badge; opens the pop-up, Buy opens WhatsApp                                                                                                        |
+| `ProductModal`         | `components/shared/ProductModal.tsx`      | Large product view with swipeable photos, details and "Buy on WhatsApp"                                                                                                                  |
 
 Favor extending these over writing new one-off markup --- most visual
 consistency in the site comes from every section reusing the same
@@ -968,13 +904,18 @@ handful of primitives.
 
 ## Section spacing
 
-All major sections use `py-16 sm:py-20` for vertical rhythm (reduced
-from an earlier `py-28 sm:py-36`). `BusinessHighlights` uses a slightly
-smaller `py-14 sm:py-16`. The full-viewport `Hero` (`h-[100svh]`) is
-intentionally excluded from this pattern. Internal gaps below section
-headings (e.g. before a filter row or review summary) were also
-tightened, typically from `mb-14` to `mb-8`. Keep new sections within
-this range rather than reintroducing the old, larger spacing.
+All major Home sections use `py-16 sm:py-20` for vertical rhythm
+(reduced from an earlier `py-28 sm:py-36`). `BusinessHighlights` uses a
+slightly smaller `py-14 sm:py-16`. The full-viewport `Hero`
+(`h-[100svh]`) is intentionally excluded from this pattern. Internal
+gaps below section headings (e.g. before a filter row or review
+summary) were also tightened, typically from `mb-14` to `mb-8`. Keep
+new sections within this range rather than reintroducing the old,
+larger spacing.
+
+The Gallery and Accessories sections are tighter on purpose:
+`py-5 sm:py-8`, `<SectionHeading compact />`, and `py-10` for the
+loading and empty messages. Home sections keep the spacing above.
 
 ---
 
@@ -995,8 +936,8 @@ this range rather than reintroducing the old, larger spacing.
   `.filter()` on already-loaded data rather than re-fetching.
 - **One Firebase read per collection per visit** --- `useContent.ts`
   caches each collection for the page load, so several components
-  share one read. Each visit to the Gallery page reads the gallery
-  once; the Restorations page reads the projects once, and the
+  share one read. The Gallery page reads the gallery and the projects
+  once each (both tabs load together); the Accessories page reads the
   products once plus one read of the site document (`sites/shamsalam`)
   for the category names. Several photos per item add no reads (the
   list is inside the same document). These count toward the free
@@ -1032,7 +973,7 @@ from an image CDN that can resize on the fly.
   Gallery photos use the title (or caption) set in the admin app as
   `alt`; in `PhotoSlider` each photo's alt gets "(2 of 4)" added. Give
   real review screenshots distinct, descriptive `alt` text
-  (e.g. "Google review from Punit Chand") rather than a repeated
+  (e.g. "Google review from Punit Chand") rather than a repeated
   generic string.
 - Add a `sitemap.xml` and `robots.txt` to `public/` once the site has
   a real domain and (if applicable) multiple pages.
@@ -1046,6 +987,9 @@ from an image CDN that can resize on the fly.
   what's focused.
 - **Keyboard-operable before/after slider** --- `BeforeAfterSlider`
   responds to arrow keys when focused, not just drag gestures.
+- **Gallery switch** --- the Photos | Restorations buttons use
+  `role="tab"` with `aria-selected`, and each section is a
+  `role="tabpanel"`.
 - **Dialogs** --- the product pop-up and the gallery photo viewer
   close with Esc, the X button, or a tap outside.
 - **`aria-label`s** on icon-only controls (photo viewer close, product
@@ -1074,15 +1018,25 @@ from an image CDN that can resize on the fly.
   it animates in. `src/index.css` must keep `overflow-x: clip` and the
   iron background on `html` and `body`. If it still happens, check the
   `RevealOnScroll` sections that slide in from the left or right.
-- **Dropdown only lists one category:** expected. Only categories that
-  have at least one item are listed. Check the items' categories in
-  the admin app.
+- **Accessories dropdown shows only one old category (for example
+  "Cap"):** the products still have the old category. Open each product
+  in the admin app, pick the new category and Save. Categories created
+  in Settings → Categories already show in the dropdown even with no
+  products. If the dropdown is still wrong, press F12 → Console and
+  look for a red `[shams] site categories failed` line (the site
+  document could not be read).
+- **Gallery or Before & After dropdown only lists one category:**
+  expected. Only categories that have at least one item are listed.
+  Check the items' categories in the admin app.
 - **Photos or projects show under "All categories" only:** the item
   has no category, or its category was removed. In the admin app
-  (Photos / Projects) tap the "Move them to..." button.
+  (Gallery / Restorations) tap the "Move them to..." button.
 - **A product opens a blank page or 404 from a WhatsApp link:** the
   Vercel SPA fallback is missing. Add `vercel.json` (see "Deploying on
   Vercel") and redeploy.
+- **An old WhatsApp link with `/restorations?product=` does not open
+  the product:** `RestorationsPage.tsx` must be the redirect version
+  (see "Pages").
 - **Buy opens the shop number instead of the owner's:** the product
   has no number saved. Open it in the admin app and fill in "WhatsApp
   number for this product".
@@ -1097,12 +1051,14 @@ from an image CDN that can resize on the fly.
   `VITE_SITE_ID` and the four Firebase values on Vercel, then
   redeploy. Without these values the old sample data files are shown
   instead.
-- **Top of Gallery / Restorations touches the navbar:** adjust
-  `pt-[104px] lg:pt-20` in the two page files.
-- **The Restorations \| Accessories switch hides a section heading
-  after tapping it:** the section's
-  `scroll-mt-[152px] lg:scroll-mt-32` does not match the navbar plus
-  switch height. Adjust both together.
+- **Top of Gallery / Accessories touches the navbar:** adjust
+  `pt-[104px] lg:pt-20` in `GalleryPage.tsx` and `AccessoriesPage.tsx`.
+- **The Photos | Restorations switch overlaps the navbar or leaves a
+  gap:** its `sticky top-[104px] lg:top-20` in `GalleryPage.tsx` does
+  not match the navbar height. Adjust it together with the page
+  padding.
+- **A page opens scrolled down instead of at the top:** `ScrollToTop`
+  is missing from `App.tsx`.
 
 ---
 
