@@ -88,7 +88,7 @@ export default function Hero() {
       ref={root}
       className={`relative ${reduce ? "min-h-[100svh]" : "h-[330svh]"}`}
     >
-      <JewelHero piece="engagement" delay={wait + 0.6} />
+      <JewelHero piece="royal" delay={wait + 0.6} />
 
       <div
         className={`${reduce ? "relative min-h-[100svh]" : "sticky top-0 h-[100svh]"} overflow-hidden`}
