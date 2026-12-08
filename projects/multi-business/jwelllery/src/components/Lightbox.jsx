@@ -17,9 +17,17 @@ import { pieceFor, seedOf } from "../data/models3d";
 const MAX_ZOOM = 4;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-// origin = { rect, src }: where the photo was on the page. The photo grows out of that spot
-// when the viewer opens and flies back into it when it closes.
-// Once the photo has grown, a small 3D ring flies in diagonally and settles on its top-right corner.
+// radius of a circle that, centred on (cx, cy), covers the whole screen
+const coverR = (cx, cy) =>
+  Math.hypot(
+    Math.max(cx, window.innerWidth - cx),
+    Math.max(cy, window.innerHeight - cy),
+  ) + 24;
+
+// origin = { rect, src }: where the photo was on the page.
+// Opening: a gold ring pulses from the tap, the dark viewer opens as a circle from that spot, the photo flies
+// from its tile to the centre, a soft shine crosses it, the words rise in, and a small 3D ring flies in
+// and settles on the photo's top-right corner. Closing plays the same in reverse.
 export default function Lightbox({
   product,
   categoryLabel,
@@ -81,7 +89,7 @@ export default function Lightbox({
           s: 1,
           x: 0,
           y: 0,
-          duration: 0.45,
+          duration: 0.4,
           ease: "power3.out",
           onUpdate: apply,
           onComplete: () => setZoomed(false),
@@ -113,7 +121,7 @@ export default function Lightbox({
         s,
         x: tx,
         y: ty,
-        duration: 0.5,
+        duration: 0.45,
         ease: "power3.out",
         onUpdate: () => {
           clampPan();
@@ -140,7 +148,7 @@ export default function Lightbox({
       else
         gsap.to(el, {
           scrollLeft: n * el.clientWidth,
-          duration: 0.75,
+          duration: 0.6,
           ease: "power3.out",
         });
     },
@@ -264,7 +272,7 @@ export default function Lightbox({
   }, [apply, clampPan, slides]);
 
   /* ---------------- opening and closing ---------------- */
-  const flyTo = (from, to, onDone) => {
+  const flyTo = (from) => {
     const c = document.createElement("img");
     c.src = origin.src;
     c.alt = "";
@@ -273,57 +281,139 @@ export default function Lightbox({
       zIndex: "5",
       objectFit: "cover",
       pointerEvents: "none",
+      outline: "1px solid rgba(201,162,75,0.45)",
       left: `${from.left}px`,
       top: `${from.top}px`,
       width: `${from.width}px`,
       height: `${from.height}px`,
     });
     root.current.appendChild(c);
-    return {
-      el: c,
-      go: () =>
-        gsap.to(c, {
-          left: to.left,
-          top: to.top,
-          width: to.width,
-          height: to.height,
-          duration: 1,
-          ease: "expo.inOut",
-          onComplete: onDone,
-        }),
-    };
+    return { el: c };
   };
 
   useLayoutEffect(() => {
     lockScroll();
     const reduce = prefersReduced();
     const first = imgs.current[0];
+    const rect = origin?.rect;
+    const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+    const cy = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
+    const R = coverR(cx, cy);
+    const items = [...bottom.current.children];
     let clone = null;
+    let pulse = null;
+    let sheen = null;
     let tl = null;
     let dead = false;
 
     if (reduce) {
       gsap.set([bg.current, top.current, bottom.current], { opacity: 1 });
     } else {
-      gsap.set(bg.current, { opacity: 0 });
-      gsap.set([top.current, bottom.current], { opacity: 0, y: 14 });
+      // the dark viewer opens as a circle growing from the tapped piece
+      gsap.set(bg.current, {
+        opacity: 1,
+        clipPath: `circle(0px at ${cx}px ${cy}px)`,
+      });
+      gsap.set(top.current, { opacity: 0, y: -12 });
+      gsap.set(items, { opacity: 0, y: 26 });
       tl = gsap.timeline();
-      tl.to(bg.current, { opacity: 1, duration: 0.6, ease: "power2.out" }, 0)
+      tl.to(
+        bg.current,
+        {
+          clipPath: `circle(${R}px at ${cx}px ${cy}px)`,
+          duration: 0.85,
+          ease: "power3.inOut",
+          onComplete: () => gsap.set(bg.current, { clearProps: "clipPath" }),
+        },
+        0,
+      )
         .to(
           top.current,
-          { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" },
-          0.35,
+          { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" },
+          0.3,
         )
         .to(
-          bottom.current,
-          { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" },
-          0.45,
+          items,
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.65,
+            ease: "power3.out",
+            stagger: 0.07,
+          },
+          0.5,
         );
 
-      if (origin?.rect && origin.src && first) {
+      // a thin gold ring pulses out from the tap
+      pulse = document.createElement("div");
+      Object.assign(pulse.style, {
+        position: "fixed",
+        zIndex: "4",
+        left: `${cx}px`,
+        top: `${cy}px`,
+        width: "90px",
+        height: "90px",
+        marginLeft: "-45px",
+        marginTop: "-45px",
+        borderRadius: "9999px",
+        border: "1px solid rgba(232,210,154,0.8)",
+        pointerEvents: "none",
+      });
+      root.current.appendChild(pulse);
+      gsap.fromTo(
+        pulse,
+        { scale: 0.3, opacity: 0.9 },
+        {
+          scale: 5,
+          opacity: 0,
+          duration: 0.9,
+          ease: "power2.out",
+          onComplete: () => pulse && pulse.remove(),
+        },
+      );
+
+      if (rect && origin.src && first) {
         first.style.opacity = "0";
-        const f = flyTo(origin.rect, origin.rect, null);
+        const f = flyTo(rect);
         clone = f.el;
+        const land = () => {
+          if (dead) return;
+          first.style.opacity = "1";
+          clone.remove();
+          // one soft shine crosses the photo as it lands
+          const t = first.getBoundingClientRect();
+          if (!t.width) return;
+          sheen = document.createElement("div");
+          Object.assign(sheen.style, {
+            position: "fixed",
+            zIndex: "6",
+            left: `${t.left}px`,
+            top: `${t.top}px`,
+            width: `${t.width}px`,
+            height: `${t.height}px`,
+            overflow: "hidden",
+            pointerEvents: "none",
+          });
+          const bar = document.createElement("div");
+          Object.assign(bar.style, {
+            position: "absolute",
+            inset: "0",
+            background:
+              "linear-gradient(105deg, transparent 38%, rgba(255,244,205,0.3) 50%, transparent 62%)",
+          });
+          sheen.appendChild(bar);
+          root.current.appendChild(sheen);
+          gsap.fromTo(
+            bar,
+            { xPercent: -130 },
+            {
+              xPercent: 130,
+              duration: 1,
+              ease: "power2.inOut",
+              onComplete: () => sheen && sheen.remove(),
+            },
+          );
+        };
         (async () => {
           try {
             await first.decode?.();
@@ -337,19 +427,32 @@ export default function Lightbox({
             clone.remove();
             return;
           }
+          gsap.fromTo(
+            clone,
+            { rotation: -3 },
+            { rotation: 0, duration: 0.95, ease: "power3.out" },
+          );
           gsap.to(clone, {
             left: t.left,
             top: t.top,
             width: t.width,
             height: t.height,
-            duration: 1,
+            duration: 0.95,
             ease: "expo.inOut",
-            onComplete: () => {
-              first.style.opacity = "1";
-              clone.remove();
-            },
+            onComplete: land,
           });
         })();
+      } else {
+        // no photo yet (drawing shown): the stage rises and settles
+        gsap.from(track.current, {
+          opacity: 0,
+          scale: 0.94,
+          y: 24,
+          duration: 0.8,
+          delay: 0.35,
+          ease: "power3.out",
+          clearProps: "transform",
+        });
       }
     }
 
@@ -360,6 +463,11 @@ export default function Lightbox({
         gsap.killTweensOf(clone);
         clone.remove();
       }
+      if (pulse) {
+        gsap.killTweensOf(pulse);
+        pulse.remove();
+      }
+      if (sheen) sheen.remove();
       if (first) first.style.opacity = "";
       gsap.killTweensOf(zoom.current);
       if (track.current) gsap.killTweensOf(track.current);
@@ -374,8 +482,9 @@ export default function Lightbox({
     ctl.hide = true; // the ring fades away first
     const first = imgs.current[0];
     if (prefersReduced()) return onClose();
+    const rect = origin?.rect;
     const tl = gsap.timeline({ onComplete: onClose });
-    tl.to([top.current, bottom.current], { opacity: 0, duration: 0.3 }, 0);
+    tl.to([top.current, bottom.current], { opacity: 0, duration: 0.25 }, 0);
     tl.to(
       root.current.querySelectorAll(".arrow"),
       { opacity: 0, duration: 0.2 },
@@ -383,30 +492,44 @@ export default function Lightbox({
     );
     if (
       idx.current === 0 &&
-      origin?.rect &&
+      rect &&
       origin.src &&
       first &&
       first.getBoundingClientRect().width
     ) {
       resetZoom(false);
-      const f = flyTo(first.getBoundingClientRect(), origin.rect, null);
+      const f = flyTo(first.getBoundingClientRect());
       first.style.opacity = "0";
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const R = coverR(cx, cy);
+      tl.to(stage.current, { opacity: 0, duration: 0.2 }, 0);
       tl.to(
         f.el,
         {
-          left: origin.rect.left,
-          top: origin.rect.top,
-          width: origin.rect.width,
-          height: origin.rect.height,
-          duration: 0.85,
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          height: rect.height,
+          duration: 0.75,
           ease: "expo.inOut",
         },
-        0.15,
+        0.1,
       );
-      tl.to(bg.current, { opacity: 0, duration: 0.6, ease: "power2.in" }, 0.4);
+      // the dark viewer closes back into the piece as a shrinking circle
+      tl.fromTo(
+        bg.current,
+        { clipPath: `circle(${R}px at ${cx}px ${cy}px)` },
+        {
+          clipPath: `circle(0px at ${cx}px ${cy}px)`,
+          duration: 0.7,
+          ease: "power3.inOut",
+        },
+        0.2,
+      );
     } else {
-      tl.to(stage.current, { opacity: 0, duration: 0.35 }, 0.1);
-      tl.to(bg.current, { opacity: 0, duration: 0.45 }, 0.2);
+      tl.to(stage.current, { opacity: 0, duration: 0.3 }, 0.05);
+      tl.to(bg.current, { opacity: 0, duration: 0.4 }, 0.15);
     }
   }, [onClose, origin, resetZoom, ctl]);
 
@@ -557,7 +680,7 @@ export default function Lightbox({
       <JewelWear
         piece={pieceFor(product)}
         seed={seedOf(product.id)}
-        delay={prefersReduced() ? 0.1 : 1.1}
+        delay={prefersReduced() ? 0.1 : 0.45}
         getEl={() => imgs.current[idx.current]}
         ctl={ctl}
       />

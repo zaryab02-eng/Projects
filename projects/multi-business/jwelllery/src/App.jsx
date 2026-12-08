@@ -10,10 +10,21 @@ import ScrollProgress from "./components/ScrollProgress";
 import Home from "./pages/Home";
 import Collection from "./pages/Collection";
 import { ScrollTrigger } from "./lib/gsap";
-import { startSmooth, stopSmooth, scrollToTop, scrollToTarget } from "./lib/lenis";
+import {
+  startSmooth,
+  stopSmooth,
+  scrollToTop,
+  scrollToTarget,
+} from "./lib/lenis";
 
+// every page change starts at the top, and a refresh never reopens halfway down
 function ScrollToTop() {
   const { pathname } = useLocation();
+  useEffect(() => {
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+  }, []);
   useLayoutEffect(() => {
     scrollToTop();
     const id = requestAnimationFrame(() => ScrollTrigger.refresh());
@@ -27,12 +38,13 @@ function Smooth() {
   useEffect(() => {
     startSmooth();
     const onClick = (e) => {
+      if (e.defaultPrevented) return;
       const a = e.target.closest?.('a[href^="#"]');
       if (!a) return;
       const id = a.getAttribute("href");
       if (id.length > 1 && document.querySelector(id)) {
         e.preventDefault();
-        scrollToTarget(id);
+        scrollToTarget(id, id === "#visit" ? 0 : -64);
       }
     };
     document.addEventListener("click", onClick);

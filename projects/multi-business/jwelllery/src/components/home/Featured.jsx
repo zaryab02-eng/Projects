@@ -5,6 +5,7 @@ import SplitReveal from "../SplitReveal";
 import Placeholder from "../Placeholder";
 import Lightbox from "../Lightbox";
 import { getCatalog, categoryName } from "../../lib/catalog";
+import { preloadImages } from "../../lib/preload";
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const two = (n) => String(n).padStart(2, "0");
@@ -17,13 +18,15 @@ function Details({ product }) {
   ].filter(([, v]) => v);
   if (!rows.length) return null;
   return (
-    <dl className="flex gap-9">
+    <dl className="flex flex-wrap gap-x-8 gap-y-4 md:gap-x-9">
       {rows.map(([k, v]) => (
         <div key={k}>
-          <dt className="text-[0.6rem] uppercase tracking-[0.24em] text-gold/80">
+          <dt className="text-[0.64rem] uppercase tracking-[0.22em] text-gold/85">
             {k}
           </dt>
-          <dd className="mt-1 font-serif text-xl text-cream">{v}</dd>
+          <dd className="mt-1 font-serif text-[1.25rem] text-cream md:text-[1.35rem]">
+            {v}
+          </dd>
         </div>
       ))}
     </dl>
@@ -37,15 +40,16 @@ function Row({ product, index, categories, onOpen }) {
   const cover = product.images?.[0];
 
   return (
-    <article className="grid items-center gap-10 md:grid-cols-12 md:gap-8">
+    <article className="grid items-center gap-8 md:grid-cols-12 md:gap-8">
       {/* picture */}
       <div
-        className={`relative md:col-span-6 ${flip ? "md:col-start-7" : "md:col-start-1"}`}
+        className={`relative mx-auto w-full max-w-[26rem] md:col-span-6 md:max-w-none ${flip ? "md:col-start-7" : "md:col-start-1"}`}
       >
         <button
           ref={btn}
           type="button"
           onClick={open}
+          onPointerEnter={() => preloadImages(product.images)}
           aria-label={`View ${product.name}`}
           className="group relative block aspect-[4/5] w-full overflow-hidden bg-smoke"
         >
@@ -56,8 +60,9 @@ function Row({ product, index, categories, onOpen }) {
                   <img
                     src={cover}
                     alt={product.name}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition duration-[1400ms] group-hover:scale-105"
+                    loading={index === 0 ? "eager" : "lazy"}
+                    decoding="async"
+                    className="h-full w-full object-cover transition duration-[900ms] group-hover:scale-105"
                   />
                 ) : (
                   <Placeholder
@@ -78,32 +83,28 @@ function Row({ product, index, categories, onOpen }) {
       >
         <Reveal
           as="span"
-          className="block font-serif text-6xl leading-none text-gold/50 md:text-7xl"
+          className="block font-serif text-[3.5rem] leading-none text-gold/50 md:text-[4.5rem]"
         >
           {two(index + 1)}
         </Reveal>
-        <Reveal as="p" delay={100} className="eyebrow mt-6">
+        <Reveal as="p" delay={60} className="eyebrow mt-5 md:mt-6">
           {categoryName(categories, product.category)}
         </Reveal>
         <SplitReveal
           as="h3"
-          delay={150}
-          className="mt-3 font-serif text-4xl leading-tight text-cream md:text-5xl"
+          delay={100}
+          className="title-md mt-3 font-serif text-cream"
         >
           {product.name}
         </SplitReveal>
-        <div className="mt-7 w-16 hairline" />
-        <Reveal
-          as="p"
-          delay={200}
-          className="mt-7 max-w-md leading-[1.85] text-cream/70"
-        >
+        <div className="mt-6 w-16 hairline md:mt-7" />
+        <Reveal as="p" delay={140} className="body-text mt-6 max-w-md md:mt-7">
           {product.story ?? product.description}
         </Reveal>
-        <Reveal delay={260} className="mt-8">
+        <Reveal delay={180} className="mt-7 md:mt-8">
           <Details product={product} />
         </Reveal>
-        <Reveal delay={320} className="mt-10">
+        <Reveal delay={220} className="mt-8 md:mt-10">
           <button type="button" onClick={open} className="btn-gold">
             {product.images?.length > 1 ? "View photos" : "View piece"}
           </button>
@@ -125,7 +126,7 @@ export default function Featured() {
   return (
     <section
       id="signature"
-      className="relative scroll-mt-16 px-6 pb-28 md:px-10 md:pb-44"
+      className="relative scroll-mt-16 px-5 pb-24 sm:px-6 md:px-10 md:pb-40"
     >
       <div className="mx-auto max-w-[1200px]">
         <div className="text-center">
@@ -134,15 +135,15 @@ export default function Featured() {
           </Reveal>
           <SplitReveal
             as="h2"
-            delay={150}
-            className="mt-5 font-serif text-4xl text-cream md:text-6xl"
+            delay={100}
+            className="title-lg mt-5 font-serif text-cream"
           >
             Chosen with <em className="gold-text">care</em>
           </SplitReveal>
-          <div className="mx-auto mt-8 w-16 hairline" />
+          <div className="mx-auto mt-7 w-16 hairline md:mt-8" />
         </div>
 
-        <div className="mt-24 space-y-32 md:mt-36 md:space-y-52">
+        <div className="mt-16 space-y-24 md:mt-28 md:space-y-40">
           {items.map((p, i) => (
             <Row
               key={p.id}
@@ -159,7 +160,7 @@ export default function Featured() {
           ))}
         </div>
 
-        <Reveal className="mt-28 text-center md:mt-44">
+        <Reveal className="mt-24 text-center md:mt-40">
           <Link to="/collection" className="btn-gold">
             View the full collection
           </Link>

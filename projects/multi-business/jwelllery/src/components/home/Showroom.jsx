@@ -24,6 +24,7 @@ function Photo({
                 src={photo.src}
                 alt={photo.alt}
                 loading="lazy"
+                decoding="async"
                 onError={() => setOk(false)}
                 className="absolute inset-0 h-full w-full object-cover"
               />
@@ -60,7 +61,7 @@ function Photo({
         </div>
       </Reveal>
       {caption && (
-        <figcaption className="mt-3 hidden text-[0.62rem] uppercase tracking-[0.22em] text-cream/45 md:block">
+        <figcaption className="mt-3 hidden text-[0.64rem] uppercase tracking-[0.22em] text-cream/50 md:block">
           {photo.caption}
         </figcaption>
       )}
@@ -101,10 +102,10 @@ export default function Showroom() {
     <section
       ref={root}
       id="showroom"
-      className="relative scroll-mt-16 overflow-hidden border-t border-gold/15 px-6 py-28 md:px-10 md:py-48"
+      className="relative scroll-mt-16 overflow-hidden border-t border-gold/15 px-5 py-24 sm:px-6 md:px-10 md:py-40"
     >
       <div className="mx-auto max-w-[1200px]">
-        <div className="grid grid-cols-1 gap-y-16 md:grid-cols-12 md:gap-x-8 md:gap-y-0">
+        <div className="grid grid-cols-1 gap-y-14 md:grid-cols-12 md:gap-x-8 md:gap-y-0">
           {/* words */}
           <div className="min-w-0 md:col-span-5 md:col-start-8 md:row-start-1 md:pt-10">
             <Reveal as="p" className="eyebrow">
@@ -112,21 +113,21 @@ export default function Showroom() {
             </Reveal>
             <SplitReveal
               as="h2"
-              delay={120}
-              className="mt-5 font-serif text-4xl leading-[1.1] text-cream [text-wrap:balance] md:text-5xl"
+              delay={80}
+              className="title-md mt-5 font-serif text-cream"
             >
               {showroom.headingA}{" "}
               <em className="gold-text">{showroom.headingEm}</em>
             </SplitReveal>
-            <div className="mt-8 w-20 hairline" />
-            <div className="mt-8 space-y-5 text-[1.02rem] leading-[1.85] text-cream/75">
+            <div className="mt-7 w-20 hairline md:mt-8" />
+            <div className="body-text mt-7 space-y-5 md:mt-8">
               {showroom.paragraphs.map((t, i) => (
-                <Reveal key={i} as="p" delay={150 + i * 100}>
+                <Reveal key={i} as="p" delay={100 + i * 80}>
                   {t}
                 </Reveal>
               ))}
             </div>
-            <Reveal delay={400} className="mt-9">
+            <Reveal delay={260} className="mt-8 md:mt-9">
               <a href="#visit" className="btn-gold">
                 {showroom.linkText}
               </a>
@@ -139,7 +140,7 @@ export default function Showroom() {
             </div>
           </div>
 
-          <div className="relative z-10 -mt-24 min-w-0 md:col-span-3 md:col-start-9 md:row-start-2 md:mt-24 md:self-start">
+          <div className="relative z-10 -mt-20 min-w-0 md:col-span-3 md:col-start-9 md:row-start-2 md:mt-24 md:self-start">
             <div data-speed="7">
               <Photo photo={b} className="ml-auto w-[58%] md:ml-0 md:w-full" />
             </div>

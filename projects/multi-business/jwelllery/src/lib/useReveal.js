@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
-// Adds the class "is-in" when the element scrolls into view (once).
-export default function useReveal(threshold = 0.18) {
+// Adds the class "is-in" when the element scrolls into view (once). Starts a little before it appears.
+export default function useReveal(threshold = 0.1) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
@@ -17,7 +17,7 @@ export default function useReveal(threshold = 0.18) {
           io.disconnect();
         }
       },
-      { threshold, rootMargin: "0px 0px -6% 0px" }
+      { threshold, rootMargin: "0px 0px 6% 0px" },
     );
     io.observe(el);
     return () => io.disconnect();

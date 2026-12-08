@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { site } from "../config/site";
+import { scrollToTopSmooth, scrollToTarget } from "../lib/lenis";
 
 export default function Header() {
   const { pathname } = useLocation();
@@ -17,19 +18,34 @@ export default function Header() {
     return () => window.removeEventListener("scroll", on);
   }, []);
 
+  // tapping the page you are already on glides you back to the top;
+  // tapping another page opens it at the top (see ScrollToTop in App.jsx)
+  const goTop = (to) => (e) => {
+    if (pathname === to) {
+      e.preventDefault();
+      scrollToTopSmooth();
+    }
+  };
+
+  const goVisit = (e) => {
+    e.preventDefault();
+    scrollToTarget("#visit", 0);
+  };
+
   const link = ({ isActive }) =>
-    `transition-colors hover:text-gold ${isActive ? "text-gold-light" : "text-cream/80"}`;
+    `py-2 transition-colors hover:text-gold ${isActive ? "text-gold-light" : "text-cream/80"}`;
 
   return (
     <header
       className={`fixed inset-x-0 top-0 z-40 transition-all duration-500 ${
-        solid ? "bg-night/85 backdrop-blur-md" : "bg-transparent"
+        solid ? "bg-night/88 backdrop-blur-md" : "bg-transparent"
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between px-5 md:px-10">
+      <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between px-4 sm:px-6 md:px-10">
         <Link
           to="/"
-          className={`flex items-center gap-3 transition-opacity duration-700 ${
+          onClick={goTop("/")}
+          className={`flex items-center gap-3 transition-opacity duration-500 ${
             showBrand ? "opacity-100" : "pointer-events-none opacity-0"
           }`}
           aria-label={site.fullName}
@@ -39,7 +55,7 @@ export default function Header() {
               src="/logo.png"
               alt=""
               onError={() => setLogoOk(false)}
-              className="h-10 w-auto md:h-11"
+              className="h-9 w-auto sm:h-10 md:h-11"
             />
           ) : (
             <svg viewBox="0 0 64 64" className="h-7 w-7" aria-hidden="true">
@@ -52,20 +68,25 @@ export default function Header() {
               />
             </svg>
           )}
-          <span className="hidden font-serif text-[1.05rem] tracking-wide text-cream md:inline">
+          <span className="hidden font-serif text-[1.05rem] tracking-wide text-cream lg:inline">
             Gauri Shankar <span className="text-gold">·</span> Santosh Kumar
           </span>
         </Link>
-        <nav className="flex items-center gap-5 text-[0.68rem] uppercase tracking-[0.22em] md:gap-9 md:text-[0.7rem]">
-          <NavLink to="/" end className={link}>
+        <nav className="flex items-center gap-4 text-[0.66rem] uppercase tracking-[0.2em] sm:gap-7 sm:text-[0.7rem] sm:tracking-[0.22em] md:gap-9">
+          <NavLink to="/" end className={link} onClick={goTop("/")}>
             Home
           </NavLink>
-          <NavLink to="/collection" className={link}>
+          <NavLink
+            to="/collection"
+            className={link}
+            onClick={goTop("/collection")}
+          >
             Collection
           </NavLink>
           <a
             href="#visit"
-            className="text-cream/80 transition-colors hover:text-gold"
+            onClick={goVisit}
+            className="py-2 text-cream/80 transition-colors hover:text-gold"
           >
             Visit
           </a>

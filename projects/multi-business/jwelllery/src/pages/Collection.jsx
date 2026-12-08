@@ -51,24 +51,24 @@ export default function Collection() {
 
   return (
     <section className="pt-16">
-      <div className="mx-auto max-w-[1300px] px-5 pb-12 pt-14 text-center md:px-10 md:pb-16 md:pt-28">
+      <div className="mx-auto max-w-[1300px] px-5 pb-10 pt-12 text-center md:px-10 md:pb-14 md:pt-24">
         <p className="eyebrow">The Collection</p>
         <SplitReveal
           as="h1"
-          delay={100}
-          className="mt-5 font-serif text-5xl text-cream md:text-7xl"
+          delay={80}
+          className="title-xl mt-4 font-serif text-cream md:mt-5"
         >
           Every piece, <em className="gold-text">in detail</em>
         </SplitReveal>
-        <div className="mx-auto mt-8 w-20 hairline" />
+        <div className="mx-auto mt-7 w-20 hairline md:mt-8" />
       </div>
 
       {/* category tabs + search */}
       <div className="sticky top-16 z-30 bg-night/90 backdrop-blur-md">
         <div className="hairline opacity-60" />
-        <div className="mx-auto flex max-w-[1300px] flex-col gap-4 px-5 py-4 md:flex-row md:items-center md:justify-between md:gap-10 md:px-10">
+        <div className="mx-auto flex max-w-[1300px] flex-col gap-3 px-5 py-3.5 md:flex-row md:items-center md:justify-between md:gap-10 md:px-10 md:py-4">
           <div
-            className="no-scrollbar -mx-5 flex gap-7 overflow-x-auto px-5 md:mx-0 md:gap-9 md:px-0"
+            className="no-scrollbar -mx-5 flex gap-6 overflow-x-auto px-5 md:mx-0 md:gap-9 md:px-0"
             role="tablist"
             aria-label="Categories"
           >
@@ -78,10 +78,10 @@ export default function Collection() {
                 role="tab"
                 aria-selected={cat === c.id}
                 onClick={() => setCat(c.id)}
-                className={`shrink-0 whitespace-nowrap border-b pb-1.5 text-[0.7rem] uppercase tracking-[0.22em] transition-colors ${
+                className={`shrink-0 whitespace-nowrap border-b py-1.5 text-[0.72rem] uppercase tracking-[0.2em] transition-colors ${
                   cat === c.id
                     ? "border-gold text-gold-light"
-                    : "border-transparent text-cream/60 hover:text-cream"
+                    : "border-transparent text-cream/65 hover:text-cream"
                 }`}
               >
                 {c.name}
@@ -107,15 +107,15 @@ export default function Collection() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search by name, metal or purity"
-              className="w-full border-0 border-b border-gold/30 bg-transparent py-2 pl-8 pr-2 text-[0.9rem] text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none focus:ring-0"
+              className="w-full border-0 border-b border-gold/30 bg-transparent py-2 pl-8 pr-2 text-[1rem] text-cream placeholder:text-cream/45 focus:border-gold focus:outline-none focus:ring-0 md:text-[0.92rem]"
             />
           </label>
         </div>
         <div className="hairline opacity-60" />
       </div>
 
-      <div className="mx-auto max-w-[1300px] px-4 pb-32 pt-10 md:px-10 md:pt-14">
-        <p className="mb-12 text-[0.68rem] uppercase tracking-[0.22em] text-cream/45 md:mb-16">
+      <div className="mx-auto max-w-[1300px] px-4 pb-28 pt-9 sm:px-6 md:px-10 md:pb-36 md:pt-14">
+        <p className="mb-9 text-[0.7rem] uppercase tracking-[0.22em] text-cream/50 md:mb-14">
           {shown.length} {shown.length === 1 ? "piece" : "pieces"}
           {filtered && (
             <button
@@ -129,7 +129,7 @@ export default function Collection() {
 
         <div
           key={cat}
-          className="grid grid-cols-2 gap-x-4 gap-y-16 md:grid-cols-3 md:gap-x-10 md:gap-y-28"
+          className="grid grid-cols-2 gap-x-3 gap-y-12 sm:gap-x-5 md:grid-cols-3 md:gap-x-8 md:gap-y-20"
         >
           {shown.map((p, i) => (
             <ProductTile
@@ -143,8 +143,8 @@ export default function Collection() {
         </div>
 
         {shown.length === 0 && (
-          <div className="py-24 text-center">
-            <p className="font-serif text-2xl text-cream/70">
+          <div className="py-20 text-center">
+            <p className="font-serif text-2xl text-cream/75">
               No pieces match your search.
             </p>
             <button onClick={clear} className="btn-gold mt-8">

@@ -4,15 +4,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        night: "#060606",
-        coal: "#0e0d0b",
+        night: "#0a0908",
+        coal: "#100f0d",
         smoke: "#1a1814",
         gold: {
           DEFAULT: "#C9A24B",
-          light: "#EBD497",
+          light: "#E8D29A",
           deep: "#8A6A22",
         },
-        cream: "#EFE6D2",
+        cream: "#E6DCC6",
       },
       fontFamily: {
         serif: ['"Cormorant Garamond"', "Georgia", "serif"],

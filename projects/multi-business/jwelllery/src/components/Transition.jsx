@@ -20,9 +20,15 @@ export default function Transition() {
     const el = root.current;
     const line = el.querySelector(".t-line");
     gsap.set(el, { display: "flex", yPercent: 0 });
-    const tl = gsap.timeline({ onComplete: () => gsap.set(el, { display: "none" }) });
-    tl.fromTo(line, { scaleX: 0 }, { scaleX: 1, duration: 0.55, ease: "power2.inOut" }, 0)
-      .to(el, { yPercent: -100, duration: 0.85, ease: "expo.inOut" }, 0.45);
+    const tl = gsap.timeline({
+      onComplete: () => gsap.set(el, { display: "none" }),
+    });
+    tl.fromTo(
+      line,
+      { scaleX: 0 },
+      { scaleX: 1, duration: 0.4, ease: "power2.inOut" },
+      0,
+    ).to(el, { yPercent: -100, duration: 0.65, ease: "expo.inOut" }, 0.3);
     return () => tl.kill();
   }, [pathname]);
 

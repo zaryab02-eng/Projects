@@ -11,7 +11,7 @@ function split(node, ctr) {
       const n = ctr.n++;
       return (
         <span key={i} className="w">
-          <span className="wi" style={{ "--wd": `${n * 80}ms` }}>
+          <span className="wi" style={{ "--wd": `${n * 55}ms` }}>
             {part}
           </span>
         </span>
@@ -25,7 +25,7 @@ function split(node, ctr) {
     const n = ctr.n++;
     return (
       <span className="w">
-        <span className="wi" style={{ "--wd": `${n * 80}ms` }}>
+        <span className="wi" style={{ "--wd": `${n * 55}ms` }}>
           {node}
         </span>
       </span>
@@ -34,10 +34,21 @@ function split(node, ctr) {
   return node;
 }
 
-export default function SplitReveal({ as: Tag = "h2", delay = 0, className = "", children, ...rest }) {
-  const ref = useReveal(0.3);
+export default function SplitReveal({
+  as: Tag = "h2",
+  delay = 0,
+  className = "",
+  children,
+  ...rest
+}) {
+  const ref = useReveal(0.2);
   return (
-    <Tag ref={ref} className={`split ${className}`} style={{ "--base": `${delay}ms` }} {...rest}>
+    <Tag
+      ref={ref}
+      className={`split ${className}`}
+      style={{ "--base": `${delay}ms` }}
+      {...rest}
+    >
       {split(children, { n: 0 })}
     </Tag>
   );

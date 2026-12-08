@@ -43,7 +43,7 @@ const act = { a: 0 }; // highest visibility of any jewel this frame (puts the la
 function heroEval(s, vw, vh, now, calm) {
   const r = s.el.getBoundingClientRect();
   const p = calm ? 0.3 : clamp01(-r.top / Math.max(1, r.height - vh));
-  const ready = ramp(now - s.readyAt, 0, 1500);
+  const ready = ramp(now - s.readyAt, 0, 1100);
   const phone = vw < 768;
   const t = now / 1000;
   const base = phone
@@ -110,7 +110,7 @@ function hookEval(s, vw, vh, now, item, calm) {
     st.key = key;
     st.t0 = null;
     st.sparked = false;
-    s.readyAt = now + 850;
+    s.readyAt = now + 400;
   }
   const r = s.el.getBoundingClientRect();
   if (!r.width) return null;
@@ -138,7 +138,7 @@ function hookEval(s, vw, vh, now, item, calm) {
     st.sy = clamp(r.bottom + size * 0.4, size * 0.5, vh - size * 0.5);
   }
 
-  const T = calm ? 1 : 2000;
+  const T = calm ? 1 : 1250;
   const k = clamp01((now - st.t0) / T);
   const u = 1 - Math.pow(1 - k, 3); // quick at first, slow as it lands
   // a gentle bow in the path, so it travels in an arc along the slant
@@ -346,7 +346,7 @@ function Piece({ slot, item, calm }) {
       }
     }
 
-    // arrival: a flash of extra shine and a burst of sparkles
+    // arrival: a gentle flash of extra shine and a burst of sparkles
     if (e.arrive && !slot.state.sparked) {
       slot.state.sparked = true;
       if (!calm) {
@@ -355,9 +355,9 @@ function Piece({ slot, item, calm }) {
       }
     }
     if (st.flash > 0) {
-      st.flash = Math.max(0, st.flash - dt * 0.9);
+      st.flash = Math.max(0, st.flash - dt * 1.1);
       for (const m of mats.current)
-        m.envMapIntensity = (m.userData.env ?? 1.4) * (1 + st.flash * 1.8);
+        m.envMapIntensity = (m.userData.env ?? 1.4) * (1 + st.flash * 0.9);
     }
   });
 
@@ -423,7 +423,7 @@ function Manager({ calm }) {
     if (window.matchMedia("(pointer: fine)").matches)
       window.addEventListener("mousemove", move, { passive: true });
     const off = onSlotsChange(check);
-    const pre = window.setTimeout(() => showpieces.forEach(preloadPiece), 1500);
+    const pre = window.setTimeout(() => showpieces.forEach(preloadPiece), 800);
     return () => {
       window.removeEventListener("scroll", check);
       window.removeEventListener("resize", check);
@@ -439,6 +439,9 @@ function Manager({ calm }) {
     let waiting = false;
     for (const s of getSlots()) {
       if (s.state.want && (!s.state.loaded || now < s.readyAt + 1600))
+        waiting = true;
+      // a viewer ring that has not started flying yet (photo still loading): keep drawing
+      if (s.mode === "hook" && s.state.t0 == null && now < s.readyAt + 8000)
         waiting = true;
     }
     if (act.a < 0.003 && !waiting) {
