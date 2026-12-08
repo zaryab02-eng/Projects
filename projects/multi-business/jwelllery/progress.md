@@ -1,0 +1,79 @@
+## Update 8 Dec 2026 (Home redesign, 3D ring that "wears" the photo, viewer fixes)
+
+- Owner feedback: the earlier 3D jewels felt random, the "Turn it. Look closer." spinning section had nothing to do with selling, and jewels should not appear automatically in the Collection. They wanted the hero kept, jewels used with a clear purpose, and a ring that flies in and fits on the corner of a product photo only when the visitor taps a piece.
+- **Hero:** now a tall section with a sticky screen. The ring grows from small to large, turns, and on computers slides right then left while two short sentences appear beside it (draft wording). Its path is `heroEval` in `Floaters.jsx`.
+- **The ring in the photo viewer:** when a piece is tapped (Signature pieces or Collection), the photo grows to the viewer, then a small ring flies in diagonally from the photo's bottom-left to its top-right corner (growing, spinning, tiny wobble on landing, sparkles). It flies in again for each photo swiped to, hides while zoomed and when the viewer closes. Size is about 22% of the photo's width (44-64px phones, 44-96px computers). Path is `hookEval` in `Floaters.jsx`. The 3D layer now sits above the viewer (`zIndex: 60`).
+- **Viewer photo size:** on phones the photo is limited to about 78% of the width and 80% of the height (computers 70% / 88%), so it no longer fills the screen.
+- **Glow bubble removed** from all 3D jewels. Sparkles kept.
+- **Home is now:** Hero, The house (centred story and four offerings), Signature pieces (alternating picture and words rows, tap opens the viewer), The showroom, Explore. No jewels in the page itself, only in the Hero and the viewer.
+- **Collection:** category tabs (scroll sideways on phones) + search, bigger spacing, no jewels in the grid. Tapping a tile opens the viewer.
+- **Removed:** "Turn it. Look closer." section (`Showcase3D.jsx`, `ShowcaseScene.jsx`), words band (`Marquee.jsx`), `GoldDust.jsx`, corner bookmark jewels (`JewelChapter`, `JewelHook`). Silk waves now only in the Footer.
+- **Data:** `models3d.js` now has `hookScale`, `byId`, `pieceFor(product)` (necklaces get the necklace, others get a ring, stable per product) and `seedOf(id)`. The `text` and `pinScale` fields are gone.
+- New or changed files: `lib/slots.js`, `components/JewelSlot.jsx` (JewelHero, JewelWear), `three/Floaters.jsx`, `Hero.jsx`, `Lightbox.jsx`, `ProductTile.jsx`, `pages/Home.jsx`, `pages/Collection.jsx`, `home/About.jsx`, `home/Featured.jsx`, `home/Showroom.jsx`, `home/Explore.jsx`, `data/models3d.js`, `WEBSITE-README.md`.
+- Not yet run through `npm run build` or checked on a real phone after this update.
+- Still to do:
+  - [ ] Run `npm run build` and test on a real phone (hero scroll story, photo size in the viewer, where the ring lands, speed of the 3D)
+  - [ ] Delete the removed files from the folder (see WEBSITE-README section 3)
+  - [ ] Owner to approve the Hero scroll sentences, "The house" text and showroom wording
+  - [ ] Owner to send 3 showroom photos (`public/showroom/showroom-1.jpg`, `-2.jpg`, `-3.jpg`)
+  - [ ] Owner to check the licence of each 3D model (add a credit line in the Footer if any is CC-BY)
+  - [ ] Decide whether to keep the necklace model (thin strand) or swap it for a fuller one
+  - [ ] Add real products and photos (`public/products/`), or connect the admin app (see WEBSITE-README section 7)
+  - [ ] Put it on GitHub and Cloudflare Pages
+
+## Update 7 Dec 2026 (later: scroll-driven jewels, new hero stage, showroom section)
+
+- Owner feedback: the hero ring was too big and badly placed on phones, and the other jewels were only a toy at the bottom. They wanted jewels that move with the scroll on both computers and phones, arriving like bookmarks with a spark and then fading, plus a new business/showroom block with photos.
+- **Hero redesigned:** the ring now lives in a fixed stage box (phones: centred above the words; computers: right side, vertically centred) with a soft gold halo, a thin orbit line with a travelling light, and a ground glow. Three-quarter angle, follows the mouse a little on computers, fades out as the Hero scrolls away. Hero name size reduced so words and ring never overlap.
+- **One page-wide 3D layer** (`three/Floaters.jsx`, replaces `HeroRing.jsx`, which should be deleted). Sections leave notes (`JewelSlot` / `JewelChapter`, stored in `lib/slots.js`) and the layer draws the jewel there. Chapter bookmarks float up to the top-right corner when their section arrives (spark burst, flash of shine, slow twinkle), stay while the section is on screen, then fade away. Pieces: royal (hero), solitaire (Our story), floral (Showroom), engagement (Signature pieces and Collection title), necklace (Explore, bigger because it is a thin strand). The layer stops drawing when nothing is on screen.
+- **New Home section "The showroom"** (`home/Showroom.jsx`, words and photo paths in `data/showroom.js`): 3 photos that drift at different speeds on scroll, overlapping on phones. Quiet arch drawing shows until real photos are added to `public/showroom/`.
+- **New:** `home/Marquee.jsx` (big outlined words slide sideways as you scroll, between Showroom and Signature pieces) and `ScrollProgress.jsx` (thin gold progress line at the top).
+- "Turn it. Look closer." section kept; its canvas now frees memory when far away.
+- Home order is now: Hero, Our story, The showroom, words band, Signature pieces, Turn it, Explore.
+- Checked with `npm run build` and a headless browser at desktop and phone sizes (hero, each corner jewel, showroom, Collection, no console errors). Not yet checked on a real phone.
+- New files: `src/lib/slots.js`, `src/components/JewelSlot.jsx`, `FloatersMount.jsx`, `ScrollProgress.jsx`, `three/Floaters.jsx`, `home/Showroom.jsx`, `home/Marquee.jsx`, `src/data/showroom.js`, `public/showroom/` (folder).
+- Files changed: `Hero.jsx`, `pages/Home.jsx`, `pages/Collection.jsx`, `App.jsx`, `home/About.jsx`, `home/Featured.jsx`, `home/Explore.jsx`, `home/Showcase3D.jsx`, `three/Studio.jsx`, `data/models3d.js` (no more `heroPiece`; added `pinScale`), `WEBSITE-README.md`.
+- Deleted: `src/components/three/HeroRing.jsx`.
+- Docs: `WEBSITE-README.md` updated (new "How the 3D works" section, jewel placement table, showroom, folder map, troubleshooting).
+- Still to do:
+  - [ ] Test on a real phone (hero size, corner jewels, speed of the 3D, showroom overlap)
+  - [ ] Owner to send 3 showroom photos (`public/showroom/showroom-1.jpg`, `-2.jpg`, `-3.jpg`) and approve or rewrite the showroom wording (`data/showroom.js`)
+  - [ ] Owner to check the licence of each 3D model (add a credit line in the Footer if any is CC-BY)
+  - [ ] Owner to approve the 3D section wording (names and sentences in `models3d.js`)
+  - [ ] Decide whether to keep the necklace model (thin strand, looks small as a corner bookmark) or swap it for a fuller one
+  - [ ] Optional: liquid ripple transition between photos in the viewer (not built)
+  - [ ] Optional: replace the 3D pieces with the owner's real CAD pieces later (same `.glb` format, same `models3d.js`)
+
+## Update 7 Dec 2026 (3D ring, 3D showpieces, premium motion upgrade)
+
+- Added Three.js (`three`, `@react-three/fiber` v8, `@react-three/drei` v9) and Lenis (smooth scroll). `npm run build` passes.
+- **3D models:** 5 free `.glb` files downloaded by the owner were compressed with gltf-transform (meshopt, webp textures) from about 44 MB total to about 1.5 MB total, and put in `public/models/`: `solitaire`, `royal-ring`, `engagement`, `floral-ring`, `necklace`. The red display bust was removed from the necklace file. The engagement ring needed a fix (line-strip parts removed) before it could be compressed. The necklace is a thin strand, not a full necklace.
+- **Hero:** a floating gold ring (the Royal Diamond Ring) with studio-style reflections, sparkles and mouse follow. (Replaced by the redesigned hero stage in the later update above.)
+- **New Home section "Turn it. Look closer."** (`home/Showcase3D.jsx`): drag to spin 5 pieces, switch with a list (chips on phones), smooth swap between pieces, "Ask for a similar design" WhatsApp button, labelled "3D preview, for illustration". Loads only near the screen, pauses when off screen. Hidden on devices without WebGL.
+- **Photo viewer (`Lightbox.jsx`) rebuilt:** the photo grows out of its tile and flies back on close; swipe between photos; pinch, double-tap or double-click zoom; trackpad pinch; drag to move when zoomed; page behind is frozen.
+- **Collection tiles:** tilt toward the mouse, gold light follows it, shine sweep on hover.
+- **Whole site:** smooth scrolling (Lenis, synced with GSAP ScrollTrigger), logo loading screen (once per visit), gold page curtain between Home and Collection, word-by-word heading reveals (`SplitReveal`), gold cursor (computers), film grain, light streak on gold buttons. All of it switches off for "reduce motion".
+- New files: `src/components/three/Studio.jsx`, `three/ShowcaseScene.jsx`, `home/Showcase3D.jsx`, `Loader.jsx`, `Transition.jsx`, `Cursor.jsx`, `SplitReveal.jsx`, `src/lib/lenis.js`, `lib/intro.js`, `lib/device.js`, `src/data/models3d.js`, `public/models/*.glb`.
+- Files changed: `package.json` (new packages), `vite.config.js` (dev server open to phone, 3D in its own chunk), `src/index.css`, `src/App.jsx`, `src/pages/Home.jsx`, `src/pages/Collection.jsx`, `src/components/Hero.jsx`, `ProductTile.jsx`, `Lightbox.jsx`, `home/Featured.jsx`, `home/About.jsx`, `home/Explore.jsx`, `WEBSITE-README.md`.
+- To install: copy the files, run `npm install`, then `npm run dev`. To test on a phone: same Wi-Fi, open the `Network:` address that `npm run dev` prints.
+
+## Update 28 Nov 2026 (new project: Gauri Shankar Prasad Saraf & Santosh Kumar Jewellers)
+
+- New, separate website project `gspsk-website` (jewellery, black and gold). Not connected to Firebase / the admin app yet.
+- Stack: React + Vite + Tailwind + React Router + GSAP. `npm run build` passes.
+- Two pages. **Home:** hero with animated silk waves, "Our story" (draft text), "Signature pieces" (3-4 chosen pieces, picture one side and text the other, scroll animations), "Explore" (category list). **Collection:** search bar + category dropdown, grid with metal / purity / weight, full-screen photo viewer with swipe and a WhatsApp enquiry per piece.
+- **Later on 28 Nov (motion upgrade):** added GSAP (+ ScrollTrigger). Hero now has a slow ~4 s opening sequence (waves unfurl, logo, letter-spaced tagline, name rises from a mask), gold dust, scroll-away and mouse drift. Silk waves slowed to 40-67 s cycles. Signature pieces: on computers the section pins and scrolling turns through the 4 pieces (picture reveal + text swap + counter); on phones it is a sideways swipe, one piece per screen (no more stacked blocks). Fade-ins slowed (1.8 s). Navbar logo hides on top of Home (the Hero shows the logo).
+- Files changed: `src/components/Hero.jsx`, `Silk.jsx`, `Header.jsx`, `GoldDust.jsx` (new), `home/Featured.jsx`, `src/lib/gsap.js` (new), `src/index.css`, `package.json` (gsap added), `WEBSITE-README.md`.
+- Logo: `public/logo.png` (GRS monogram) used in the navbar; a diamond icon shows if the file is missing.
+- Business details live in `src/config/site.js`; products in `src/data/products.js` (12 samples, 4 marked `featured`, no photos yet).
+- Business facts: Ghantaghar, Gopi Gali, Bade Kajipur, Diwan Dayaram, Gorakhpur 273005, UP. Phone 099565 62120 (WhatsApp assumed same number).
+- Docs: `WEBSITE-README.md` inside `gspsk-website` rewritten for the two-page structure.
+- Still to do:
+  - [ ] Owner to approve or rewrite the "Our story" text, tagline and the four offerings
+  - [ ] Add real products and photos (`public/products/`); mark 3-4 as `featured` with a `story`
+  - [ ] Confirm the WhatsApp number, showroom hours, extras such as year established or BIS hallmark
+  - [ ] Check on a real phone and a computer
+  - [ ] Put it on GitHub and Cloudflare Pages
+  - [ ] Later: admin app support for several photos, `purity`, `weight`, `featured`, `story` (keep `image` for Natusz), then site id `gspsk`
+
+- Note (28 Nov): after copying the GSAP files, run `npm install` (or `npm install gsap react-router-dom`) or Vite shows "Failed to resolve import gsap". Added to WEBSITE-README troubleshooting.
