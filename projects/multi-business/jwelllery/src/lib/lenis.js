@@ -39,6 +39,12 @@ export function scrollToTopSmooth() {
   else window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+// glide to a given scroll position in pixels (used by the dots in Signature pieces)
+export function scrollToY(y, duration = 1.2) {
+  if (lenis) lenis.scrollTo(y, { duration, force: true });
+  else window.scrollTo({ top: y, behavior: "smooth" });
+}
+
 export function scrollToTarget(target, offset = -64) {
   if (lenis) lenis.scrollTo(target, { offset, duration: 1.2 });
   else document.querySelector(target)?.scrollIntoView({ behavior: "smooth" });

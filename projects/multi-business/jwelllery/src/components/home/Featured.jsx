@@ -1,11 +1,21 @@
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Reveal from "../Reveal";
 import SplitReveal from "../SplitReveal";
 import Placeholder from "../Placeholder";
 import Lightbox from "../Lightbox";
+import { gsap } from "../../lib/gsap";
+import { scrollToY } from "../../lib/lenis";
+import { prefersReduced } from "../../lib/device";
 import { getCatalog, categoryName } from "../../lib/catalog";
 import { preloadImages } from "../../lib/preload";
+
+// How much scrolling each piece gets (in screen heights x 100). Bigger = slower story.
+const UNIT = 85;
+
+const SHOW = "inset(0% 0% 0% 0%)";
+const HIDE_BOTTOM = "inset(100% 0% 0% 0%)"; // picture not yet shown (it grows up from the bottom)
+const HIDE_TOP = "inset(0% 0% 100% 0%)"; // picture wiped away upward
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const two = (n) => String(n).padStart(2, "0");
@@ -18,13 +28,13 @@ function Details({ product }) {
   ].filter(([, v]) => v);
   if (!rows.length) return null;
   return (
-    <dl className="flex flex-wrap gap-x-8 gap-y-4 md:gap-x-9">
+    <dl className="flex justify-center gap-7 md:justify-start md:gap-9">
       {rows.map(([k, v]) => (
         <div key={k}>
-          <dt className="text-[0.64rem] uppercase tracking-[0.22em] text-gold/85">
+          <dt className="text-[0.6rem] uppercase tracking-[0.22em] text-gold/85 md:text-[0.64rem]">
             {k}
           </dt>
-          <dd className="mt-1 font-serif text-[1.25rem] text-cream md:text-[1.35rem]">
+          <dd className="mt-1 font-serif text-[1.1rem] text-cream md:text-[1.3rem]">
             {v}
           </dd>
         </div>
@@ -33,84 +43,106 @@ function Details({ product }) {
   );
 }
 
-function Row({ product, index, categories, onOpen }) {
+// One piece. In the story, all pieces sit on top of each other and the scroll swaps them.
+function Slide({ product, index, categories, onOpen, reduce }) {
   const btn = useRef(null);
   const flip = index % 2 === 1;
   const open = () => onOpen(product, btn.current.getBoundingClientRect());
   const cover = product.images?.[0];
+  const label = product.images?.length > 1 ? "View photos" : "View piece";
 
   return (
-    <article className="grid items-center gap-8 md:grid-cols-12 md:gap-8">
-      {/* picture */}
+    <div
+      className={`f-layer ${
+        reduce
+          ? "relative flex min-h-[88svh] items-center py-10"
+          : `absolute inset-0 flex items-center ${index > 0 ? "invisible" : ""}`
+      }`}
+    >
+      {/* big outlined number behind everything */}
       <div
-        className={`relative mx-auto w-full max-w-[26rem] md:col-span-6 md:max-w-none ${flip ? "md:col-start-7" : "md:col-start-1"}`}
+        className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden opacity-40"
+        aria-hidden="true"
       >
-        <button
-          ref={btn}
-          type="button"
-          onClick={open}
-          onPointerEnter={() => preloadImages(product.images)}
-          aria-label={`View ${product.name}`}
-          className="group relative block aspect-[4/5] w-full overflow-hidden bg-smoke"
-        >
-          <Reveal className="absolute inset-0">
-            <div className="unveil h-full w-full">
-              <div className="unveil-inner h-full w-full">
-                {cover ? (
-                  <img
-                    src={cover}
-                    alt={product.name}
-                    loading={index === 0 ? "eager" : "lazy"}
-                    decoding="async"
-                    className="h-full w-full object-cover transition duration-[900ms] group-hover:scale-105"
-                  />
-                ) : (
-                  <Placeholder
-                    category={product.category}
-                    metal={product.metal}
-                  />
-                )}
-              </div>
-            </div>
-          </Reveal>
-          <span className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-gold/20" />
-        </button>
+        <span className="f-num outline-num select-none font-serif leading-none text-[min(70vw,42svh)] md:text-[min(34vw,64svh)]">
+          {two(index + 1)}
+        </span>
       </div>
 
-      {/* words */}
-      <div
-        className={`md:col-span-5 ${flip ? "md:col-start-1 md:row-start-1" : "md:col-start-8"}`}
-      >
-        <Reveal
-          as="span"
-          className="block font-serif text-[3.5rem] leading-none text-gold/50 md:text-[4.5rem]"
+      <div className="relative mx-auto grid w-full max-w-[1200px] grid-cols-1 items-center justify-items-center gap-6 px-5 pb-16 pt-[4.5rem] sm:px-6 md:grid-cols-12 md:justify-items-stretch md:gap-8 md:px-10 md:pb-12 md:pt-16">
+        {/* the arch picture */}
+        <div
+          className={`f-arch-wrap md:col-span-5 md:row-start-1 md:justify-self-center ${
+            flip ? "md:col-start-8" : "md:col-start-1"
+          }`}
         >
-          {two(index + 1)}
-        </Reveal>
-        <Reveal as="p" delay={60} className="eyebrow mt-5 md:mt-6">
-          {categoryName(categories, product.category)}
-        </Reveal>
-        <SplitReveal
-          as="h3"
-          delay={100}
-          className="title-md mt-3 font-serif text-cream"
+          <div className="relative w-[min(34svh,72vw)] md:w-[min(48svh,34vw)]">
+            <span className="f-frame pointer-events-none absolute -inset-2.5 rounded-t-[999px] border border-gold/35 md:-inset-3.5" />
+            <button
+              ref={btn}
+              type="button"
+              onClick={open}
+              onPointerEnter={() => preloadImages(product.images)}
+              aria-label={`View ${product.name}`}
+              className="group relative block aspect-[4/5] w-full overflow-hidden rounded-t-[999px] bg-smoke"
+            >
+              <div className="f-clip h-full w-full">
+                <div className="f-pic h-full w-full will-change-transform">
+                  {cover ? (
+                    <img
+                      src={cover}
+                      alt={product.name}
+                      loading={index < 2 ? "eager" : "lazy"}
+                      decoding="async"
+                      className="h-full w-full object-cover transition duration-[900ms] group-hover:scale-105"
+                    />
+                  ) : (
+                    <Placeholder
+                      category={product.category}
+                      metal={product.metal}
+                    />
+                  )}
+                </div>
+              </div>
+              <span className="pointer-events-none absolute inset-0 rounded-t-[999px] ring-1 ring-inset ring-gold/25" />
+              <span className="f-fade pointer-events-none absolute inset-x-0 bottom-4 flex justify-center md:hidden">
+                <span className="bg-night/70 px-4 py-2 text-[0.6rem] uppercase tracking-[0.22em] text-gold-light backdrop-blur">
+                  {label}
+                </span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* the words */}
+        <div
+          className={`f-txt text-center md:col-span-5 md:text-left ${
+            flip ? "md:col-start-1 md:row-start-1" : "md:col-start-7"
+          }`}
         >
-          {product.name}
-        </SplitReveal>
-        <div className="mt-6 w-16 hairline md:mt-7" />
-        <Reveal as="p" delay={140} className="body-text mt-6 max-w-md md:mt-7">
-          {product.story ?? product.description}
-        </Reveal>
-        <Reveal delay={180} className="mt-7 md:mt-8">
-          <Details product={product} />
-        </Reveal>
-        <Reveal delay={220} className="mt-8 md:mt-10">
-          <button type="button" onClick={open} className="btn-gold">
-            {product.images?.length > 1 ? "View photos" : "View piece"}
-          </button>
-        </Reveal>
+          <p className="f-fade eyebrow">
+            {categoryName(categories, product.category)}
+          </p>
+          <h3 className="title-md mt-2 font-serif text-cream md:mt-3">
+            <span className="block overflow-hidden pb-[0.14em]">
+              <span className="f-name block">{product.name}</span>
+            </span>
+          </h3>
+          <div className="f-fade mx-auto mt-4 w-14 hairline md:mx-0 md:mt-6 md:w-16" />
+          <p className="f-fade body-text mx-auto mt-4 max-w-md overflow-hidden [-webkit-box-orient:vertical] [-webkit-line-clamp:2] [display:-webkit-box] [@media(max-height:640px)]:hidden md:mx-0 md:mt-6 md:overflow-visible md:[display:block]">
+            {product.story ?? product.description}
+          </p>
+          <div className="f-fade mt-5 md:mt-8">
+            <Details product={product} />
+          </div>
+          <div className="f-fade mt-8 hidden md:block">
+            <button type="button" onClick={open} className="btn-gold">
+              {label}
+            </button>
+          </div>
+        </div>
       </div>
-    </article>
+    </div>
   );
 }
 
@@ -120,35 +152,202 @@ export default function Featured() {
     () => products.filter((p) => p.featured).slice(0, 4),
     [products],
   );
+  const N = items.length;
   const [open, setOpen] = useState(null);
-  if (items.length === 0) return null;
+  const [active, setActive] = useState(0);
+  const wrap = useRef(null);
+  const trigger = useRef(null);
+  const reduce = useRef(prefersReduced()).current;
+
+  useLayoutEffect(() => {
+    if (reduce || N === 0) return;
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const layers = gsap.utils.toArray(".f-layer", wrap.current);
+
+      // The story: progress 0 to 1 over the tall section. Piece i is "centred" at time i + 0.5.
+      const tl = gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: {
+          trigger: wrap.current,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 0.6,
+          onUpdate: (self) => {
+            const i = Math.min(N - 1, Math.floor(self.progress * N));
+            setActive((p) => (p === i ? p : i));
+          },
+        },
+      });
+      trigger.current = tl.scrollTrigger;
+
+      layers.forEach((layer, i) => {
+        const $ = gsap.utils.selector(layer);
+        const clip = $(".f-clip")[0];
+        const pic = $(".f-pic")[0];
+        const frame = $(".f-frame")[0];
+        const num = $(".f-num")[0];
+        const name = $(".f-name")[0];
+        const fades = $(".f-fade");
+        const dir = i % 2 ? 1 : -1;
+
+        // coming in (the first piece is already there)
+        if (i > 0) {
+          const s = i - 0.14;
+          tl.fromTo(
+            layer,
+            { autoAlpha: 0 },
+            { autoAlpha: 1, duration: 0.04 },
+            s,
+          )
+            .fromTo(
+              clip,
+              { clipPath: HIDE_BOTTOM },
+              { clipPath: SHOW, duration: 0.36, ease: "power2.out" },
+              s,
+            )
+            .fromTo(
+              pic,
+              { scale: 1.35 },
+              { scale: 1, duration: 0.42, ease: "power2.out" },
+              s,
+            )
+            .fromTo(
+              frame,
+              { opacity: 0, scale: 0.9 },
+              { opacity: 1, scale: 1, duration: 0.3, ease: "power2.out" },
+              s + 0.06,
+            )
+            .fromTo(
+              num,
+              { opacity: 0, xPercent: dir * 30 },
+              { opacity: 1, xPercent: 0, duration: 0.36, ease: "power2.out" },
+              s + 0.04,
+            )
+            .fromTo(
+              name,
+              { yPercent: 115 },
+              { yPercent: 0, duration: 0.26, ease: "power3.out" },
+              i,
+            )
+            .fromTo(
+              fades,
+              { opacity: 0, y: 26 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 0.24,
+                stagger: 0.05,
+                ease: "power2.out",
+              },
+              i + 0.02,
+            );
+        }
+
+        // going out (the last piece stays)
+        if (i < N - 1) {
+          const o = i + 0.72;
+          tl.fromTo(
+            clip,
+            { clipPath: SHOW },
+            {
+              clipPath: HIDE_TOP,
+              duration: 0.26,
+              ease: "power2.in",
+              immediateRender: false,
+            },
+            o,
+          )
+            .to(
+              pic,
+              { scale: 1.12, yPercent: -6, duration: 0.26, ease: "power2.in" },
+              o,
+            )
+            .to(frame, { opacity: 0, scale: 1.06, duration: 0.2 }, o)
+            .to(num, { opacity: 0, xPercent: -dir * 30, duration: 0.24 }, o)
+            .to(name, { yPercent: -115, duration: 0.2, ease: "power2.in" }, o)
+            .to(
+              fades,
+              { opacity: 0, y: -20, duration: 0.18, stagger: 0.03 },
+              o - 0.02,
+            )
+            .to(layer, { autoAlpha: 0, duration: 0.02 }, i + 0.97);
+        }
+      });
+
+      // the first piece arrives as the story comes into view
+      const first = layers[0];
+      const st = {
+        trigger: wrap.current,
+        start: "top 75%",
+        once: true,
+      };
+      gsap.fromTo(
+        first.querySelector(".f-arch-wrap"),
+        { y: 70, autoAlpha: 0 },
+        {
+          y: 0,
+          autoAlpha: 1,
+          duration: 1,
+          ease: "power3.out",
+          scrollTrigger: st,
+        },
+      );
+      gsap.fromTo(
+        first.querySelector(".f-txt"),
+        { y: 40, autoAlpha: 0 },
+        {
+          y: 0,
+          autoAlpha: 1,
+          duration: 0.9,
+          delay: 0.15,
+          ease: "power3.out",
+          scrollTrigger: st,
+        },
+      );
+    });
+    return () => mm.revert();
+  }, [N, reduce]);
+
+  if (N === 0) return null;
+
+  const jump = (i) => {
+    const st = trigger.current;
+    if (!st) return;
+    scrollToY(st.start + ((i + 0.5) / N) * (st.end - st.start));
+  };
 
   return (
-    <section
-      id="signature"
-      className="relative scroll-mt-16 px-5 pb-24 sm:px-6 md:px-10 md:pb-40"
-    >
-      <div className="mx-auto max-w-[1200px]">
-        <div className="text-center">
-          <Reveal as="p" className="eyebrow">
-            Signature pieces
-          </Reveal>
-          <SplitReveal
-            as="h2"
-            delay={100}
-            className="title-lg mt-5 font-serif text-cream"
-          >
-            Chosen with <em className="gold-text">care</em>
-          </SplitReveal>
-          <div className="mx-auto mt-7 w-16 hairline md:mt-8" />
-        </div>
+    <section id="signature" className="relative scroll-mt-16">
+      <div className="mx-auto max-w-[1200px] px-5 pb-10 pt-4 text-center sm:px-6 md:px-10 md:pb-14">
+        <Reveal as="p" className="eyebrow">
+          Signature pieces
+        </Reveal>
+        <SplitReveal
+          as="h2"
+          delay={100}
+          className="title-lg mt-5 font-serif text-cream"
+        >
+          Chosen with <em className="gold-text">care</em>
+        </SplitReveal>
+        <div className="mx-auto mt-7 w-16 hairline md:mt-8" />
+      </div>
 
-        <div className="mt-16 space-y-24 md:mt-28 md:space-y-40">
+      <div
+        ref={wrap}
+        style={reduce ? undefined : { height: `${N * UNIT + 100}svh` }}
+      >
+        <div
+          className={reduce ? "" : "sticky top-0 h-[100svh] overflow-hidden"}
+        >
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(201,162,75,0.07),transparent_62%)]" />
+
           {items.map((p, i) => (
-            <Row
+            <Slide
               key={p.id}
               product={p}
               index={i}
+              reduce={reduce}
               categories={categories}
               onOpen={(product, rect) =>
                 setOpen({
@@ -158,14 +357,42 @@ export default function Featured() {
               }
             />
           ))}
-        </div>
 
-        <Reveal className="mt-24 text-center md:mt-40">
-          <Link to="/collection" className="btn-gold">
-            View the full collection
-          </Link>
-        </Reveal>
+          {!reduce && (
+            <div className="absolute inset-x-0 bottom-4 z-10 flex items-center justify-center gap-4 md:bottom-7">
+              <span className="font-serif text-[0.95rem] tracking-[0.2em] text-gold-light tabular-nums">
+                {two(active + 1)}
+                <span className="text-cream/35"> / {two(N)}</span>
+              </span>
+              <div className="flex items-center">
+                {items.map((p, i) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => jump(i)}
+                    aria-label={`Show ${p.name}`}
+                    className="group flex h-9 w-6 items-center justify-center"
+                  >
+                    <span
+                      className={`block h-px transition-all duration-500 ${
+                        i === active
+                          ? "w-8 bg-gold"
+                          : "w-4 bg-cream/30 group-hover:bg-cream/60"
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
+
+      <Reveal className="px-5 pb-24 pt-14 text-center md:pb-40 md:pt-24">
+        <Link to="/collection" className="btn-gold">
+          View the full collection
+        </Link>
+      </Reveal>
 
       {open && (
         <Lightbox
