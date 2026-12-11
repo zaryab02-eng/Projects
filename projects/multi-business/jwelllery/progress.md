@@ -1,3 +1,27 @@
+## Update 11 Dec 2026 (engagement ring hero, new viewer animation, faster and softer, text sizing, navbar to top)
+
+- Owner feedback: text sizes and spacing needed fixing on every device (except the product viewer text); the hero should use the engagement ring; the site was hard on the eyes; navbar buttons should take the visitor to the top; opening a product should have a proper animation instead of just appearing; the cursor, scroll animations and photo loading felt slow; the ring in the viewer flew in late.
+- **Hero:** now uses the `engagement` ring (`<JewelHero piece="engagement" />`). Opening sequence about 30% quicker, scroll story follows tighter (`scrub: 0.4`), name size now `clamp(...)` that adapts to short and narrow screens, scroll sentences repositioned (`bottom-[17%]`), small paragraphs hidden on phones under 700px tall, "Scroll" cue hidden under 620px tall.
+- **Photo viewer opening (`Lightbox.jsx`):** circular reveal growing from the tapped piece, gold ring pulse at the tap, photo flies from its tile with a small turn, one soft shine crosses it on landing, words rise in one after another. Closing reverses it (photo flies back, circle shrinks into the piece). No-photo pieces rise and settle.
+- **The ring in the viewer:** starts 0.45 s after the viewer opens (was 1.1 s), flight 1.25 s (was 2 s), next photo after a swipe 0.4 s (was 0.85 s). The 3D layer no longer falls asleep while waiting for a slow photo. The landing flash is gentler (`0.9`, was `1.8`).
+- **Photo loading:** new `lib/preload.js`; a piece's photos start downloading on hover / touch. First 6 Collection tiles and the first Signature piece load at once; photos decode asynchronously.
+- **Speed:** cursor follows at once (dot `0.04`, ring `0.18`), page curtain 0.4 s + 0.65 s, scroll reveals 0.8 s (was 1.1 s), picture unveil 1 s (was 1.5 s), heading words 0.95 s with 55 ms gaps, Lenis `duration: 0.95` (was 1.2), reveals start a little before the piece is in view.
+- **Eyes:** warm near-black `#0a0908`, softer cream `#E6DCC6`, body text weight 400 (was 300), calmer gold shimmer (14 s, lower contrast), grain 0.03 (was 0.06), dimmer hero halo, gentler shine on tiles.
+- **Text sizing and spacing:** new shared classes in `index.css`: `title-xl`, `title-lg`, `title-md`, `body-text` (all `clamp`), used by Home, Collection and Footer. Section spacing is now `py-24 md:py-40`, side padding `px-5 sm:px-6 md:px-10`. Signature piece pictures are at most 26rem wide and centred on phones. Search box text is 16px on phones (stops the iPhone zooming in). Navbar spacing and sizes adjusted for small phones.
+- **Navbar:** Home and Collection glide to the top, also when you are already on that page; opening another page starts at the top; Visit glides to the top of the footer. A refresh no longer reopens the page halfway down.
+- New file: `src/lib/preload.js`. Files changed: `tailwind.config.js`, `src/index.css`, `lib/useReveal.js`, `lib/lenis.js`, `App.jsx`, `Header.jsx`, `Cursor.jsx`, `Transition.jsx`, `SplitReveal.jsx`, `Hero.jsx`, `three/Floaters.jsx`, `Lightbox.jsx`, `ProductTile.jsx`, `pages/Collection.jsx`, `home/About.jsx`, `home/Featured.jsx`, `home/Showroom.jsx`, `home/Explore.jsx`, `Footer.jsx`, `WEBSITE-README.md`.
+- Not yet run through `npm run build` or checked on a real phone after this update.
+- Still to do:
+  - [ ] Run `npm run build` and test on a real phone (hero text fit, the new viewer opening, where the ring lands, text sizes, speed of the 3D)
+  - [ ] Check the engagement ring's tilt in the hero (`rot` in `models3d.js`) and change it if it looks edge-on
+  - [ ] Delete the removed files from the folder (see WEBSITE-README section 3)
+  - [ ] Owner to approve the Hero scroll sentences, "The house" text and showroom wording
+  - [ ] Owner to send 3 showroom photos (`public/showroom/showroom-1.jpg`, `-2.jpg`, `-3.jpg`)
+  - [ ] Owner to check the licence of each 3D model (the solitaire file says CC-BY-4.0, so a credit line is needed in the Footer for it; check the others too)
+  - [ ] Decide whether to keep the necklace model (thin strand) or swap it for a fuller one
+  - [ ] Add real products and photos (`public/products/`, under 300 KB each), or connect the admin app (see WEBSITE-README section 7)
+  - [ ] Put it on GitHub and Cloudflare Pages
+
 ## Update 8 Dec 2026 (Home redesign, 3D ring that "wears" the photo, viewer fixes)
 
 - Owner feedback: the earlier 3D jewels felt random, the "Turn it. Look closer." spinning section had nothing to do with selling, and jewels should not appear automatically in the Collection. They wanted the hero kept, jewels used with a clear purpose, and a ring that flies in and fits on the corner of a product photo only when the visitor taps a piece.
