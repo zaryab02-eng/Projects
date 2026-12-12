@@ -1,3 +1,23 @@
+## Update 12 Dec 2026 (Signature pieces scroll story, swipeable showroom strip)
+
+- Owner feedback: on phones "Chosen with care" was just big boxes one below another, and The showroom was also very big blocks with the same slow animations. They wanted something unique and beautiful on every device that does not turn into boring doom scrolling, with animated text and transitions.
+- **Signature pieces (`home/Featured.jsx`) rebuilt as a pinned scroll story:** a tall section with a sticky screen (like the Hero). Each piece sits in a gold-outlined arch with a big outlined number behind it. Scrolling swaps the pieces: the old photo wipes upward, the next arch grows from the bottom, the name rises out of a mask, the details fade up one by one, the number slides across, the arch outline appears. Counter ("01 / 04") and dots at the bottom; tapping a dot glides to that piece. Pieces alternate left and right on computers; on phones the arch is above and the words below, centred (story cut to 2 lines, hidden on screens under 640px tall; the button is a small label on the photo). Tapping a piece still opens the photo viewer. Scroll length per piece: `UNIT = 85`. "Reduce motion" visitors get a plain list.
+- **The showroom (`home/Showroom.jsx`) rebuilt as a swipeable strip:** words on top (two columns on computers), then a sideways strip of 3 arched photos plus a "Come in" doorway card that links to the footer. Phones swipe with snapping; computers drag with the mouse or scroll sideways. The centre photo is full size, the others shrink and dim a little, and each picture slides inside its arch. Gold progress line and a "Swipe" hint that fades after the first move. Cards rise in one after another. Captions now show on all devices. The old drifting photos (`data-speed`) are gone.
+- `lib/lenis.js` got `scrollToY` (used by the dots).
+- Files changed: `src/components/home/Featured.jsx`, `src/components/home/Showroom.jsx`, `src/lib/lenis.js`, `WEBSITE-README.md`. No change needed in `index.css`, `Home.jsx` or `data/showroom.js` (`linkText` is now the label on the last doorway card).
+- Not yet run through `npm run build` or checked on a real phone after this update.
+- Still to do:
+  - [ ] Run `npm run build` and test on a real phone (does each piece fit on one screen, scroll length per piece, dots, strip swipe and snapping, the viewer opening from the arch)
+  - [ ] Check the story on a short phone (about 640-700px tall) and on a large computer; adjust the arch size in `Featured.jsx` if needed
+  - [ ] Check the engagement ring's tilt in the hero (`rot` in `models3d.js`) and change it if it looks edge-on
+  - [ ] Delete the removed files from the folder (see WEBSITE-README section 3)
+  - [ ] Owner to approve the Hero scroll sentences, "The house" text and showroom wording (`data/showroom.js`)
+  - [ ] Owner to send 3 showroom photos (`public/showroom/showroom-1.jpg`, `-2.jpg`, `-3.jpg`; subject in the middle, because arches cut the top corners)
+  - [ ] Owner to check the licence of each 3D model (the solitaire file says CC-BY-4.0, so a credit line is needed in the Footer for it; check the others too)
+  - [ ] Decide whether to keep the necklace model (thin strand) or swap it for a fuller one
+  - [ ] Add real products and photos (`public/products/`, under 300 KB each, arch-friendly), or connect the admin app (see WEBSITE-README section 7)
+  - [ ] Put it on GitHub and Cloudflare Pages
+
 ## Update 11 Dec 2026 (engagement ring hero, new viewer animation, faster and softer, text sizing, navbar to top)
 
 - Owner feedback: text sizes and spacing needed fixing on every device (except the product viewer text); the hero should use the engagement ring; the site was hard on the eyes; navbar buttons should take the visitor to the top; opening a product should have a proper animation instead of just appearing; the cursor, scroll animations and photo loading felt slow; the ring in the viewer flew in late.
