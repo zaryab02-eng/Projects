@@ -1,3 +1,24 @@
+## Update 12 Dec 2026 (later: story timing, Collection gallery, speed, Vercel)
+
+- Owner feedback: in "Chosen with care" the first change needed extra scrolling to start; the Collection needed something unique; animations and transitions had become a little too fast; refreshing `/collection` online showed a 404.
+- **Signature pieces (`home/Featured.jsx`):** the first piece now starts leaving as soon as the section pins (`OUT_FIRST = 0.1`), and the timing is built from `IN`, `HOLD`, `OUT` so pieces always overlap with no blank gap. `UNIT = 90`, `scrub: 0.9`, slightly longer transitions, first piece rises in a little slower. The dots and the "active" counter follow the new timing.
+- **Collection (`pages/Collection.jsx`, `ProductTile.jsx`):** all pieces stay on the page and non-matching ones are hidden, so GSAP Flip makes the pieces glide to their new places when the category, search or Clear changes (new ones fade in, leaving ones fade out). Gold underline that slides between tabs (tab row centres the chosen tab on phones), piece count on each tab, rolling piece count, a staggered gallery (every second column on phones and the middle column on computers sit lower), pictures drift slightly inside their frames while scrolling, tiles reveal in column order. Flip is loaded on its own and guarded, so the page still works if it fails to load.
+- **Speed (a little slower than the 11 Dec setting, calmer):** scroll reveals 0.95 s, picture unveil 1.25 s, heading words 1.15 s (70 ms apart), page curtain 0.5 s + 0.8 s, Lenis `duration: 1.1` (top glide 1.3, jumps 1.4), Hero opening about 25% slower and `scrub: 0.6`, photo viewer: circle 1 s, photo flight 1.1 s, shine 1.15 s, pulse 1.05 s, close 0.85 s and 0.8 s. Cursor unchanged (still quick).
+- **Hosting:** the site is on Vercel (`https://jwelllery-rho.vercel.app`). Refreshing `/collection` gave `404 Not Found` because Vercel did not know the page. Fixed by adding `vercel.json` in the project root (rewrites every address to `index.html`). WEBSITE-README section 6 now describes Vercel.
+- New file: `vercel.json` (project root). Files changed: `src/index.css`, `src/lib/lenis.js`, `SplitReveal.jsx`, `Transition.jsx`, `Hero.jsx`, `Lightbox.jsx`, `home/Featured.jsx`, `ProductTile.jsx`, `pages/Collection.jsx`, `WEBSITE-README.md`.
+- Not yet run through `npm run build` or checked on a real phone after this update.
+- Still to do:
+  - [ ] Push `vercel.json` and confirm that refreshing `/collection` works online
+  - [ ] Run `npm run build` and test on a real phone (the first change in Signature pieces, filtering in the Collection, strip swipe and snapping, the viewer opening from the arch, speed of everything)
+  - [ ] Check the story on a short phone (about 640-700px tall) and on a large computer; adjust the arch size in `Featured.jsx` if needed
+  - [ ] Check the engagement ring's tilt in the hero (`rot` in `models3d.js`) and change it if it looks edge-on
+  - [ ] Delete the removed files from the folder (see WEBSITE-README section 3)
+  - [ ] Owner to approve the Hero scroll sentences, "The house" text and showroom wording (`data/showroom.js`)
+  - [ ] Owner to send 3 showroom photos (`public/showroom/showroom-1.jpg`, `-2.jpg`, `-3.jpg`; subject in the middle, because arches cut the top corners)
+  - [ ] Owner to check the licence of each 3D model (the solitaire file says CC-BY-4.0, so a credit line is needed in the Footer for it; check the others too)
+  - [ ] Decide whether to keep the necklace model (thin strand) or swap it for a fuller one
+  - [ ] Add real products and photos (`public/products/`, under 300 KB each, arch-friendly), or connect the admin app (see WEBSITE-README section 7)
+
 ## Update 12 Dec 2026 (Signature pieces scroll story, swipeable showroom strip)
 
 - Owner feedback: on phones "Chosen with care" was just big boxes one below another, and The showroom was also very big blocks with the same slow animations. They wanted something unique and beautiful on every device that does not turn into boring doom scrolling, with animated text and transitions.
