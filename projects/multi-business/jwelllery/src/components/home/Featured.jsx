@@ -10,8 +10,20 @@ import { prefersReduced } from "../../lib/device";
 import { getCatalog, categoryName } from "../../lib/catalog";
 import { preloadImages } from "../../lib/preload";
 
-// How much scrolling each piece gets (in screen heights x 100). Bigger = slower story.
-const UNIT = 85;
+// How much scrolling each step of the story gets (screen heights x 100). Bigger = slower story.
+const UNIT = 90;
+
+// Timing of the story, in "story units". The first piece is already on screen when the section pins,
+// so it starts leaving almost at once (no dead scroll). Every later piece comes in, holds, and leaves.
+const IN = 0.42; // a piece coming in
+const OUT = 0.3; // a piece leaving
+const HOLD = 0.36; // a piece standing still
+const OUT_FIRST = 0.1; // when the first piece starts leaving
+const A1 = OUT_FIRST + OUT - 0.14; // when piece 2 starts coming in (overlaps the first one leaving)
+const STEP = IN + HOLD + OUT - 0.14; // distance between pieces
+const inAt = (i) => A1 + (i - 1) * STEP;
+const outAt = (i) => (i === 0 ? OUT_FIRST : inAt(i) + IN + HOLD);
+const lengthOf = (n) => (n > 1 ? inAt(n - 1) + IN + 0.55 : 0.7);
 
 const SHOW = "inset(0% 0% 0% 0%)";
 const HIDE_BOTTOM = "inset(100% 0% 0% 0%)"; // picture not yet shown (it grows up from the bottom)
@@ -153,6 +165,7 @@ export default function Featured() {
     [products],
   );
   const N = items.length;
+  const total = lengthOf(N);
   const [open, setOpen] = useState(null);
   const [active, setActive] = useState(0);
   const wrap = useRef(null);
@@ -165,17 +178,19 @@ export default function Featured() {
     mm.add("(prefers-reduced-motion: no-preference)", () => {
       const layers = gsap.utils.toArray(".f-layer", wrap.current);
 
-      // The story: progress 0 to 1 over the tall section. Piece i is "centred" at time i + 0.5.
+      // The story: scroll progress 0 to 1 over the tall section.
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
           trigger: wrap.current,
           start: "top top",
           end: "bottom bottom",
-          scrub: 0.6,
+          scrub: 0.9,
           onUpdate: (self) => {
-            const i = Math.min(N - 1, Math.floor(self.progress * N));
-            setActive((p) => (p === i ? p : i));
+            const t = self.progress * total;
+            let a = 0;
+            for (let i = 1; i < N; i++) if (t >= inAt(i) + 0.2) a = i;
+            setActive((p) => (p === a ? p : a));
           },
         },
       });
@@ -193,7 +208,7 @@ export default function Featured() {
 
         // coming in (the first piece is already there)
         if (i > 0) {
-          const s = i - 0.14;
+          const s = inAt(i);
           tl.fromTo(
             layer,
             { autoAlpha: 0 },
@@ -203,32 +218,32 @@ export default function Featured() {
             .fromTo(
               clip,
               { clipPath: HIDE_BOTTOM },
-              { clipPath: SHOW, duration: 0.36, ease: "power2.out" },
+              { clipPath: SHOW, duration: IN, ease: "power2.out" },
               s,
             )
             .fromTo(
               pic,
               { scale: 1.35 },
-              { scale: 1, duration: 0.42, ease: "power2.out" },
+              { scale: 1, duration: IN + 0.06, ease: "power2.out" },
               s,
             )
             .fromTo(
               frame,
               { opacity: 0, scale: 0.9 },
-              { opacity: 1, scale: 1, duration: 0.3, ease: "power2.out" },
+              { opacity: 1, scale: 1, duration: 0.32, ease: "power2.out" },
               s + 0.06,
             )
             .fromTo(
               num,
               { opacity: 0, xPercent: dir * 30 },
-              { opacity: 1, xPercent: 0, duration: 0.36, ease: "power2.out" },
+              { opacity: 1, xPercent: 0, duration: 0.4, ease: "power2.out" },
               s + 0.04,
             )
             .fromTo(
               name,
               { yPercent: 115 },
-              { yPercent: 0, duration: 0.26, ease: "power3.out" },
-              i,
+              { yPercent: 0, duration: 0.3, ease: "power3.out" },
+              s + 0.14,
             )
             .fromTo(
               fades,
@@ -236,23 +251,23 @@ export default function Featured() {
               {
                 opacity: 1,
                 y: 0,
-                duration: 0.24,
+                duration: 0.26,
                 stagger: 0.05,
                 ease: "power2.out",
               },
-              i + 0.02,
+              s + 0.16,
             );
         }
 
         // going out (the last piece stays)
         if (i < N - 1) {
-          const o = i + 0.72;
+          const o = outAt(i);
           tl.fromTo(
             clip,
             { clipPath: SHOW },
             {
               clipPath: HIDE_TOP,
-              duration: 0.26,
+              duration: OUT,
               ease: "power2.in",
               immediateRender: false,
             },
@@ -260,20 +275,31 @@ export default function Featured() {
           )
             .to(
               pic,
-              { scale: 1.12, yPercent: -6, duration: 0.26, ease: "power2.in" },
+              { scale: 1.12, yPercent: -6, duration: OUT, ease: "power2.in" },
               o,
             )
-            .to(frame, { opacity: 0, scale: 1.06, duration: 0.2 }, o)
-            .to(num, { opacity: 0, xPercent: -dir * 30, duration: 0.24 }, o)
-            .to(name, { yPercent: -115, duration: 0.2, ease: "power2.in" }, o)
+            .to(frame, { opacity: 0, scale: 1.06, duration: OUT - 0.06 }, o)
+            .to(
+              num,
+              { opacity: 0, xPercent: -dir * 30, duration: OUT - 0.04 },
+              o,
+            )
+            .to(
+              name,
+              { yPercent: -115, duration: OUT - 0.08, ease: "power2.in" },
+              o,
+            )
             .to(
               fades,
-              { opacity: 0, y: -20, duration: 0.18, stagger: 0.03 },
+              { opacity: 0, y: -20, duration: 0.2, stagger: 0.03 },
               o - 0.02,
             )
-            .to(layer, { autoAlpha: 0, duration: 0.02 }, i + 0.97);
+            .to(layer, { autoAlpha: 0, duration: 0.02 }, o + OUT + 0.01);
         }
       });
+
+      // makes the timeline exactly as long as planned
+      tl.to({}, { duration: 0.001 }, total);
 
       // the first piece arrives as the story comes into view
       const first = layers[0];
@@ -288,7 +314,7 @@ export default function Featured() {
         {
           y: 0,
           autoAlpha: 1,
-          duration: 1,
+          duration: 1.2,
           ease: "power3.out",
           scrollTrigger: st,
         },
@@ -299,22 +325,23 @@ export default function Featured() {
         {
           y: 0,
           autoAlpha: 1,
-          duration: 0.9,
-          delay: 0.15,
+          duration: 1.1,
+          delay: 0.2,
           ease: "power3.out",
           scrollTrigger: st,
         },
       );
     });
     return () => mm.revert();
-  }, [N, reduce]);
+  }, [N, reduce, total]);
 
   if (N === 0) return null;
 
   const jump = (i) => {
     const st = trigger.current;
     if (!st) return;
-    scrollToY(st.start + ((i + 0.5) / N) * (st.end - st.start));
+    const t = i === 0 ? 0.02 : inAt(i) + 0.55;
+    scrollToY(st.start + (t / total) * (st.end - st.start));
   };
 
   return (
@@ -335,7 +362,7 @@ export default function Featured() {
 
       <div
         ref={wrap}
-        style={reduce ? undefined : { height: `${N * UNIT + 100}svh` }}
+        style={reduce ? undefined : { height: `${total * UNIT + 100}svh` }}
       >
         <div
           className={reduce ? "" : "sticky top-0 h-[100svh] overflow-hidden"}

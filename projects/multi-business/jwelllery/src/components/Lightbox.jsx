@@ -89,7 +89,7 @@ export default function Lightbox({
           s: 1,
           x: 0,
           y: 0,
-          duration: 0.4,
+          duration: 0.5,
           ease: "power3.out",
           onUpdate: apply,
           onComplete: () => setZoomed(false),
@@ -121,7 +121,7 @@ export default function Lightbox({
         s,
         x: tx,
         y: ty,
-        duration: 0.45,
+        duration: 0.55,
         ease: "power3.out",
         onUpdate: () => {
           clampPan();
@@ -148,7 +148,7 @@ export default function Lightbox({
       else
         gsap.to(el, {
           scrollLeft: n * el.clientWidth,
-          duration: 0.6,
+          duration: 0.75,
           ease: "power3.out",
         });
     },
@@ -321,7 +321,7 @@ export default function Lightbox({
         bg.current,
         {
           clipPath: `circle(${R}px at ${cx}px ${cy}px)`,
-          duration: 0.85,
+          duration: 1,
           ease: "power3.inOut",
           onComplete: () => gsap.set(bg.current, { clearProps: "clipPath" }),
         },
@@ -329,19 +329,19 @@ export default function Lightbox({
       )
         .to(
           top.current,
-          { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" },
-          0.3,
+          { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" },
+          0.35,
         )
         .to(
           items,
           {
             opacity: 1,
             y: 0,
-            duration: 0.65,
+            duration: 0.75,
             ease: "power3.out",
-            stagger: 0.07,
+            stagger: 0.08,
           },
-          0.5,
+          0.6,
         );
 
       // a thin gold ring pulses out from the tap
@@ -366,7 +366,7 @@ export default function Lightbox({
         {
           scale: 5,
           opacity: 0,
-          duration: 0.9,
+          duration: 1.05,
           ease: "power2.out",
           onComplete: () => pulse && pulse.remove(),
         },
@@ -408,7 +408,7 @@ export default function Lightbox({
             { xPercent: -130 },
             {
               xPercent: 130,
-              duration: 1,
+              duration: 1.15,
               ease: "power2.inOut",
               onComplete: () => sheen && sheen.remove(),
             },
@@ -430,14 +430,14 @@ export default function Lightbox({
           gsap.fromTo(
             clone,
             { rotation: -3 },
-            { rotation: 0, duration: 0.95, ease: "power3.out" },
+            { rotation: 0, duration: 1.1, ease: "power3.out" },
           );
           gsap.to(clone, {
             left: t.left,
             top: t.top,
             width: t.width,
             height: t.height,
-            duration: 0.95,
+            duration: 1.1,
             ease: "expo.inOut",
             onComplete: land,
           });
@@ -448,8 +448,8 @@ export default function Lightbox({
           opacity: 0,
           scale: 0.94,
           y: 24,
-          duration: 0.8,
-          delay: 0.35,
+          duration: 0.95,
+          delay: 0.4,
           ease: "power3.out",
           clearProps: "transform",
         });
@@ -484,10 +484,10 @@ export default function Lightbox({
     if (prefersReduced()) return onClose();
     const rect = origin?.rect;
     const tl = gsap.timeline({ onComplete: onClose });
-    tl.to([top.current, bottom.current], { opacity: 0, duration: 0.25 }, 0);
+    tl.to([top.current, bottom.current], { opacity: 0, duration: 0.3 }, 0);
     tl.to(
       root.current.querySelectorAll(".arrow"),
-      { opacity: 0, duration: 0.2 },
+      { opacity: 0, duration: 0.25 },
       0,
     );
     if (
@@ -503,7 +503,7 @@ export default function Lightbox({
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
       const R = coverR(cx, cy);
-      tl.to(stage.current, { opacity: 0, duration: 0.2 }, 0);
+      tl.to(stage.current, { opacity: 0, duration: 0.25 }, 0);
       tl.to(
         f.el,
         {
@@ -511,7 +511,7 @@ export default function Lightbox({
           top: rect.top,
           width: rect.width,
           height: rect.height,
-          duration: 0.75,
+          duration: 0.85,
           ease: "expo.inOut",
         },
         0.1,
@@ -522,14 +522,14 @@ export default function Lightbox({
         { clipPath: `circle(${R}px at ${cx}px ${cy}px)` },
         {
           clipPath: `circle(0px at ${cx}px ${cy}px)`,
-          duration: 0.7,
+          duration: 0.8,
           ease: "power3.inOut",
         },
         0.2,
       );
     } else {
-      tl.to(stage.current, { opacity: 0, duration: 0.3 }, 0.05);
-      tl.to(bg.current, { opacity: 0, duration: 0.4 }, 0.15);
+      tl.to(stage.current, { opacity: 0, duration: 0.35 }, 0.05);
+      tl.to(bg.current, { opacity: 0, duration: 0.45 }, 0.15);
     }
   }, [onClose, origin, resetZoom, ctl]);
 

@@ -12,7 +12,7 @@ export default function Hero() {
   const [logoOk, setLogoOk] = useState(true);
   const reduce = useRef(prefersReduced()).current;
   const wait = useRef(
-    Math.max(introRemaining(), nav.navigated ? 0.4 : 0),
+    Math.max(introRemaining(), nav.navigated ? 0.5 : 0),
   ).current;
 
   useLayoutEffect(() => {
@@ -24,30 +24,30 @@ export default function Hero() {
       // 1. the opening (time based)
       gsap
         .timeline({ delay: wait, defaults: { ease: "power3.out" } })
-        .from(q(".h-logo"), { opacity: 0, y: 14, duration: 1.1 }, 0)
+        .from(q(".h-logo"), { opacity: 0, y: 16, duration: 1.4 }, 0)
         .from(
           q(".h-eyebrow"),
-          { opacity: 0, letterSpacing: "0.55em", duration: 1.4 },
-          0.15,
+          { opacity: 0, letterSpacing: "0.55em", duration: 1.8 },
+          0.2,
         )
         .from(
           q(".h-l1"),
-          { yPercent: 115, duration: 1.3, ease: "expo.out" },
-          0.3,
+          { yPercent: 115, duration: 1.6, ease: "expo.out" },
+          0.35,
         )
         .from(
           q(".h-l2"),
-          { yPercent: 115, duration: 1.3, ease: "expo.out" },
-          0.5,
+          { yPercent: 115, duration: 1.6, ease: "expo.out" },
+          0.6,
         )
         .from(
           q(".h-rule"),
-          { scaleX: 0, duration: 1, ease: "power3.inOut" },
-          0.8,
+          { scaleX: 0, duration: 1.3, ease: "power3.inOut" },
+          1,
         )
-        .from(q(".h-sub"), { opacity: 0, y: 8, duration: 0.9 }, 1)
-        .from(q(".h-cue"), { opacity: 0, duration: 0.9 }, 1.3)
-        .from(q(".h-halo-wrap"), { opacity: 0, duration: 1.6 }, 0.2);
+        .from(q(".h-sub"), { opacity: 0, y: 10, duration: 1.1 }, 1.25)
+        .from(q(".h-cue"), { opacity: 0, duration: 1.1 }, 1.6)
+        .from(q(".h-halo-wrap"), { opacity: 0, duration: 2 }, 0.25);
 
       // 2. the scroll story (progress 0 to 1 across the whole tall section)
       gsap
@@ -57,7 +57,7 @@ export default function Hero() {
             trigger: root.current,
             start: "top top",
             end: "bottom bottom",
-            scrub: 0.4,
+            scrub: 0.6,
           },
         })
         .to(q(".h-title"), { opacity: 0, y: -48, duration: 0.18 }, 0.04)
@@ -88,7 +88,7 @@ export default function Hero() {
       ref={root}
       className={`relative ${reduce ? "min-h-[100svh]" : "h-[330svh]"}`}
     >
-      <JewelHero piece="royal" delay={wait + 0.6} />
+      <JewelHero piece="engagement" delay={wait + 0.6} />
 
       <div
         className={`${reduce ? "relative min-h-[100svh]" : "sticky top-0 h-[100svh]"} overflow-hidden`}

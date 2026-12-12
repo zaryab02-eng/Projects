@@ -1,23 +1,48 @@
-import { useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useSearchParams } from "react-router-dom";
+import { Flip } from "gsap/Flip";
 import ProductTile from "../components/ProductTile";
 import Lightbox from "../components/Lightbox";
 import SplitReveal from "../components/SplitReveal";
+import { gsap } from "../lib/gsap";
+import { prefersReduced } from "../lib/device";
 import { getCatalog, categoryName } from "../lib/catalog";
+
+gsap.registerPlugin(Flip);
 
 export default function Collection() {
   const { categories, products } = useMemo(getCatalog, []);
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(null);
+  const reduce = useRef(prefersReduced()).current;
+
+  const grid = useRef(null);
+  const flipState = useRef(null);
+  const tabWrap = useRef(null);
+  const tabs = useRef({});
+  const indicator = useRef(null);
+  const firstRun = useRef(true);
+  const countEl = useRef(null);
+  const countObj = useRef(null);
+  const parallax = useRef(() => {});
 
   const cat = params.get("c") || "all";
-  const setCat = (v) => (v === "all" ? setParams({}) : setParams({ c: v }));
 
-  // only offer categories that have at least one product
+  // only offer categories that have at least one product, with their counts
   const usable = useMemo(() => {
-    const used = new Set(products.map((p) => p.category));
-    return categories.filter((c) => used.has(c.id));
+    const n = {};
+    products.forEach((p) => (n[p.category] = (n[p.category] || 0) + 1));
+    return categories
+      .filter((c) => n[c.id])
+      .map((c) => ({ ...c, count: n[c.id] }));
   }, [categories, products]);
 
   const shown = useMemo(() => {
@@ -43,11 +68,161 @@ export default function Collection() {
     });
   }, [products, categories, cat, query]);
 
+  const shownIndex = useMemo(
+    () => new Map(shown.map((p, i) => [p.id, i])),
+    [shown],
+  );
+  const startCount = useRef(shown.length).current;
+  if (!countObj.current) countObj.current = { n: shown.length };
+
+  // Before anything changes, remember where every tile is. After React updates, the tiles glide to their new places.
+  const capture = () => {
+    if (reduce || !grid.current) return;
+    const tiles = grid.current.querySelectorAll(".tile");
+    Flip.killFlipsOf(tiles);
+    flipState.current = Flip.getState(tiles);
+  };
+
+  const setCat = (v) => {
+    capture();
+    if (v === "all") setParams({});
+    else setParams({ c: v });
+  };
+  const onQuery = (e) => {
+    capture();
+    setQuery(e.target.value);
+  };
   const filtered = cat !== "all" || query.trim() !== "";
   const clear = () => {
+    capture();
     setQuery("");
     setParams({});
   };
+
+  useLayoutEffect(() => {
+    const state = flipState.current;
+    if (!state) return;
+    flipState.current = null;
+    Flip.from(state, {
+      duration: 1,
+      ease: "power3.inOut",
+      stagger: 0.03,
+      scale: true,
+      absoluteOnLeave: true,
+      onEnter: (els) =>
+        gsap.fromTo(
+          els,
+          { opacity: 0, scale: 0.88, y: 28 },
+          {
+            opacity: 1,
+            scale: 1,
+            y: 0,
+            duration: 0.9,
+            delay: 0.35,
+            stagger: 0.05,
+            ease: "power3.out",
+          },
+        ),
+      onLeave: (els) =>
+        gsap.to(els, {
+          opacity: 0,
+          scale: 0.88,
+          duration: 0.45,
+          ease: "power2.in",
+        }),
+      onComplete: () => parallax.current(),
+    });
+    parallax.current();
+  }, [cat, query]);
+
+  // gold underline that slides to the chosen tab, and the tab row centres itself on phones
+  const moveIndicator = useCallback(
+    (animate) => {
+      const b = tabs.current[cat];
+      const w = tabWrap.current;
+      const ind = indicator.current;
+      if (!b || !w || !ind) return;
+      const x = b.offsetLeft;
+      const wd = b.offsetWidth;
+      if (animate && !reduce)
+        gsap.to(ind, { x, width: wd, duration: 0.7, ease: "power3.inOut" });
+      else gsap.set(ind, { x, width: wd });
+      w.scrollTo({
+        left: x - w.clientWidth / 2 + wd / 2,
+        behavior: animate && !reduce ? "smooth" : "auto",
+      });
+    },
+    [cat, reduce],
+  );
+
+  useLayoutEffect(() => {
+    moveIndicator(!firstRun.current);
+    firstRun.current = false;
+  }, [moveIndicator]);
+
+  useEffect(() => {
+    const again = () => moveIndicator(false);
+    window.addEventListener("resize", again);
+    document.fonts?.ready.then(again);
+    return () => window.removeEventListener("resize", again);
+  }, [moveIndicator]);
+
+  // the number of pieces rolls up or down
+  useEffect(() => {
+    const el = countEl.current;
+    if (!el) return;
+    if (reduce) {
+      el.textContent = shown.length;
+      return;
+    }
+    const o = countObj.current;
+    gsap.to(o, {
+      n: shown.length,
+      duration: 1,
+      ease: "power2.out",
+      onUpdate: () => {
+        el.textContent = Math.round(o.n);
+      },
+    });
+  }, [shown.length, reduce]);
+
+  // pictures drift a little inside their frames while you scroll
+  useEffect(() => {
+    if (reduce) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      if (!grid.current) return;
+      const vh = window.innerHeight;
+      grid.current
+        .querySelectorAll(".tile:not(.hidden) .tile-par")
+        .forEach((el) => {
+          const r = el.getBoundingClientRect();
+          if (r.bottom < -120 || r.top > vh + 120) return;
+          const p = ((r.top + r.height / 2) / vh - 0.5) * 2;
+          el.style.setProperty(
+            "--py",
+            Math.max(-1.2, Math.min(1.2, p)).toFixed(3),
+          );
+        });
+    };
+    const req = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    parallax.current = req;
+    update();
+    window.addEventListener("scroll", req, { passive: true });
+    window.addEventListener("resize", req);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", req);
+      window.removeEventListener("resize", req);
+    };
+  }, [reduce]);
+
+  // a staggered gallery: every second column on phones, and the middle column on computers, sits lower
+  const offset = (i) =>
+    `${i % 2 === 1 ? "mt-10 " : ""}${i % 3 === 1 ? "md:mt-16" : "md:mt-0"}`;
 
   return (
     <section className="pt-16">
@@ -66,27 +241,41 @@ export default function Collection() {
       {/* category tabs + search */}
       <div className="sticky top-16 z-30 bg-night/90 backdrop-blur-md">
         <div className="hairline opacity-60" />
-        <div className="mx-auto flex max-w-[1300px] flex-col gap-3 px-5 py-3.5 md:flex-row md:items-center md:justify-between md:gap-10 md:px-10 md:py-4">
+        <div className="mx-auto flex max-w-[1300px] flex-col gap-3 px-5 py-3 md:flex-row md:items-center md:justify-between md:gap-10 md:px-10 md:py-3.5">
           <div
-            className="no-scrollbar -mx-5 flex gap-6 overflow-x-auto px-5 md:mx-0 md:gap-9 md:px-0"
+            ref={tabWrap}
+            className="no-scrollbar relative -mx-5 flex gap-7 overflow-x-auto px-5 md:mx-0 md:gap-10 md:px-0"
             role="tablist"
             aria-label="Categories"
           >
-            {[{ id: "all", name: "All" }, ...usable].map((c) => (
+            {[
+              { id: "all", name: "All", count: products.length },
+              ...usable,
+            ].map((c) => (
               <button
                 key={c.id}
+                ref={(el) => (tabs.current[c.id] = el)}
                 role="tab"
                 aria-selected={cat === c.id}
                 onClick={() => setCat(c.id)}
-                className={`shrink-0 whitespace-nowrap border-b py-1.5 text-[0.72rem] uppercase tracking-[0.2em] transition-colors ${
+                className={`shrink-0 whitespace-nowrap py-2.5 text-[0.72rem] uppercase tracking-[0.2em] transition-colors duration-500 ${
                   cat === c.id
-                    ? "border-gold text-gold-light"
-                    : "border-transparent text-cream/65 hover:text-cream"
+                    ? "text-gold-light"
+                    : "text-cream/65 hover:text-cream"
                 }`}
               >
                 {c.name}
+                <sup className="ml-1 text-[0.55rem] tracking-normal text-gold/70">
+                  {c.count}
+                </sup>
               </button>
             ))}
+            <span
+              ref={indicator}
+              className="pointer-events-none absolute bottom-0 left-0 h-px bg-gold"
+              style={{ width: 0 }}
+              aria-hidden="true"
+            />
           </div>
 
           <label className="relative md:w-72">
@@ -105,7 +294,7 @@ export default function Collection() {
             <input
               type="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={onQuery}
               placeholder="Search by name, metal or purity"
               className="w-full border-0 border-b border-gold/30 bg-transparent py-2 pl-8 pr-2 text-[1rem] text-cream placeholder:text-cream/45 focus:border-gold focus:outline-none focus:ring-0 md:text-[0.92rem]"
             />
@@ -116,7 +305,10 @@ export default function Collection() {
 
       <div className="mx-auto max-w-[1300px] px-4 pb-28 pt-9 sm:px-6 md:px-10 md:pb-36 md:pt-14">
         <p className="mb-9 text-[0.7rem] uppercase tracking-[0.22em] text-cream/50 md:mb-14">
-          {shown.length} {shown.length === 1 ? "piece" : "pieces"}
+          <span ref={countEl} className="tabular-nums text-gold-light">
+            {startCount}
+          </span>{" "}
+          {shown.length === 1 ? "piece" : "pieces"}
           {filtered && (
             <button
               onClick={clear}
@@ -128,18 +320,26 @@ export default function Collection() {
         </p>
 
         <div
-          key={cat}
-          className="grid grid-cols-2 gap-x-3 gap-y-12 sm:gap-x-5 md:grid-cols-3 md:gap-x-8 md:gap-y-20"
+          ref={grid}
+          className="relative grid grid-cols-2 gap-x-3 gap-y-12 sm:gap-x-5 md:grid-cols-3 md:gap-x-8 md:gap-y-16"
         >
-          {shown.map((p, i) => (
-            <ProductTile
-              key={p.id}
-              index={i}
-              product={p}
-              categoryLabel={categoryName(categories, p.category)}
-              onOpen={(origin) => setOpen({ product: p, origin })}
-            />
-          ))}
+          {products.map((p) => {
+            const vi = shownIndex.get(p.id);
+            const visible = vi !== undefined;
+            return (
+              <div
+                key={p.id}
+                className={`tile ${visible ? offset(vi) : "hidden"}`}
+              >
+                <ProductTile
+                  index={visible ? vi : 0}
+                  product={p}
+                  categoryLabel={categoryName(categories, p.category)}
+                  onOpen={(origin) => setOpen({ product: p, origin })}
+                />
+              </div>
+            );
+          })}
         </div>
 
         {shown.length === 0 && (

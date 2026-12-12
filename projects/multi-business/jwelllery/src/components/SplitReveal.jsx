@@ -11,7 +11,7 @@ function split(node, ctr) {
       const n = ctr.n++;
       return (
         <span key={i} className="w">
-          <span className="wi" style={{ "--wd": `${n * 55}ms` }}>
+          <span className="wi" style={{ "--wd": `${n * 70}ms` }}>
             {part}
           </span>
         </span>
@@ -25,7 +25,7 @@ function split(node, ctr) {
     const n = ctr.n++;
     return (
       <span className="w">
-        <span className="wi" style={{ "--wd": `${n * 55}ms` }}>
+        <span className="wi" style={{ "--wd": `${n * 70}ms` }}>
           {node}
         </span>
       </span>

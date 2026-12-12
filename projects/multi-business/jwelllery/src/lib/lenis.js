@@ -9,7 +9,7 @@ let locks = 0;
 export function startSmooth() {
   if (lenis || prefersReduced()) return;
   lenis = new Lenis({
-    duration: 0.95,
+    duration: 1.1,
     easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
     smoothWheel: true,
   });
@@ -35,18 +35,18 @@ export function scrollToTop() {
 
 // glide to the top (used by the navbar buttons)
 export function scrollToTopSmooth() {
-  if (lenis) lenis.scrollTo(0, { duration: 1.1, force: true });
+  if (lenis) lenis.scrollTo(0, { duration: 1.3, force: true });
   else window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 // glide to a given scroll position in pixels (used by the dots in Signature pieces)
-export function scrollToY(y, duration = 1.2) {
+export function scrollToY(y, duration = 1.4) {
   if (lenis) lenis.scrollTo(y, { duration, force: true });
   else window.scrollTo({ top: y, behavior: "smooth" });
 }
 
 export function scrollToTarget(target, offset = -64) {
-  if (lenis) lenis.scrollTo(target, { offset, duration: 1.2 });
+  if (lenis) lenis.scrollTo(target, { offset, duration: 1.4 });
   else document.querySelector(target)?.scrollIntoView({ behavior: "smooth" });
 }
 

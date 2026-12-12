@@ -26,9 +26,9 @@ export default function Transition() {
     tl.fromTo(
       line,
       { scaleX: 0 },
-      { scaleX: 1, duration: 0.4, ease: "power2.inOut" },
+      { scaleX: 1, duration: 0.5, ease: "power2.inOut" },
       0,
-    ).to(el, { yPercent: -100, duration: 0.65, ease: "expo.inOut" }, 0.3);
+    ).to(el, { yPercent: -100, duration: 0.8, ease: "expo.inOut" }, 0.38);
     return () => tl.kill();
   }, [pathname]);
 
