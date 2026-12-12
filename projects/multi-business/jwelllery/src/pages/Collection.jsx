@@ -7,7 +7,6 @@ import {
   useState,
 } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Flip } from "gsap/Flip";
 import ProductTile from "../components/ProductTile";
 import Lightbox from "../components/Lightbox";
 import SplitReveal from "../components/SplitReveal";
@@ -15,7 +14,17 @@ import { gsap } from "../lib/gsap";
 import { prefersReduced } from "../lib/device";
 import { getCatalog, categoryName } from "../lib/catalog";
 
-gsap.registerPlugin(Flip);
+// The gliding filter uses GSAP's Flip plugin. It is loaded on its own; if it ever fails to load,
+// the page still works (the tiles just change without gliding).
+let Flip = null;
+import("gsap/Flip")
+  .then((m) => {
+    Flip = m.Flip || m.default || null;
+    if (Flip) gsap.registerPlugin(Flip);
+  })
+  .catch(() => {
+    Flip = null;
+  });
 
 export default function Collection() {
   const { categories, products } = useMemo(getCatalog, []);
@@ -30,7 +39,6 @@ export default function Collection() {
   const tabs = useRef({});
   const indicator = useRef(null);
   const firstRun = useRef(true);
-  const countEl = useRef(null);
   const countObj = useRef(null);
   const parallax = useRef(() => {});
 
@@ -72,15 +80,36 @@ export default function Collection() {
     () => new Map(shown.map((p, i) => [p.id, i])),
     [shown],
   );
-  const startCount = useRef(shown.length).current;
-  if (!countObj.current) countObj.current = { n: shown.length };
+
+  // the number of pieces rolls up or down (kept in React state, so nothing edits the page text by hand)
+  const [shownCount, setShownCount] = useState(shown.length);
+  useEffect(() => {
+    if (reduce) {
+      setShownCount(shown.length);
+      return;
+    }
+    if (!countObj.current) countObj.current = { n: shownCount };
+    const o = countObj.current;
+    const tw = gsap.to(o, {
+      n: shown.length,
+      duration: 1,
+      ease: "power2.out",
+      onUpdate: () => setShownCount(Math.round(o.n)),
+    });
+    return () => tw.kill();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown.length, reduce]);
 
   // Before anything changes, remember where every tile is. After React updates, the tiles glide to their new places.
   const capture = () => {
-    if (reduce || !grid.current) return;
-    const tiles = grid.current.querySelectorAll(".tile");
-    Flip.killFlipsOf(tiles);
-    flipState.current = Flip.getState(tiles);
+    try {
+      if (reduce || !Flip || !grid.current) return;
+      const tiles = grid.current.querySelectorAll(".tile");
+      Flip.killFlipsOf(tiles);
+      flipState.current = Flip.getState(tiles);
+    } catch {
+      flipState.current = null;
+    }
   };
 
   const setCat = (v) => {
@@ -101,37 +130,41 @@ export default function Collection() {
 
   useLayoutEffect(() => {
     const state = flipState.current;
-    if (!state) return;
     flipState.current = null;
-    Flip.from(state, {
-      duration: 1,
-      ease: "power3.inOut",
-      stagger: 0.03,
-      scale: true,
-      absoluteOnLeave: true,
-      onEnter: (els) =>
-        gsap.fromTo(
-          els,
-          { opacity: 0, scale: 0.88, y: 28 },
-          {
-            opacity: 1,
-            scale: 1,
-            y: 0,
-            duration: 0.9,
-            delay: 0.35,
-            stagger: 0.05,
-            ease: "power3.out",
-          },
-        ),
-      onLeave: (els) =>
-        gsap.to(els, {
-          opacity: 0,
-          scale: 0.88,
-          duration: 0.45,
-          ease: "power2.in",
-        }),
-      onComplete: () => parallax.current(),
-    });
+    if (!state || !Flip) return;
+    try {
+      Flip.from(state, {
+        duration: 1,
+        ease: "power3.inOut",
+        stagger: 0.03,
+        scale: true,
+        absoluteOnLeave: true,
+        onEnter: (els) =>
+          gsap.fromTo(
+            els,
+            { opacity: 0, scale: 0.88, y: 28 },
+            {
+              opacity: 1,
+              scale: 1,
+              y: 0,
+              duration: 0.9,
+              delay: 0.35,
+              stagger: 0.05,
+              ease: "power3.out",
+            },
+          ),
+        onLeave: (els) =>
+          gsap.to(els, {
+            opacity: 0,
+            scale: 0.88,
+            duration: 0.45,
+            ease: "power2.in",
+          }),
+        onComplete: () => parallax.current(),
+      });
+    } catch {
+      /* the tiles simply change without gliding */
+    }
     parallax.current();
   }, [cat, query]);
 
@@ -147,10 +180,12 @@ export default function Collection() {
       if (animate && !reduce)
         gsap.to(ind, { x, width: wd, duration: 0.7, ease: "power3.inOut" });
       else gsap.set(ind, { x, width: wd });
-      w.scrollTo({
-        left: x - w.clientWidth / 2 + wd / 2,
-        behavior: animate && !reduce ? "smooth" : "auto",
-      });
+      if (typeof w.scrollTo === "function") {
+        w.scrollTo({
+          left: Math.max(0, x - w.clientWidth / 2 + wd / 2),
+          behavior: animate && !reduce ? "smooth" : "auto",
+        });
+      }
     },
     [cat, reduce],
   );
@@ -161,60 +196,53 @@ export default function Collection() {
   }, [moveIndicator]);
 
   useEffect(() => {
-    const again = () => moveIndicator(false);
+    let alive = true;
+    const again = () => {
+      if (alive) moveIndicator(false);
+    };
     window.addEventListener("resize", again);
-    document.fonts?.ready.then(again);
-    return () => window.removeEventListener("resize", again);
-  }, [moveIndicator]);
-
-  // the number of pieces rolls up or down
-  useEffect(() => {
-    const el = countEl.current;
-    if (!el) return;
-    if (reduce) {
-      el.textContent = shown.length;
-      return;
+    try {
+      document.fonts?.ready?.then(again);
+    } catch {
+      /* ignore */
     }
-    const o = countObj.current;
-    gsap.to(o, {
-      n: shown.length,
-      duration: 1,
-      ease: "power2.out",
-      onUpdate: () => {
-        el.textContent = Math.round(o.n);
-      },
-    });
-  }, [shown.length, reduce]);
+    return () => {
+      alive = false;
+      window.removeEventListener("resize", again);
+    };
+  }, [moveIndicator]);
 
   // pictures drift a little inside their frames while you scroll
   useEffect(() => {
     if (reduce) return;
     let raf = 0;
+    let alive = true;
     const update = () => {
       raf = 0;
-      if (!grid.current) return;
+      const g = grid.current;
+      if (!alive || !g) return;
       const vh = window.innerHeight;
-      grid.current
-        .querySelectorAll(".tile:not(.hidden) .tile-par")
-        .forEach((el) => {
-          const r = el.getBoundingClientRect();
-          if (r.bottom < -120 || r.top > vh + 120) return;
-          const p = ((r.top + r.height / 2) / vh - 0.5) * 2;
-          el.style.setProperty(
-            "--py",
-            Math.max(-1.2, Math.min(1.2, p)).toFixed(3),
-          );
-        });
+      g.querySelectorAll(".tile:not(.hidden) .tile-par").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < -120 || r.top > vh + 120) return;
+        const p = ((r.top + r.height / 2) / vh - 0.5) * 2;
+        el.style.setProperty(
+          "--py",
+          Math.max(-1.2, Math.min(1.2, p)).toFixed(3),
+        );
+      });
     };
     const req = () => {
       if (!raf) raf = requestAnimationFrame(update);
     };
     parallax.current = req;
-    update();
+    req();
     window.addEventListener("scroll", req, { passive: true });
     window.addEventListener("resize", req);
     return () => {
+      alive = false;
       cancelAnimationFrame(raf);
+      parallax.current = () => {};
       window.removeEventListener("scroll", req);
       window.removeEventListener("resize", req);
     };
@@ -254,7 +282,9 @@ export default function Collection() {
             ].map((c) => (
               <button
                 key={c.id}
-                ref={(el) => (tabs.current[c.id] = el)}
+                ref={(el) => {
+                  tabs.current[c.id] = el;
+                }}
                 role="tab"
                 aria-selected={cat === c.id}
                 onClick={() => setCat(c.id)}
@@ -305,9 +335,7 @@ export default function Collection() {
 
       <div className="mx-auto max-w-[1300px] px-4 pb-28 pt-9 sm:px-6 md:px-10 md:pb-36 md:pt-14">
         <p className="mb-9 text-[0.7rem] uppercase tracking-[0.22em] text-cream/50 md:mb-14">
-          <span ref={countEl} className="tabular-nums text-gold-light">
-            {startCount}
-          </span>{" "}
+          <span className="tabular-nums text-gold-light">{shownCount}</span>{" "}
           {shown.length === 1 ? "piece" : "pieces"}
           {filtered && (
             <button
