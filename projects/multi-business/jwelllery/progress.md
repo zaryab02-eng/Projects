@@ -1,3 +1,9 @@
+## Update 13 Dec 2026 (WebP sample collection)
+
+- Added one AI-generated illustration for each of the 12 designs, including the four Signature pieces. All WebPs are 1122 × 1402 and below 300 KB each.
+- The sample label follows the `/products/samples/` path. Replace sample details and images with approved inventory before presenting the pieces as stock.
+- Checked all 12 images in the Collection viewer using mobile Chromium emulation.
+
 ## Update 13 Dec 2026 (product viewer)
 
 - Grouped the photo and product details on phones. Wide layouts place them side by side. The name, ruled specifications, description and enquiry link now enter in sequence.

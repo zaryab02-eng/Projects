@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { prefersReduced } from "../lib/device";
 import Placeholder from "./Placeholder";
 import useReveal from "../lib/useReveal";
-import { metaLine } from "../lib/catalog";
+import { isSampleImage, metaLine } from "../lib/catalog";
 import { preloadImages } from "../lib/preload";
 
 // One piece in the Collection gallery.
@@ -78,9 +78,10 @@ export default function ProductTile({
             <>
               <img
                 src={images[0]}
+                data-necklace={product.category === "necklaces" && isSampleImage(images[0]) || undefined}
                 onError={() => setFailed(true)}
                 onLoad={() => setReady(true)}
-                alt={product.name}
+                alt={isSampleImage(images[0]) ? `Illustration of ${product.name}` : product.name}
                 loading={index < 6 ? "eager" : "lazy"}
                 decoding="async"
                 className={`absolute inset-0 h-full w-full object-cover transition duration-700 ${
@@ -118,7 +119,7 @@ export default function ProductTile({
           {product.name}
         </h3>
         <p className="mt-1.5 label text-gold">
-          {categoryLabel}
+          {categoryLabel}{isSampleImage(images[0]) && " · Sample"}
         </p>
         <p className="mt-1 caption text-cream/75">{metaLine(product)}</p>
       </div>

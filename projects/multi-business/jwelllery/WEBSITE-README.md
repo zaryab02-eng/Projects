@@ -112,6 +112,8 @@ gspsk-website/
 
 ## 4. Where to make changes
 
+The 12 sample designs use AI-generated illustrations in `public/products/samples/`. Each has one WebP named for the design. The Sample label follows this path. For verified stock, place real photographs directly under `public/products/` and replace the `images` paths and sample details in `src/data/products.js`.
+
 - **Business details:** `src/config/site.js`. The WhatsApp number is currently the same as the phone number. Change it if different.
 - **Products and photos:** `src/data/products.js`. Copy photos into `public/products/`, then:
 

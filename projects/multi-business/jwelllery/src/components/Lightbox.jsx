@@ -1,3 +1,4 @@
+import { isSampleImage } from "../lib/catalog";
 import { createPortal } from "react-dom";
 import {
   useCallback,
@@ -633,7 +634,7 @@ export default function Lightbox({
         className="relative z-10 flex items-center justify-between px-5 py-1 md:px-10"
       >
         <p className="label text-gold">
-          {categoryLabel}
+          {isSampleImage(slides[index]) ? "Sample design" : categoryLabel}
         </p>
         {slides[index] && !failed[index] && (
           <button className="label min-h-11 text-gold-light" onClick={() => {
@@ -681,7 +682,7 @@ export default function Lightbox({
                     setRatios(prev => ({ ...prev, [i]: ratio }));
                     requestAnimationFrame(() => window.dispatchEvent(new Event("jewelchange")));
                   }}
-                  alt={`${product.name} - photo ${i + 1}`}
+                  alt={isSampleImage(src) ? `Illustration of ${product.name}` : `${product.name} - photo ${i + 1}`}
                   className="max-h-full max-w-[78%] object-contain will-change-transform md:max-w-[90%]"
                   draggable="false"
                 />

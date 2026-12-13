@@ -535,3 +535,7 @@ html.has-cursor select {
   .viewer-specs { text-align: center; }
   .viewer-copy { margin-inline: 0; }
 }
+
+/* Keep the long sample chains inside the arch and clear of the viewer link. */
+img[data-necklace] { background: #211a17; padding: 11% 8% 9%; object-fit: contain; }
+.f-pic img[data-necklace] { padding: 9% 7% 15%; }

@@ -7,7 +7,7 @@ import Placeholder from "../Placeholder";
 import Lightbox from "../Lightbox";
 import { gsap } from "../../lib/gsap";
 import { scrollToY } from "../../lib/lenis";
-import { getCatalog, categoryName } from "../../lib/catalog";
+import { getCatalog, categoryName, isSampleImage } from "../../lib/catalog";
 import { preloadImages } from "../../lib/preload";
 
 // How much scrolling each step of the story gets (screen heights x 100). Bigger = slower story.
@@ -104,8 +104,9 @@ function Slide({ product, index, categories, onOpen, reduce }) {
                   {cover ? (
                     <img
                       src={cover}
+                      data-necklace={product.category === "necklaces" && isSampleImage(cover) || undefined}
                       onError={() => setFailed(true)}
-                      alt={product.name}
+                      alt={isSampleImage(cover) ? `Illustration of ${product.name}` : product.name}
                       loading={index < 2 ? "eager" : "lazy"}
                       decoding="async"
                       className="h-full w-full object-cover transition duration-[900ms] group-hover:scale-105"
@@ -135,7 +136,7 @@ function Slide({ product, index, categories, onOpen, reduce }) {
           }`}
         >
           <p className="f-fade eyebrow">
-            {categoryName(categories, product.category)}
+            {categoryName(categories, product.category)}{isSampleImage(cover) && " · Sample"}
           </p>
           <h3 className="title-md mt-2 font-serif text-cream md:mt-3">
             <span className="block overflow-hidden pb-[0.14em]">
