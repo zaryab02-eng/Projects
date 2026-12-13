@@ -59,8 +59,11 @@ export default function ProductTile({
       onPointerEnter={() => preloadImages(images)}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
-      className="reveal group block w-full text-left [perspective:900px]"
-      style={{ "--d": `${((index % 3) || 0) * 75}ms` }}
+      className="reveal group block w-full text-left [perspective:900px] [--d:var(--delay)] lg:[--d:var(--desktop-delay)]"
+      style={{
+        "--delay": `${((index % 3) || 0) * 75}ms`,
+        "--desktop-delay": `${((index % 4) || 0) * 75}ms`,
+      }}
       aria-label={`Open ${product.name}`}
     >
       <div

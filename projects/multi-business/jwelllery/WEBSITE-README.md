@@ -1,6 +1,6 @@
 # Gauri Shankar Prasad Saraf & Santosh Kumar Jewellers: Website
 
-Last updated: 12 Dec 2026 (Signature pieces story timing fixed, Collection redesigned as a gliding gallery, motion slowed a little, hosting on Vercel)
+Last updated 13 Dec 2026 (smaller Collection cards on desktop)
 
 A black and gold jewellery website. Two pages:
 
@@ -138,11 +138,11 @@ The 12 sample designs use AI-generated illustrations in `public/products/samples
 - **Links to a category:** `/collection?c=rings` opens the Collection with Rings selected.
 - **Collection gallery:** `pages/Collection.jsx` and `ProductTile.jsx`.
   - Gliding filter: all pieces are always on the page; the ones that do not match are hidden. When a category, the search or Clear changes, GSAP **Flip** (`capture()` and the `Flip.from(...)` call) makes the remaining pieces glide to their new places, new ones fade in and leaving ones fade out. Speed: `duration: 0.62` and `stagger: 0.03`; fade-in `delay: 0.12`. Flip is loaded on its own at the top of the file; if it ever fails to load, the pieces simply change without gliding.
-  - Staggered gallery: the `offset(i)` function. Phones: every second piece sits lower (`mt-10`); computers: the middle column sits lower (`md:mt-16`). Make the numbers 0 for a plain grid.
+  - **Grid layout.** The gallery shows two columns below 768px, three from 768px, and four from 1024px. In `Collection.jsx`, `offset(i)` lowers every other column in the two- and four-column layouts and only the middle column in the three-column layout. To align all cards, return an empty string from `offset(i)`.
   - Picture drift: the `parallax` effect sets `--py` on each tile; the strength is `calc(var(--py, 0) * -4%)` and `scale(1.09)` in `ProductTile.jsx` (keep the scale at least 2 x the percentage + 1 so edges never show).
   - Sliding underline: `moveIndicator` (`duration: 0.44`). On phones the tab row also scrolls to centre the chosen tab.
   - Rolling count: `count` ref (`duration: 0.38`).
-  - Reveal in column order: the `--d` delay in `ProductTile.jsx` (`(index % 3) * 75` ms).
+  - **Reveal timing.** In `ProductTile.jsx`, the delay increases in 75 ms steps and resets every four pieces on desktop (`lg`) and every three pieces on smaller screens.
   - With "reduce motion": no gliding, no drift, no rolling number.
 - **Signature pieces (the scroll story):** `Featured.jsx`.
   - How it works: the section is tall with a sticky screen inside (like the Hero). All pieces sit on top of each other on that screen and the scroll swaps them: the photo of the old piece wipes upward, the new arch grows from the bottom, the name rises out of a mask, the details fade up one after another, the big outlined number slides across, and the gold arch outline appears. A counter and dots at the bottom show where you are; tapping a dot glides to that piece.
@@ -222,7 +222,7 @@ The 12 sample designs use AI-generated illustrations in `public/products/samples
 
 - Black is the main colour. Gold is used sparingly: thin lines, small caps labels, the name, hover states.
 - **Easy on the eyes:** the black is a warm near-black (`#0a0908`), the text is a soft cream (`#E6DCC6`, never pure white), body text has normal weight and good line height, the gold shimmer is slow (14 s) and low in contrast, the grain is very faint, the halo behind the hero ring is dim, and the flash when a ring lands is gentle. Do not brighten these again without testing on a phone at night.
-- **The arch is the site's shape.** Pieces in Signature pieces and photos in The showroom sit in arched "doorway" frames (`rounded-t-[999px]`), echoing the arched doorway drawing. Use it for new feature photos too. Product tiles in the Collection stay plain rectangles so many of them read quickly.
+- **The arch is the site's shape.** Pieces in Signature pieces and photos in The showroom sit in arched "doorway" frames (`rounded-t-[999px]`), echoing the arched doorway drawing. Use it for new feature photos too. Collection photos use the same arch in a 4:5 frame.
 - **No long stacks of big boxes on phones.** Every part of the site has its own rhythm so it never feels like the same thing repeated: the Hero and Signature pieces are pinned scroll stories (the content changes while the screen stays), The showroom is a sideways strip (the visitor moves it), the Collection is a staggered gallery whose pieces glide when you filter, and the other sections are short and centred. Keep new sections to a different rhythm from their neighbours.
 - Silk waves appear only in the Footer, faint and still.
 - On the Home page the big logo is in the Hero, so the navbar logo appears only after you scroll (no double logo).

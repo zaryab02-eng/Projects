@@ -247,9 +247,9 @@ export default function Collection() {
     };
   }, [reduce]);
 
-  // a staggered gallery: every second column on phones, and the middle column on computers, sits lower
+  // Stagger alternate columns, or just the center in the three-column layout.
   const offset = (i) =>
-    `${i % 2 === 1 ? "mt-10 " : ""}${i % 3 === 1 ? "md:mt-16" : "md:mt-0"}`;
+    `${i % 2 === 1 ? "mt-10 lg:mt-10 " : "lg:mt-0 "}${i % 3 === 1 ? "md:mt-16" : "md:mt-0"}`;
 
   return (
     <section className="pt-16">
@@ -349,7 +349,7 @@ export default function Collection() {
 
         <div
           ref={grid}
-          className="relative grid grid-cols-2 gap-x-3 gap-y-12 sm:gap-x-5 md:grid-cols-3 md:gap-x-8 md:gap-y-16"
+          className="relative grid grid-cols-2 gap-x-3 gap-y-12 sm:gap-x-5 md:grid-cols-3 md:gap-x-8 md:gap-y-16 lg:grid-cols-4 lg:gap-y-12"
         >
           {products.map((p) => {
             const vi = shownIndex.get(p.id);
