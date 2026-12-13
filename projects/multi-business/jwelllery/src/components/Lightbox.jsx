@@ -12,7 +12,7 @@ import { gsap } from "../lib/gsap";
 import { lockScroll, unlockScroll } from "../lib/lenis";
 import { prefersReduced } from "../lib/device";
 import { site, whatsappLink } from "../config/site";
-import { metaLine } from "../lib/catalog";
+
 import { pieceFor, seedOf } from "../data/models3d";
 
 const MAX_ZOOM = 4;
@@ -42,6 +42,13 @@ export default function Lightbox({
   const [opener] = useState(() => document.activeElement);
   const exit = useRef(null);
   const finishEntrance = useRef(null);
+  const [ratios, setRatios] = useState({});
+  const words = product.name.split(" ");
+  const specs = [
+    ["Metal", product.metal],
+    ["Purity", product.purity],
+    ["Weight", product.weight],
+  ].filter(([, value]) => value);
   const root = useRef(null);
   const bg = useRef(null);
   const top = useRef(null);
@@ -150,6 +157,7 @@ export default function Lightbox({
       if (n !== idx.current) {
         finishEntrance.current?.();
         resetZoom(false);
+        if (!instant) stage.current.classList.add("changing-photo");
         idx.current = n;
         setIndex(n);
       }
@@ -316,7 +324,7 @@ export default function Lightbox({
     const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
     const cy = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
     const R = coverR(cx, cy);
-    const items = [...bottom.current.children];
+    const detail = gsap.utils.selector(bottom.current);
     let clone = null;
     let pulse = null;
     let sheen = null;
@@ -332,7 +340,7 @@ export default function Lightbox({
         clipPath: `circle(0px at ${cx}px ${cy}px)`,
       });
       gsap.set(top.current, { opacity: 0, y: -12 });
-      gsap.set(items, { opacity: 0, y: 26 });
+
       tl = gsap.timeline();
       tl.to(
         bg.current,
@@ -349,19 +357,27 @@ export default function Lightbox({
           { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" },
           0.35,
         )
-        .to(
-          items,
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.48,
-            ease: "power3.out",
-            stagger: .055,
-          },
-          0.38,
-        );
+        .fromTo(detail(".viewer-word"),
+          { yPercent: 115 },
+          { yPercent: 0, duration: .68, stagger: .065, ease: "expo.out" }, .34)
+
+        .fromTo(detail(".viewer-copy"),
+          { clipPath: "inset(0% 0% 100% 0%)", y: 8 },
+          { clipPath: "inset(0% 0% 0% 0%)", y: 0, duration: .57, ease: "power3.out" }, .82)
+        .fromTo(detail("a"),
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: .43, ease: "power2.out" }, .96);
 
       // a thin gold ring pulses out from the tap
+      if (specs.length) {
+        tl.fromTo(detail(".viewer-specs"),
+          { scaleX: 0 },
+          { scaleX: 1, duration: .55, ease: "power3.inOut" }, .4)
+          .fromTo(detail(".viewer-specs > div"),
+            { opacity: 0, y: 12 },
+            { opacity: 1, y: 0, stagger: .075, duration: .45, ease: "power3.out" }, .72);
+      }
+
       pulse = document.createElement("div");
       Object.assign(pulse.style, {
         position: "fixed",
@@ -439,6 +455,9 @@ export default function Lightbox({
           }
           if (dead) return;
           if (!first.naturalWidth) return finishEntrance.current?.();
+          // Measure the destination after the decoded image has set the stage ratio.
+          await new Promise(requestAnimationFrame);
+          if (dead) return;
           const t = first.getBoundingClientRect();
           if (!t.width) {
             first.style.opacity = "1";
@@ -476,7 +495,8 @@ export default function Lightbox({
 
     finishEntrance.current = () => {
       dead = true;
-      tl?.progress(1).kill();
+      if (closing.current) tl?.kill();
+      else tl?.progress(1).kill();
       gsap.killTweensOf(gallery);
       gsap.set(gallery, { clearProps: "transform,opacity" });
       if (clone) {
@@ -523,7 +543,8 @@ export default function Lightbox({
     const rect = origin?.rect;
     const tl = gsap.timeline({ onComplete: onClose });
     exit.current = tl;
-    tl.to([top.current, bottom.current], { opacity: 0, duration: 0.3 }, 0);
+    tl.to(top.current, { opacity: 0, duration: .22 }, 0)
+      .to(bottom.current, { opacity: 0, y: 12, duration: .25, ease: "power2.in" }, 0);
     const arrows = root.current.querySelectorAll(".arrow");
     if (arrows.length) tl.to(arrows, { opacity: 0, duration: .2 }, 0);
     if (
@@ -625,20 +646,22 @@ export default function Lightbox({
         </button>
       </div>
 
+      <div className="viewer-layout">
       <div
         ref={stage}
+        style={{ "--photo-height": `${78 / (ratios[index] || .8)}vw` }}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
-        className={`relative min-h-0 flex-1 touch-none select-none overflow-hidden ${zoomed ? "cursor-move" : ""}`}
+        className={`viewer-stage relative min-h-0 touch-none select-none overflow-hidden ${zoomed ? "cursor-move" : ""}`}
       >
         <div ref={track} className="flex h-full overflow-x-hidden">
           {slides.map((src, i) => (
             <div
               key={i}
               aria-hidden={index !== i}
-              className="flex h-full w-full shrink-0 items-center justify-center py-3"
+              className="viewer-slide relative flex h-full w-full shrink-0 items-center justify-center"
             >
               {src && !failed[i] ? (
                 <img
@@ -649,16 +672,21 @@ export default function Lightbox({
                     setFailed(prev => ({ ...prev, [i]: true }));
                     requestAnimationFrame(() => window.dispatchEvent(new Event("jewelchange")));
                   }}
-                  onLoad={() => window.dispatchEvent(new Event("jewelchange"))}
+                  onLoad={({ currentTarget: img }) => {
+                    const ratio = img.naturalWidth / img.naturalHeight;
+                    setRatios(prev => ({ ...prev, [i]: ratio }));
+                    requestAnimationFrame(() => window.dispatchEvent(new Event("jewelchange")));
+                  }}
                   alt={`${product.name} - photo ${i + 1}`}
-                  className="max-h-[80%] max-w-[78%] object-contain will-change-transform md:max-h-[88%] md:max-w-[70%]"
+                  className="max-h-full max-w-[78%] object-contain will-change-transform md:max-w-[90%]"
                   draggable="false"
                 />
               ) : (
                 <div
                   ref={(el) => (imgs.current[i] = el)}
-                  className="aspect-[4/5] max-h-full w-[72%] overflow-hidden will-change-transform md:h-[84%] md:w-auto [@media(max-height:500px)]:h-[84%] [@media(max-height:500px)]:w-auto"
+                  className="relative aspect-[4/5] h-full max-w-[78%] overflow-hidden will-change-transform"
                 >
+                  <span className="viewer-note">{failed[i] ? "Photo unavailable" : "Illustration"}</span>
                   <Placeholder
                     category={product.category}
                     metal={product.metal}
@@ -694,42 +722,47 @@ export default function Lightbox({
 
       <div
         ref={bottom}
-        className="viewer-info relative z-10 max-h-[43dvh] overflow-y-auto px-5 pb-5 pt-2 text-center md:pb-7"
+        className="viewer-info relative z-10 overflow-y-auto"
+        data-lenis-prevent
       >
-        <p className="caption text-cream/75" role="status">
-          {failed[index] ? "Photo unavailable" : !slides[index] ? "Illustration" : total > 1 ? `${index + 1} / ${total}` : ""}
-        </p>
         {total > 1 && (
-          <div className="mb-2 flex justify-center gap-2" aria-hidden="true">
-            {slides.map((_, i) => (
-              <span
-                key={i}
-                className={`h-1 transition-all duration-500 ${i === index ? "w-7 bg-gold" : "w-2 bg-cream/25"}`}
-              />
-            ))}
-          </div>
-        )}
-        <h3 className="font-serif text-2xl text-cream md:text-3xl">
-          {product.name}
-        </h3>
-        <p className="mt-2 label text-gold-light">
-          {metaLine(product)}
-        </p>
-        {product.description && (
-          <p className="mx-auto mt-2 max-w-md caption text-cream/75">
-            {product.description}
+          <p className="caption text-gold-light tabular-nums" role="status">
+            <span className="sr-only">Photo </span>{index + 1} / {total}
           </p>
         )}
+        <h2 className="viewer-name font-serif text-cream" aria-label={product.name}>
+          {words.map((word, i) => (
+            <span key={i} className="inline-block overflow-hidden align-top">
+              <span className="viewer-word inline-block">{word}</span>
+              {i < words.length - 1 && " "}
+            </span>
+          ))}
+        </h2>
+        <dl className="viewer-specs">
+          {specs.map(([label, value]) => (
+            <div key={label}>
+              <dt className="label text-gold">{label}</dt>
+              <dd className={label === "Metal" ? "font-serif capitalize text-cream" : "font-serif text-cream"}>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="viewer-copy">
+          {product.description && (
+            <p className="text-cream/85">{product.description}</p>
+          )}
+        </div>
         <a
           href={whatsappLink(
             `Hello, I would like to know more about "${product.name}" from ${site.fullName}.`,
           )}
           target="_blank"
           rel="noreferrer"
-          className="btn-gold mt-3 !py-3.5"
+          className="btn-gold"
         >
           Enquire on WhatsApp
         </a>
+      </div>
+
       </div>
 
       {/* the small ring that flies in diagonally and settles on the photo's top-right corner */}

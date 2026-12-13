@@ -461,15 +461,77 @@ html.has-cursor select {
   transform: translate(-50%, -50%);
   height: min(29svh, 50vw);
 }
-@media (max-height: 450px) {
-  .viewer-info { padding-block: .25rem; }
-  .viewer-info .btn-gold { margin-block: .25rem; }
-  .viewer-info h3 { font-size: 1.25rem; }
-}
 @media (max-height: 360px) {
   .h-title { top: 3.5rem; }
   .hero-engraving { top: 70%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .gold-dot, .gold-ring { display: none !important; }
+}
+
+/* Keep the caption attached to the image even when the viewport is tall. */
+.viewer-layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 max(1rem, env(safe-area-inset-bottom));
+}
+.viewer-stage {
+  width: 100%;
+  height: calc(var(--photo-height) + 1.75rem);
+  min-height: 25%;
+}
+.viewer-stage.changing-photo { transition: height .48s cubic-bezier(.22,.7,.24,1); }
+.viewer-slide { padding-top: 1.75rem; }
+.viewer-note {
+  position: absolute;
+  inset: auto 0 .6rem;
+  color: #e6dcc6ba;
+  font-size: .75rem;
+  letter-spacing: .08em;
+  text-align: center;
+}
+.viewer-info {
+  width: min(100%, 29rem);
+  flex: none;
+  max-height: 62%;
+  padding: clamp(.75rem, 2dvh, 1.4rem) var(--gutter) .4rem;
+  text-align: center;
+  overscroll-behavior: contain;
+}
+.viewer-name {
+  font-size: clamp(2rem, 8.8vw, 3.4rem);
+  line-height: 1.16;
+  text-wrap: balance;
+}
+.viewer-specs {
+  display: flex;
+  justify-content: space-around;
+  margin: clamp(.6rem, 1.6dvh, 1.25rem) auto 0;
+  padding-block: clamp(.45rem, 1.2dvh, .95rem);
+  border-block: 1px solid #c9a24b47;
+}
+.viewer-specs:empty, .viewer-copy:empty { display: none; }
+.viewer-specs > div { flex: 1; }
+.viewer-specs > div + div { border-left: 1px solid #c9a24b38; }
+.viewer-specs dd { font-size: clamp(1.2rem, 5vw, 1.55rem); line-height: 1.25; }
+.viewer-copy {
+  margin: clamp(.65rem, 1.7dvh, 1.25rem) auto 0;
+  max-width: 38ch;
+  text-wrap: pretty;
+  font-size: clamp(.96rem, 1.3vw, 1.1rem);
+  line-height: 1.45;
+}
+.viewer-info .btn-gold { margin-top: clamp(.75rem, 2dvh, 1.5rem); padding-block: .75rem; }
+@media (min-width: 768px), (orientation: landscape) and (max-height: 530px) {
+  .viewer-layout { flex-direction: row; gap: 2vw; padding-inline: 3vw; }
+  .viewer-stage { width: 50vw; height: min(78dvh, 62vw); }
+  .viewer-slide { padding: 2rem 2.75rem; }
+  .viewer-info { width: min(40vw, 30rem); max-height: 100%; text-align: left; padding: 1rem; }
+  .viewer-name { font-size: clamp(2rem, 4.5vw, 4rem); }
+  .viewer-specs { text-align: center; }
+  .viewer-copy { margin-inline: 0; }
 }

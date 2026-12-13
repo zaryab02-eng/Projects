@@ -1,3 +1,8 @@
+## Update 13 Dec 2026 (product viewer)
+
+- Grouped the photo and product details on phones. Wide layouts place them side by side. The name, ruled specifications, description and enquiry link now enter in sequence.
+- Checked Chromium layouts at 320×568, 375×667, 390×844, 844×390 and 1280×800. Used the logo and favicon as temporary multi-image fixtures. Recheck with real jewellery photos on a physical phone.
+
 ## Update 13 Dec 2026 (public website polish and QA)
 
 - Preserved the two routes, five Home sections, shared WebGL layer, local catalogue, contact details and Vercel rewrite. No admin or Firebase changes.

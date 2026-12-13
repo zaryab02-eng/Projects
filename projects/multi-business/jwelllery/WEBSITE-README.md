@@ -31,7 +31,7 @@ npm run preview   # test the built site
 1. **The hero ring** (`JewelHero` in `Hero.jsx`). It is the **engagement ring**. The Hero is a tall section (295svh, just under three screens) with a sticky screen inside. As you scroll through it, the ring grows from small to large, turns to show its stone, and on computers slides to the right and then the left of the screen while two short sentences appear beside it. It fades away at the end. All of this is `heroEval` in `Floaters.jsx`.
 2. **The ring that "wears" the photo** (`JewelWear` in `Lightbox.jsx`). Only when a visitor taps a piece (in "Signature pieces" or the Collection). The viewer opens (see below); about 0.45 seconds later a small ring flies in diagonally from the bottom-left of the photo to its top-right corner, growing and spinning (about 1.05 seconds), and settles on the corner with a tiny wobble and a few sparkles. It flies in again for every photo the visitor swipes to. It fades away while the photo is zoomed in and when the viewer closes. This is `hookEval` in `Floaters.jsx`.
 
-**How the photo viewer opens (Lightbox.jsx):** a thin gold ring pulses out from the tapped piece; the dark viewer opens as a circle growing from that spot (about 0.74 seconds); the photo flies from its tile (or the arch in Signature pieces) to the centre (about 0.82 seconds, with a slight turn that straightens out); one soft shine crosses it as it lands; the name, details and button rise in one after another. Closing plays it in reverse (the photo flies back, the dark circle shrinks into the piece). Pieces without a photo (the drawing) rise and settle instead of flying.
+**How the photo viewer opens (Lightbox.jsx):** a thin gold ring pulses out from the tapped piece; the dark viewer opens as a circle growing from that spot (about 0.74 seconds); the photo flies from its tile (or the arch in Signature pieces) into the viewer (about 0.82 seconds, with a slight turn that straightens out); one soft shine crosses it as it lands; the name, details and button rise in one after another. Closing plays it in reverse (the photo flies back, the dark circle shrinks into the piece). Pieces without a photo (the drawing) rise and settle instead of flying.
 
 Nothing else on the site has a 3D jewel. Jewels always mean "this is a piece" or "this is the opening".
 
@@ -184,7 +184,8 @@ gspsk-website/
   - Circle reveal: `duration: 0.74` on the `clipPath` line. Gold ring pulse: the `pulse` block (`scale: 5`, `duration: 1.05`).
   - Photo flight: `duration: 0.82, ease: "expo.inOut"`; its small turn is `{ rotation: -3 }`.
   - Shine across the photo: the `sheen` block (`duration: 0.9`).
-  - Words rising in: the `items` tween (`duration: 0.48`, `stagger: 0.055`).
+  - On phones, the stage uses the photo’s natural aspect ratio. The name stays close below it, with the photo count in between for multiple images. Wider screens show the details alongside the image.
+  - The name rises through a mask, gold lines draw across the specifications, the values appear in order and the description unfolds before the WhatsApp link. Reduced motion shows everything immediately. Layout styles are under `.viewer-layout` in `src/index.css`.
   - Closing: the photo flies back in `0.63` and the circle shrinks in `0.64`.
 - **Photo size in the viewer:** the `<img>` classes in `Lightbox.jsx`: `max-h-[80%] max-w-[78%]` (phones) and `md:max-h-[88%] md:max-w-[70%]` (computers). Make the numbers smaller for a smaller photo.
 - **Sparkles and shine:** `Sparks` in `Floaters.jsx` (14 sparkles, about 1.3 s). The flash of extra shine on landing is `st.flash = 1` and its strength is the `0.55` in `st.flash * 0.55` (kept gentle on purpose so it does not dazzle); the twinkle speed is `elapsedTime * 1.6`.
