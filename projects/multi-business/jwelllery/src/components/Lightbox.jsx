@@ -36,6 +36,8 @@ export default function Lightbox({
   onClose,
   origin = null,
 }) {
+  const [phone] = useState(() => matchMedia("(max-width: 767px), (pointer: coarse)").matches);
+  const [ringReady, setRingReady] = useState(() => !phone || prefersReduced());
   const slides = product.images?.length ? product.images : [null];
   const total = slides.length;
 
@@ -313,6 +315,15 @@ export default function Lightbox({
     return { el: c };
   };
 
+  // Keep model setup and shader compilation out of the phone photo transition.
+  useEffect(() => {
+    if (ringReady) return;
+    const timer = setTimeout(() => {
+      if (!closing.current) setRingReady(true);
+    }, 650);
+    return () => clearTimeout(timer);
+  }, [ringReady]);
+
   useLayoutEffect(() => {
     lockScroll();
     const app = document.getElementById("root");
@@ -338,15 +349,14 @@ export default function Lightbox({
     } else {
       // the dark viewer opens as a circle growing from the tapped piece
       gsap.set(bg.current, {
-        opacity: 1,
-        clipPath: `circle(0px at ${cx}px ${cy}px)`,
+        ...(phone ? { opacity: 0 } : { opacity: 1, clipPath: `circle(0px at ${cx}px ${cy}px)` }),
       });
       gsap.set(top.current, { opacity: 0, y: -12 });
 
       tl = gsap.timeline();
       tl.to(
         bg.current,
-        {
+        phone ? { opacity: 1, duration: .34, ease: "power2.out" } : {
           clipPath: `circle(${R}px at ${cx}px ${cy}px)`,
           duration: .74,
           ease: "power3.inOut",
@@ -466,18 +476,20 @@ export default function Lightbox({
             clone.remove();
             return;
           }
-          gsap.fromTo(
-            clone,
-            { rotation: -3 },
-            { rotation: 0, duration: .82, ease: "power3.out" },
-          );
+          // Lay out at the final size once, then move only the composited image.
+          gsap.set(clone, {
+            left: t.left, top: t.top, width: t.width, height: t.height,
+            x: cx - t.left - t.width / 2,
+            y: cy - t.top - t.height / 2,
+            scaleX: rect.width / t.width,
+            scaleY: rect.height / t.height,
+            rotation: phone ? 0 : -3,
+            force3D: true,
+          });
           gsap.to(clone, {
-            left: t.left,
-            top: t.top,
-            width: t.width,
-            height: t.height,
-            duration: .82,
-            ease: "expo.inOut",
+            x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0,
+            duration: phone ? .52 : .82,
+            ease: phone ? "power2.out" : "expo.inOut",
             onComplete: land,
           });
         })();
@@ -560,7 +572,8 @@ export default function Lightbox({
       first.getBoundingClientRect().width
     ) {
       resetZoom(false);
-      const f = flyTo(first.getBoundingClientRect());
+      const from = first.getBoundingClientRect();
+      const f = flyTo(from);
       first.style.opacity = "0";
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
@@ -569,17 +582,18 @@ export default function Lightbox({
       tl.to(
         f.el,
         {
-          left: rect.left,
-          top: rect.top,
-          width: rect.width,
-          height: rect.height,
+          x: cx - from.left - from.width / 2,
+          y: cy - from.top - from.height / 2,
+          scaleX: rect.width / from.width,
+          scaleY: rect.height / from.height,
           duration: .63,
           ease: "expo.inOut",
         },
         0.1,
       );
       // the dark viewer closes back into the piece as a shrinking circle
-      tl.fromTo(
+      if (phone) tl.to(bg.current, { opacity: 0, duration: .44 }, .25);
+      else tl.fromTo(
         bg.current,
         { clipPath: `circle(${R}px at ${cx}px ${cy}px)` },
         {
@@ -593,7 +607,7 @@ export default function Lightbox({
       tl.to(stage.current, { opacity: 0, duration: 0.35 }, 0.05);
       tl.to(bg.current, { opacity: 0, duration: 0.45 }, 0.15);
     }
-  }, [onClose, origin, resetZoom, ctl]);
+  }, [onClose, origin, resetZoom, ctl, phone]);
 
   useEffect(() => {
     const key = (e) => {
@@ -627,7 +641,7 @@ export default function Lightbox({
       aria-modal="true"
       aria-label={product.name}
     >
-      <div ref={bg} className="absolute inset-0 bg-night/95 backdrop-blur-xl" />
+      <div ref={bg} className={`absolute inset-0 ${phone ? "bg-night" : "bg-night/95 backdrop-blur-xl"}`} />
 
       <div
         ref={top}
@@ -771,13 +785,13 @@ export default function Lightbox({
       </div>
 
       {/* the small ring that flies in diagonally and settles on the photo's top-right corner */}
-      <JewelWear
+      {ringReady && <JewelWear
         piece={pieceFor(product)}
         seed={seedOf(product.id)}
-        delay={prefersReduced() ? 0.1 : 0.45}
+        delay={prefersReduced() ? 0.1 : phone ? 0 : 0.45}
         getEl={() => imgs.current[idx.current]}
         ctl={ctl}
-      />
+      />}
     </div>,
     document.body,
   );

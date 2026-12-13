@@ -1,6 +1,6 @@
 # Gauri Shankar Prasad Saraf & Santosh Kumar Jewellers: Website
 
-Last updated 13 Dec 2026 (smaller Collection cards on desktop)
+Last updated 14 Dec 2026 (mobile scrolling and product viewer transitions)
 
 A black and gold jewellery website. Two pages:
 
@@ -29,9 +29,13 @@ npm run preview   # test the built site
 3D jewels appear in exactly **two** places. Both are drawn by one transparent 3D canvas (`components/three/Floaters.jsx`) fixed over the whole page. It never blocks taps. Components leave a small "a jewel belongs here" note (`lib/slots.js`) and the layer draws the jewel there.
 
 1. **The hero ring** (`JewelHero` in `Hero.jsx`). It is the **engagement ring**. The Hero is a tall section (295svh, just under three screens) with a sticky screen inside. As you scroll through it, the ring grows from small to large, turns to show its stone, and on computers slides to the right and then the left of the screen while two short sentences appear beside it. It fades away at the end. All of this is `heroEval` in `Floaters.jsx`.
-2. **The ring that "wears" the photo** (`JewelWear` in `Lightbox.jsx`). Only when a visitor taps a piece (in "Signature pieces" or the Collection). The viewer opens (see below); about 0.45 seconds later a small ring flies in diagonally from the bottom-left of the photo to its top-right corner, growing and spinning (about 1.05 seconds), and settles on the corner with a tiny wobble and a few sparkles. It flies in again for every photo the visitor swipes to. It fades away while the photo is zoomed in and when the viewer closes. This is `hookEval` in `Floaters.jsx`.
+2. **The ring that "wears" the photo** (`JewelWear` in `Lightbox.jsx`). Only when a visitor taps a piece (in "Signature pieces" or the Collection). The viewer opens (see below); after about 0.45 seconds on desktop or 0.65 seconds on touch devices a small ring flies in diagonally from the bottom-left of the photo to its top-right corner, growing and spinning (about 1.05 seconds), and settles on the corner with a tiny wobble and a few sparkles. It flies in again for every photo the visitor swipes to. It fades away while the photo is zoomed in and when the viewer closes. This is `hookEval` in `Floaters.jsx`.
 
-**How the photo viewer opens (Lightbox.jsx):** a thin gold ring pulses out from the tapped piece; the dark viewer opens as a circle growing from that spot (about 0.74 seconds); the photo flies from its tile (or the arch in Signature pieces) into the viewer (about 0.82 seconds, with a slight turn that straightens out); one soft shine crosses it as it lands; the name, details and button rise in one after another. Closing plays it in reverse (the photo flies back, the dark circle shrinks into the piece). Pieces without a photo (the drawing) rise and settle instead of flying.
+**How the photo viewer opens (Lightbox.jsx)**
+
+On narrow screens (below 768px) and devices with a coarse pointer, the backdrop fades in without blur. The photo moves and scales over 0.52 seconds. Ring setup starts after 0.65 seconds.
+
+On desktop with a mouse, a thin gold ring pulses out from the tapped piece; the dark viewer opens as a circle growing from that spot (about 0.74 seconds); the photo flies from its tile (or the arch in Signature pieces) into the viewer (about 0.82 seconds, with a slight turn that straightens out); one soft shine crosses it as it lands; the name, details and button rise in one after another. Closing plays it in reverse (the photo flies back, the dark circle shrinks into the piece). Pieces without a photo (the drawing) rise and settle instead of flying.
 
 Nothing else on the site has a 3D jewel. Jewels always mean "this is a piece" or "this is the opening".
 
@@ -147,13 +151,13 @@ The 12 sample designs use AI-generated illustrations in `public/products/samples
 - **Signature pieces (the scroll story):** `Featured.jsx`.
   - How it works: the section is tall with a sticky screen inside (like the Hero). All pieces sit on top of each other on that screen and the scroll swaps them: the photo of the old piece wipes upward, the new arch grows from the bottom, the name rises out of a mask, the details fade up one after another, the big outlined number slides across, and the gold arch outline appears. A counter and dots at the bottom show where you are; tapping a dot glides to that piece.
   - The first piece starts leaving almost at once when the section pins, so there is no dead scrolling before the first change (`OUT_FIRST = 0.1`).
-  - Scroll length: `UNIT = 84` at the top of the file (screen heights x 100 per story step; bigger = slower story, smaller = quicker). Total height is `lengthOf(N) * UNIT + 100` svh.
+  - Scroll length: `UNIT = 84` at the top of the file (screen heights x 100 per story step; bigger = slower story, smaller = quicker). Total height is `lengthOf(N, phone) * UNIT + 100` svh.
   - Timing (story steps): `IN = 0.42` (a piece coming in), `HOLD = 0.36` (standing still), `OUT = 0.3` (leaving), `OUT_FIRST = 0.1` (when the first piece starts leaving). The next piece starts coming in 0.14 before the old one has finished leaving, so pieces always overlap and never leave a blank gap. Keep that overlap if you change the numbers (`STEP = IN + HOLD + OUT - 0.14`).
   - Arch size: `w-[min(34svh,72vw)]` (phones) and `md:w-[min(48svh,34vw)]` (computers) on the `div` around the arch. Smaller numbers = smaller picture.
   - Which side the picture sits on (computers): pieces alternate left and right (`flip`). On phones the picture is above and the words below, centred.
   - On phones the story paragraph is cut to 2 lines and hidden on screens shorter than 640px; the "View photos / View piece" button is a small label on the photo (phones) and a full button (computers).
   - The first piece rises in when the section comes into view (the `scrollTrigger: st` tweens near the end of the effect).
-  - Smoothness of the story: `scrub: 0.65` (smaller = tighter to the finger, bigger = floatier).
+  - Below 768px, `scrub` is 0.18 and the final hold is 0.21 story units so the showroom comes into view sooner. Larger screens use 0.65 and 0.55 respectively.
   - Visitors with "reduce motion" get a plain list: one piece after another, no pinning.
 - **Showroom block ("The showroom"):** `Showroom.jsx`.
   - Words and photo paths: `src/data/showroom.js` (draft wording, show it to the owner first). `linkText` is the label on the last "Come in" doorway card (it links to the footer).
@@ -180,11 +184,11 @@ The 12 sample designs use AI-generated illustrations in `public/products/samples
   - Where it rests: `rx` / `ry` (`size * 0.2` = how far inside the corner it sits; bigger number = further in).
   - Where it starts: `st.sx` / `st.sy` (just outside the photo's bottom-left corner).
   - How curved the path is: the `0.14` in `cx` / `cy` (0 = a straight line).
-  - Speed: `T = 1050` (milliseconds the flight takes). Start-up wait after the viewer opens: `delay` in `<JewelWear />` at the bottom of `Lightbox.jsx` (0.45 seconds). For the next photo after a swipe: `s.readyAt = now + 300` in `hookEval`.
+  - Speed: `T = 1050` (milliseconds the flight takes). Desktop wait after the viewer opens: `delay` in `<JewelWear />` at the bottom of `Lightbox.jsx` (0.45 seconds). For the next photo after a swipe: `s.readyAt = now + 300` in `hookEval`.
   - The ring only starts flying once the photo is on screen, so on a slow connection it waits for the picture.
 - **Photo viewer opening and closing animation:** the `useLayoutEffect` (opening) and `close` (closing) in `Lightbox.jsx`.
-  - Circle reveal: `duration: 0.74` on the `clipPath` line. Gold ring pulse: the `pulse` block (`scale: 5`, `duration: 1.05`).
-  - Photo flight: `duration: 0.82, ease: "expo.inOut"`; its small turn is `{ rotation: -3 }`.
+  - Desktop circle reveal: `duration: 0.74` on the `clipPath` line. Gold ring pulse: the `pulse` block (`scale: 5`, `duration: 1.05`).
+  - Photo flight on desktop: `duration: 0.82, ease: "expo.inOut"`; its small turn is `{ rotation: -3 }`.
   - Shine across the photo: the `sheen` block (`duration: 0.9`).
   - On phones, the stage uses the photo’s natural aspect ratio. The name stays close below it, with the photo count in between for multiple images. Wider screens show the details alongside the image.
   - The name rises through a mask, gold lines draw across the specifications, the values appear in order and the description unfolds before the WhatsApp link. Reduced motion shows everything immediately. Layout styles are under `.viewer-layout` in `src/index.css`.
@@ -298,8 +302,8 @@ Decide first:
 - **Showroom shows drawings instead of photos:** the files are not in `public/showroom/` or the names differ from `src/data/showroom.js`.
 - **The hero ring is missing:** open the browser console. If the device has no WebGL it is hidden on purpose. Otherwise check that `public/models/engagement.glb` exists and the name matches `models3d.js` exactly. The ring appears about a second after the loading screen lifts.
 - **The hero ring looks edge-on or sideways:** change the `engagement` piece's `rot` in `src/data/models3d.js` (the same tilt is used for the small ring on photos). Try `[0.4, 0, 0]`, `[0.7, 0, 0]`, `[1.1, 0, 0]`.
-- **No ring appears on the photo in the viewer:** it appears about 0.45 seconds after the viewer opens, and only once the photo itself is on screen. Check that the `.glb` files are in `public/models/`, and that the 3D layer is above the viewer (`zIndex: 60` in `Floaters.jsx`, the viewer is `z-50`).
-- **The ring in the viewer flies in too late or too slowly:** lower `delay` in `<JewelWear />` at the bottom of `Lightbox.jsx` (0.45) and `T` in `hookEval` (1250). Large photos also make it wait: compress them (under 300 KB).
+- **No ring appears on the photo in the viewer:** it starts after about 0.45 seconds on desktop or 0.65 seconds on touch devices once the viewer opens, and only once the photo itself is on screen. Check that the `.glb` files are in `public/models/`, and that the 3D layer is above the viewer (`zIndex: 60` in `Floaters.jsx`, the viewer is `z-50`).
+- **The ring in the viewer flies in too late or too slowly:** check the 650 ms mobile timer or the desktop `JewelWear` delay in `Lightbox.jsx`, then check `T` in `hookEval`. Large photos also make it wait: compress them (under 300 KB).
 - **The ring in the viewer is too big, too small or lands in the wrong spot:** see "The ring in the photo viewer" in section 4 (`hookEval`).
 - **The photo viewer opens too slowly or feels too busy:** see "Photo viewer opening and closing animation" in section 4. The circle (`1`) and the photo flight (`1.1`) set the length.
 - **The photo in the viewer is too big or too small:** see "Photo size in the viewer" in section 4.

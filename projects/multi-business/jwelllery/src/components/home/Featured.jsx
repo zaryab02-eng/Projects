@@ -23,7 +23,9 @@ const A1 = OUT_FIRST + OUT - 0.14; // when piece 2 starts coming in (overlaps th
 const STEP = IN + HOLD + OUT - 0.14; // distance between pieces
 const inAt = (i) => A1 + (i - 1) * STEP;
 const outAt = (i) => (i === 0 ? OUT_FIRST : inAt(i) + IN + HOLD);
-const lengthOf = (n) => (n > 1 ? inAt(n - 1) + IN + 0.55 : 0.7);
+// On phones release the sticky section as the final detail finishes appearing.
+const lengthOf = (n, phone) =>
+  n > 1 ? inAt(n - 1) + IN + (phone ? 0.21 : 0.55) : (phone ? 0.1 : 0.7);
 
 const SHOW = "inset(0% 0% 0% 0%)";
 const HIDE_BOTTOM = "inset(100% 0% 0% 0%)"; // picture not yet shown (it grows up from the bottom)
@@ -168,7 +170,8 @@ export default function Featured() {
     [products],
   );
   const N = items.length;
-  const total = lengthOf(N);
+  const phone = useMedia("(max-width: 767px)");
+  const total = lengthOf(N, phone);
   const [open, setOpen] = useState(null);
   const [active, setActive] = useState(0);
   const wrap = useRef(null);
@@ -188,7 +191,7 @@ export default function Featured() {
           trigger: wrap.current,
           start: "top top",
           end: "bottom bottom",
-          scrub: 0.65,
+          scrub: phone ? 0.18 : 0.65,
           onUpdate: (self) => {
             const t = self.progress * total;
             let a = 0;
@@ -255,7 +258,7 @@ export default function Featured() {
                 opacity: 1,
                 y: 0,
                 duration: 0.26,
-                stagger: 0.05,
+                stagger: phone ? 0.04 : 0.05,
                 ease: "power2.out",
               },
               s + 0.16,
@@ -336,7 +339,7 @@ export default function Featured() {
       );
     });
     return () => mm.revert();
-  }, [N, reduce, total]);
+  }, [N, reduce, total, phone]);
 
   if (N === 0) return null;
 
