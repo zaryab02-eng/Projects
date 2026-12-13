@@ -36,12 +36,8 @@ export default function Loader() {
   return (
     <div ref={root} className="fixed inset-0 z-[100] flex items-center justify-center bg-night" aria-hidden="true">
       <div className="l-content flex flex-col items-center px-6 text-center">
-        {logoOk ? (
+        {logoOk && (
           <img src="/logo.png" alt="" onError={() => setLogoOk(false)} className="l-logo h-24 w-auto md:h-28" />
-        ) : (
-          <svg viewBox="0 0 64 64" className="l-logo h-16 w-16">
-            <path d="M32 12 46 26 32 52 18 26Z M18 26h28" fill="none" stroke="#C9A24B" strokeWidth="2.5" strokeLinejoin="round" />
-          </svg>
         )}
         <p className="l-tag eyebrow mt-7">{site.tagline}</p>
         <div className="l-line mt-8 h-px w-40 origin-left bg-gradient-to-r from-transparent via-gold to-transparent md:w-56" />

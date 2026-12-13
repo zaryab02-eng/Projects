@@ -454,16 +454,17 @@ html.has-cursor select {
 @media (prefers-reduced-motion: reduce) {
   .tile-par, .tile-par img, .f-pic img { transform: none !important; }
 }
-.hero-engraving {
+.hero-loading-logo {
   position: absolute;
   top: 59%;
   left: 50%;
   transform: translate(-50%, -50%);
-  height: min(29svh, 50vw);
+  width: min(58vw, 38svh, 22rem);
+  height: auto;
 }
 @media (max-height: 360px) {
   .h-title { top: 3.5rem; }
-  .hero-engraving { top: 70%; }
+  .hero-loading-logo { top: 70%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .gold-dot, .gold-ring { display: none !important; }

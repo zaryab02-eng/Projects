@@ -57,23 +57,13 @@ export default function Header() {
           aria-label={site.fullName}
           tabIndex={showBrand ? 0 : -1}
         >
-          {logoOk ? (
+          {logoOk && (
             <img
               src="/logo.png"
               alt=""
               onError={() => setLogoOk(false)}
               className="h-auto w-14 sm:w-20"
             />
-          ) : (
-            <svg viewBox="0 0 64 64" className="h-7 w-7" aria-hidden="true">
-              <path
-                d="M32 12 46 26 32 52 18 26Z M18 26h28"
-                fill="none"
-                stroke="#C9A24B"
-                strokeWidth="3"
-                strokeLinejoin="round"
-              />
-            </svg>
           )}
           <span className="hidden font-serif text-[1.05rem] tracking-wide text-cream lg:inline">
             Gauri Shankar <span className="text-gold">·</span> Santosh Kumar

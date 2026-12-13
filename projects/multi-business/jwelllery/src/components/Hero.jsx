@@ -68,7 +68,7 @@ export default function Hero() {
           },
         })
         .to(q(".h-title"), { opacity: 0, y: -48, duration: 0.18 }, 0.04)
-        .to(q(".hero-engraving"), { opacity: 0, duration: .16 }, .04)
+        .to(q(".hero-loading-logo"), { opacity: 0, duration: .16 }, .04)
         .to(q(".h-cue-wrap"), { autoAlpha: 0, duration: 0.06 }, 0)
         .to(q(".h-halo"), { scale: 1.5, duration: 0.6 }, 0)
         .fromTo(q(".h-orbit"), { rotate: -18 }, { rotate: 150, duration: 1 }, 0)
@@ -132,10 +132,14 @@ export default function Hero() {
           </svg>
         </div>
 
-        {!ringVisible && <svg aria-hidden="true" viewBox="0 0 120 152" className="hero-engraving" fill="none" stroke="#c9a24b">
-          <path d="M5 146V61a55 55 0 01110 0v85z M11 146V61a49 49 0 0198 0v85" opacity=".5"/>
-          <path d="M32 66l12-14h32l12 14-28 34z M32 66h56M44 52l16 48 16-48M49 66l11-14 11 14"/>
-        </svg>}
+        {!ringVisible && logoOk && (
+          <img
+            src="/logo.png"
+            alt=""
+            className="hero-loading-logo pointer-events-none"
+            onError={() => setLogoOk(false)}
+          />
+        )}
         {/* the name */}
         <div className="h-title absolute inset-x-0 flex flex-col items-center px-4 text-center">
           {logoOk && (
@@ -143,7 +147,7 @@ export default function Hero() {
               src="/logo.png"
               alt=""
               onError={() => setLogoOk(false)}
-              className="h-logo"
+              className={`h-logo ${ringVisible ? "" : "invisible"}`}
             />
           )}
           <p className="h-eyebrow eyebrow">{site.tagline}</p>

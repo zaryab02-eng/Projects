@@ -1,6 +1,6 @@
 # Gauri Shankar Prasad Saraf & Santosh Kumar Jewellers: Website
 
-Last updated 14 Dec 2026 (mobile scrolling and product viewer transitions)
+Last updated 14 Dec 2026 (mobile scrolling and product viewer transitions, business logo)
 
 A black and gold jewellery website. Two pages:
 
@@ -60,8 +60,7 @@ gspsk-website/
 ├─ tailwind.config.js      ★ Colours (night, coal, smoke, gold, gold-light, gold-deep, cream) and fonts
 ├─ .env.example            Reserved for the admin app (Firebase) later. Not needed now
 ├─ public/
-│  ├─ logo.png             ★ The GRS monogram (navbar, hero, loading screen).
-│  ├─ favicon.svg          Gold diamond (replace later with the monogram)
+│  ├─ logo.png             ★ Business logo, ring placeholder, browser and touch icons
 │  ├─ products/            ★ Real product photos go here
 │  ├─ showroom/            ★ 3 showroom photos: showroom-1.jpg, showroom-2.jpg, showroom-3.jpg
 │  └─ models/              ★ 3D files (.glb) for the jewels
@@ -204,7 +203,7 @@ The 12 sample designs use AI-generated illustrations in `public/products/samples
   - "The showroom": `src/data/showroom.js`.
   - Hero tagline: `tagline` in `src/config/site.js`. Hero line "Ghantaghar, Gopi Gali, Gorakhpur" and the two scroll sentences: `Hero.jsx`.
   - Collection page title: `pages/Collection.jsx`. Home section headings: `Featured.jsx`, `Explore.jsx`.
-- **Logo:** `public/logo.png` (transparent background, at least 200px tall). Used in `Header.jsx`, `Hero.jsx` and `Loader.jsx`. If the file is missing, a gold diamond shows in the navbar and loading screen, and the hero simply leaves it out. At heights up to 760px the header displays the logo instead of the hero. The name text beside the logo in the navbar (`<span className="hidden ... lg:inline">` in `Header.jsx`) shows on wide screens only; delete it if the monogram is enough.
+- **Logo** — Replace `public/logo.png` with a transparent PNG to update the navbar, intro, hero, browser tab, touch icon and store metadata. The logo sits behind the 3D ring while it loads and stays in its place if WebGL is unavailable. Once the ring arrives, the logo appears above the name on tall screens or in the navbar on shorter screens.
 - **Fresh visits** — On the first load in a new tab session, `src/main.jsx` changes a plain `/collection` address to Home. Category links such as `/collection?c=rings` still work. Refreshing Collection during a visit stays there. A browser that restores tab storage may resume the old session.
 - **Navbar buttons:** `Header.jsx`. Tapping Home or Collection glides the page to the top, also when you are already on that page; opening the other page always starts at the top (`ScrollToTop` in `App.jsx`, which also stops the browser from reopening a refreshed page halfway down). Visit glides to the top of the footer block. Glide speed: `scrollToTopSmooth` in `src/lib/lenis.js` (`duration: 1.3`).
 - **Colours / fonts:** `tailwind.config.js` (night `#0a0908`, cream `#E6DCC6`, gold), the same colours at the top of `src/index.css`, and local variable fonts and their licences in `public/fonts/` (Cormorant Garamond + Jost). Body text weight is 400 (clearer than thin text on black).
@@ -285,7 +284,7 @@ Decide first:
 - **`Failed to resolve import "gsap"` (or `"gsap/Flip"`, `"three"`, `"@react-three/fiber"`, `"@react-three/drei"`, `"lenis"`, `"react-router-dom"`):** that package is not installed in your folder, or `gsap` is too old to include Flip. Run `npm install` in the project folder, then stop (`Ctrl + C`) and run `npm run dev` again. This happens when you copy files but keep an old `package.json`; copy the new `package.json` too and run `npm install`. If it still fails: `npm install gsap@latest lenis three@0.169.0 @react-three/fiber@8 @react-three/drei@9`.
 - **Blank page or "module not found":** run `npm install` again, then `npm run dev`. Also make sure the removed files listed under the folder map (section 3) are deleted, and that nothing still imports them (`Marquee`, `Showcase3D`, `GoldDust`, `JewelChapter`, `JewelHook`). Also check that the new file `src/lib/preload.js` exists (it is imported by `ProductTile.jsx` and `Featured.jsx`) and that `src/lib/lenis.js` exports `scrollToY` (imported by `Featured.jsx`).
 - **Photo not showing:** the path must start with `/products/` (or `/showroom/`) and match the file name exactly (capital letters count).
-- **Logo not showing:** the file must be exactly `public/logo.png`. In the Hero and loading screen the logo is left out or replaced by a diamond when the file is missing; in the navbar a gold diamond shows.
+- **Logo not showing** — Check that `/logo.png` opens directly. Browsers may cache tab icons between visits.
 - **A change does not show:** save the file; if it still does not, stop the terminal (`Ctrl + C`) and run `npm run dev` again.
 - **Collection: pieces change without gliding:** GSAP Flip did not load (check the `gsap` version, see above) or the visitor has "reduce motion" on. The page still works.
 - **Collection: pieces overlap or jump while filtering:** the grid wrapper in `Collection.jsx` must keep the `relative` class, and every piece must stay inside a `div` with the class `tile`.
