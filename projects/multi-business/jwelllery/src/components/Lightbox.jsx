@@ -161,7 +161,7 @@ export default function Lightbox({
         idx.current = n;
         setIndex(n);
       }
-      gsap.killTweensOf(el);
+      gsap.killTweensOf(el, "scrollLeft");
       if (instant || prefersReduced()) el.scrollLeft = n * el.clientWidth;
       else
         gsap.to(el, {
@@ -180,7 +180,7 @@ export default function Lightbox({
     gsap.killTweensOf(zoom.current);
     stage.current.setPointerCapture?.(e.pointerId);
     ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    gsap.killTweensOf(track.current);
+    gsap.killTweensOf(track.current, "scrollLeft");
     if (ptrs.current.size === 2) {
       if (!imgs.current[idx.current]?.naturalWidth) return;
       const [a, b] = [...ptrs.current.values()];
@@ -329,6 +329,7 @@ export default function Lightbox({
     let pulse = null;
     let sheen = null;
     let tl = null;
+    let illustrationIntro = null;
     let dead = false;
 
     if (reduce) {
@@ -480,15 +481,17 @@ export default function Lightbox({
           });
         })();
       } else {
-        // no photo yet (drawing shown): the stage rises and settles
-        gsap.fromTo(gallery, { opacity: 0, scale: .94, y: 24 }, {
+        // Resize and swipe can interrupt scrolling. Keep the reveal off the scroll track.
+        illustrationIntro = gsap.fromTo(gallery.firstElementChild, {
+          opacity: .35, scale: .94, y: 24,
+        }, {
           opacity: 1,
           scale: 1,
           y: 0,
           duration: .64,
           delay: .18,
           ease: "power3.out",
-          clearProps: "transform",
+          clearProps: "transform,opacity",
         });
       }
     }
@@ -498,7 +501,7 @@ export default function Lightbox({
       if (closing.current) tl?.kill();
       else tl?.progress(1).kill();
       gsap.killTweensOf(gallery);
-      gsap.set(gallery, { clearProps: "transform,opacity" });
+      illustrationIntro?.progress(1);
       if (clone) {
         gsap.killTweensOf(clone);
         clone.remove();
@@ -513,6 +516,7 @@ export default function Lightbox({
       app.inert = false;
       opener?.focus?.({ preventScroll: true });
       exit.current?.kill();
+      illustrationIntro?.revert();
       if (sheen) gsap.killTweensOf(sheen.firstChild);
       dead = true;
       tl?.kill();
