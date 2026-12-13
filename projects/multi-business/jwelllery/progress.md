@@ -1,3 +1,12 @@
+## Update 13 Dec 2026 (public website polish and QA)
+
+- Preserved the two routes, five Home sections, shared WebGL layer, local catalogue, contact details and Vercel rewrite. No admin or Firebase changes.
+- Local variable fonts and licences in `public/fonts/`. Shared spacing and text styles in `src/index.css`. The header keeps the monogram visible on short screens. Hero and house wording remain drafts.
+- The Collection uses arched covers and supports multiple search terms including weight. The viewer has keyboard focus containment, a zoom control and focus restoration. Showroom arrows complement drag and swipe. Restart Vite after adding showroom images.
+- Production build passed. Collection refresh worked locally. The main JS is about 127 KB compressed. The separate 265 KB 3D bundle was requested only after opening a viewer on a direct Collection visit.
+- Playwright Chromium checks included 320×568, 375×667, 390×844, 844×390, 768×1024 and 1280×800 across runs. Checked the hero, Signature pieces, showroom, filters, search, route navigation, viewer, reduced motion and WebGL fallback. Swipe, pinch, double-tap and keyboard photo navigation used temporary browser fixtures with the logo and favicon.
+- Before publishing, verify on physical phones and refresh the deployed Collection URL. Confirm model licences and required credits, WhatsApp number, business wording and product specifications. Supply real product photos and the three showroom images listed in WEBSITE-README.md. No push or deployment performed.
+
 ## Update 12 Dec 2026 (later: story timing, Collection gallery, speed, Vercel)
 
 - Owner feedback: in "Chosen with care" the first change needed extra scrolling to start; the Collection needed something unique; animations and transitions had become a little too fast; refreshing `/collection` online showed a 404.

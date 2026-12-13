@@ -1,3 +1,4 @@
+import useMedia from "../lib/useMedia";
 import {
   useCallback,
   useEffect,
@@ -11,7 +12,6 @@ import ProductTile from "../components/ProductTile";
 import Lightbox from "../components/Lightbox";
 import SplitReveal from "../components/SplitReveal";
 import { gsap } from "../lib/gsap";
-import { prefersReduced } from "../lib/device";
 import { getCatalog, categoryName } from "../lib/catalog";
 
 // The gliding filter uses GSAP's Flip plugin. It is loaded on its own; if it ever fails to load,
@@ -31,7 +31,7 @@ export default function Collection() {
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(null);
-  const reduce = useRef(prefersReduced()).current;
+  const reduce = useMedia("(prefers-reduced-motion: reduce)");
 
   const grid = useRef(null);
   const flipState = useRef(null);
@@ -39,10 +39,10 @@ export default function Collection() {
   const tabs = useRef({});
   const indicator = useRef(null);
   const firstRun = useRef(true);
-  const countObj = useRef(null);
+  const search = useRef(null);
   const parallax = useRef(() => {});
 
-  const cat = params.get("c") || "all";
+  const requested = params.get("c");
 
   // only offer categories that have at least one product, with their counts
   const usable = useMemo(() => {
@@ -53,6 +53,7 @@ export default function Collection() {
       .map((c) => ({ ...c, count: n[c.id] }));
   }, [categories, products]);
 
+  const cat = usable.some(c => c.id === requested) ? requested : "all";
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return products.filter((p) => {
@@ -64,15 +65,14 @@ export default function Collection() {
         p.metal,
         p.purity,
         p.description,
+        p.weight,
       ]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
       // match the start of a word, so "ring" finds Ring but not Earring
-      return (
-        hay.split(/[^a-z0-9]+/).some((w) => w.startsWith(q)) ||
-        hay.includes(` ${q}`)
-      );
+      const words = hay.split(/[^\p{L}\p{N}.]+/u);
+      return q.split(/\s+/).every(term => words.some(word => word.startsWith(term)));
     });
   }, [products, categories, cat, query]);
 
@@ -82,25 +82,20 @@ export default function Collection() {
   );
 
   // the number of pieces rolls up or down (kept in React state, so nothing edits the page text by hand)
-  const [shownCount, setShownCount] = useState(shown.length);
-  useEffect(() => {
+  const count = useRef(null);
+  useLayoutEffect(() => {
+    const el = count.current;
     if (reduce) {
-      setShownCount(shown.length);
+      el.textContent = shown.length;
       return;
     }
-    if (!countObj.current) countObj.current = { n: shownCount };
-    const o = countObj.current;
-    const tw = gsap.to(o, {
-      n: shown.length,
-      duration: 1,
-      ease: "power2.out",
-      onUpdate: () => setShownCount(Math.round(o.n)),
+    const tween = gsap.to(el, {
+      textContent: shown.length, snap: { textContent: 1 },
+      duration: .38, ease: "power2.out",
     });
-    return () => tw.kill();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => tween.kill();
   }, [shown.length, reduce]);
 
-  // Before anything changes, remember where every tile is. After React updates, the tiles glide to their new places.
   const capture = () => {
     try {
       if (reduce || !Flip || !grid.current) return;
@@ -113,6 +108,7 @@ export default function Collection() {
   };
 
   const setCat = (v) => {
+    if (v === cat) return;
     capture();
     if (v === "all") setParams({});
     else setParams({ c: v });
@@ -124,6 +120,7 @@ export default function Collection() {
   const filtered = cat !== "all" || query.trim() !== "";
   const clear = () => {
     capture();
+    search.current?.focus({ preventScroll: true });
     setQuery("");
     setParams({});
   };
@@ -133,8 +130,8 @@ export default function Collection() {
     flipState.current = null;
     if (!state || !Flip) return;
     try {
-      Flip.from(state, {
-        duration: 1,
+      const animation = Flip.from(state, {
+        duration: .62,
         ease: "power3.inOut",
         stagger: 0.03,
         scale: true,
@@ -147,9 +144,9 @@ export default function Collection() {
               opacity: 1,
               scale: 1,
               y: 0,
-              duration: 0.9,
-              delay: 0.35,
-              stagger: 0.05,
+              duration: .55,
+              delay: .12,
+              stagger: .025,
               ease: "power3.out",
             },
           ),
@@ -157,11 +154,13 @@ export default function Collection() {
           gsap.to(els, {
             opacity: 0,
             scale: 0.88,
-            duration: 0.45,
+            duration: .24,
             ease: "power2.in",
           }),
         onComplete: () => parallax.current(),
       });
+      parallax.current();
+      return () => animation.progress(1).kill();
     } catch {
       /* the tiles simply change without gliding */
     }
@@ -178,7 +177,7 @@ export default function Collection() {
       const x = b.offsetLeft;
       const wd = b.offsetWidth;
       if (animate && !reduce)
-        gsap.to(ind, { x, width: wd, duration: 0.7, ease: "power3.inOut" });
+        gsap.to(ind, { x, width: wd, overwrite: true, duration: .44, ease: "power3.inOut" });
       else gsap.set(ind, { x, width: wd });
       if (typeof w.scrollTo === "function") {
         w.scrollTo({
@@ -228,7 +227,7 @@ export default function Collection() {
         const p = ((r.top + r.height / 2) / vh - 0.5) * 2;
         el.style.setProperty(
           "--py",
-          Math.max(-1.2, Math.min(1.2, p)).toFixed(3),
+          Math.max(-1, Math.min(1, p)).toFixed(3),
         );
       });
     };
@@ -254,14 +253,14 @@ export default function Collection() {
 
   return (
     <section className="pt-16">
-      <div className="mx-auto max-w-[1300px] px-5 pb-10 pt-12 text-center md:px-10 md:pb-14 md:pt-24">
-        <p className="eyebrow">The Collection</p>
+      <div className="shell px-5 pb-10 pt-12 text-center md:px-10 md:pb-14 md:pt-24">
+        <p className="eyebrow">Gorakhpur</p>
         <SplitReveal
           as="h1"
           delay={80}
           className="title-xl mt-4 font-serif text-cream md:mt-5"
         >
-          Every piece, <em className="gold-text">in detail</em>
+          The jewellery collection
         </SplitReveal>
         <div className="mx-auto mt-7 w-20 hairline md:mt-8" />
       </div>
@@ -269,11 +268,11 @@ export default function Collection() {
       {/* category tabs + search */}
       <div className="sticky top-16 z-30 bg-night/90 backdrop-blur-md">
         <div className="hairline opacity-60" />
-        <div className="mx-auto flex max-w-[1300px] flex-col gap-3 px-5 py-3 md:flex-row md:items-center md:justify-between md:gap-10 md:px-10 md:py-3.5">
+        <div className="shell flex flex-col gap-3 px-5 py-3 md:flex-row md:items-center md:justify-between md:gap-10 md:px-10 md:py-3.5">
           <div
             ref={tabWrap}
-            className="no-scrollbar relative -mx-5 flex gap-7 overflow-x-auto px-5 md:mx-0 md:gap-10 md:px-0"
-            role="tablist"
+            className="no-scrollbar relative -mx-[var(--gutter)] flex gap-6 overflow-x-auto px-[var(--gutter)] md:mx-0 md:gap-10 md:px-0"
+            role="group"
             aria-label="Categories"
           >
             {[
@@ -285,17 +284,16 @@ export default function Collection() {
                 ref={(el) => {
                   tabs.current[c.id] = el;
                 }}
-                role="tab"
-                aria-selected={cat === c.id}
+                aria-pressed={cat === c.id}
                 onClick={() => setCat(c.id)}
-                className={`shrink-0 whitespace-nowrap py-2.5 text-[0.72rem] uppercase tracking-[0.2em] transition-colors duration-500 ${
+                className={`shrink-0 whitespace-nowrap label min-h-11 transition-colors duration-500 ${
                   cat === c.id
                     ? "text-gold-light"
                     : "text-cream/65 hover:text-cream"
                 }`}
               >
                 {c.name}
-                <sup className="ml-1 text-[0.55rem] tracking-normal text-gold/70">
+                <sup className="ml-1 text-xs tracking-normal text-gold-light/80">
                   {c.count}
                 </sup>
               </button>
@@ -322,27 +320,29 @@ export default function Collection() {
               <path d="m20 20-3.5-3.5" strokeLinecap="round" />
             </svg>
             <input
+              ref={search}
               type="search"
               value={query}
               onChange={onQuery}
               placeholder="Search by name, metal or purity"
-              className="w-full border-0 border-b border-gold/30 bg-transparent py-2 pl-8 pr-2 text-[1rem] text-cream placeholder:text-cream/45 focus:border-gold focus:outline-none focus:ring-0 md:text-[0.92rem]"
+              className="w-full border-0 border-b border-gold/30 bg-transparent py-2 pl-8 pr-2 text-[1rem] text-cream placeholder:text-cream/65 focus:border-gold focus:outline-none focus:ring-0 md:text-[0.92rem]"
             />
           </label>
         </div>
         <div className="hairline opacity-60" />
       </div>
 
-      <div className="mx-auto max-w-[1300px] px-4 pb-28 pt-9 sm:px-6 md:px-10 md:pb-36 md:pt-14">
-        <p className="mb-9 text-[0.7rem] uppercase tracking-[0.22em] text-cream/50 md:mb-14">
-          <span className="tabular-nums text-gold-light">{shownCount}</span>{" "}
+      <div className="shell px-4 pb-28 pt-4 md:pb-36 md:pt-6">
+        <p className="label mb-6 flex min-h-11 items-center gap-2 text-cream/75">
+          <span role="status" className="sr-only">{shown.length} matching pieces</span>
+          <span aria-hidden="true" ref={count} className="tabular-nums text-gold-light" />
           {shown.length === 1 ? "piece" : "pieces"}
           {filtered && (
             <button
               onClick={clear}
-              className="ml-4 text-gold underline-offset-4 hover:underline"
+              className="ml-auto min-h-11 text-gold-light underline-offset-4 hover:underline"
             >
-              Clear
+              Clear filters
             </button>
           )}
         </p>
@@ -360,7 +360,7 @@ export default function Collection() {
                 className={`tile ${visible ? offset(vi) : "hidden"}`}
               >
                 <ProductTile
-                  index={visible ? vi : 0}
+                  index={visible ? vi : Infinity}
                   product={p}
                   categoryLabel={categoryName(categories, p.category)}
                   onOpen={(origin) => setOpen({ product: p, origin })}
@@ -373,8 +373,9 @@ export default function Collection() {
         {shown.length === 0 && (
           <div className="py-20 text-center">
             <p className="font-serif text-2xl text-cream/75">
-              No pieces match your search.
+              No matching pieces.
             </p>
+            <p className="body-text mt-3">Try a different name, metal or purity.</p>
             <button onClick={clear} className="btn-gold mt-8">
               Show everything
             </button>

@@ -23,6 +23,10 @@ export function JewelHero({ piece = "royal", delay = 0.8 }) {
 export function JewelWear({ piece, seed = 0.5, delay = 1, getEl, ctl }) {
   useEffect(() => {
     const proxy = {
+      isLoading: () => {
+        const el = getEl();
+        return el?.tagName === "IMG" && !el.naturalWidth;
+      },
       getBoundingClientRect: () => {
         const el = getEl();
         return el

@@ -22,12 +22,12 @@ export default function Loader() {
       },
     });
     tl.from(q(".l-logo"), { opacity: 0, scale: 0.9, y: 14, duration: 1.1, ease: "power3.out" }, 0.1)
-      .from(q(".l-tag"), { opacity: 0, letterSpacing: "0.6em", duration: 1.2, ease: "power3.out" }, 0.35)
-      .fromTo(q(".l-line"), { scaleX: 0 }, { scaleX: 1, duration: 1.3, ease: "power2.inOut" }, 0.3)
+      .from(q(".l-tag"), { opacity: 0, letterSpacing: "0.23em", duration: 0.8, ease: "power3.out" }, 0.35)
+      .fromTo(q(".l-line"), { scaleX: 0 }, { scaleX: 1, duration: 0.96, ease: "power2.inOut" }, 0.3)
       .to(q(".l-content"), { opacity: 0, y: -10, duration: 0.45, ease: "power2.in" }, INTRO_SECONDS - 0.95)
       .to(root.current, { yPercent: -100, duration: 0.95, ease: "expo.inOut" }, INTRO_SECONDS - 0.9);
     return () => {
-      tl.kill();
+      tl.revert();
       unlockScroll();
     };
   }, []);

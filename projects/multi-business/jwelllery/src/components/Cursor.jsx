@@ -1,14 +1,16 @@
+import useMedia from "../lib/useMedia";
 import { useEffect, useRef } from "react";
 import { gsap } from "../lib/gsap";
-import { finePointer, prefersReduced } from "../lib/device";
+import { finePointer } from "../lib/device";
 
 // Small gold dot + soft ring that follow the mouse (computers only). Quick and responsive.
 export default function Cursor() {
+  const calm = useMedia("(prefers-reduced-motion: reduce)");
   const dot = useRef(null);
   const ring = useRef(null);
 
   useEffect(() => {
-    if (!finePointer() || prefersReduced()) return;
+    if (!finePointer() || calm) return;
     const html = document.documentElement;
     html.classList.add("has-cursor");
     gsap.set([dot.current, ring.current], {
@@ -63,12 +65,13 @@ export default function Cursor() {
     document.addEventListener("mouseleave", leave);
     document.addEventListener("mouseenter", enter);
     return () => {
+      [dx, dy, rx, ry].forEach(moveTo => moveTo.tween.kill());
       html.classList.remove("has-cursor");
       window.removeEventListener("pointermove", move);
       document.removeEventListener("mouseleave", leave);
       document.removeEventListener("mouseenter", enter);
     };
-  }, []);
+  }, [calm]);
 
   return (
     <>

@@ -1,3 +1,4 @@
+import useMedia from "./lib/useMedia";
 import { useEffect, useLayoutEffect } from "react";
 import { Routes, Route, Outlet, useLocation } from "react-router-dom";
 import Header from "./components/Header";
@@ -35,6 +36,7 @@ function ScrollToTop() {
 
 // buttery scrolling for the whole site, and smooth jumps for links like #story
 function Smooth() {
+  const calm = useMedia("(prefers-reduced-motion: reduce)");
   useEffect(() => {
     startSmooth();
     const onClick = (e) => {
@@ -44,6 +46,7 @@ function Smooth() {
       const id = a.getAttribute("href");
       if (id.length > 1 && document.querySelector(id)) {
         e.preventDefault();
+        document.querySelector(id).focus({ preventScroll: true });
         scrollToTarget(id, id === "#visit" ? 0 : -64);
       }
     };
@@ -52,7 +55,7 @@ function Smooth() {
       document.removeEventListener("click", onClick);
       stopSmooth();
     };
-  }, []);
+  }, [calm]);
   return null;
 }
 
@@ -67,8 +70,9 @@ function Layout() {
       <div className="grain" aria-hidden="true" />
       <ScrollProgress />
       <FloatersMount />
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[130] focus:bg-night">Skip to content</a>
       <Header />
-      <main>
+      <main id="main" tabIndex={-1}>
         <Outlet />
       </main>
       <Footer />

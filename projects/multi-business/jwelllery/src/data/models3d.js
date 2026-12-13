@@ -5,7 +5,7 @@
 // env        = optional, makes a dark-looking metal brighter (try 2.4).
 //
 // Where jewels appear:
-//   hero ring        -> "royal"
+//   hero ring        -> "engagement"
 //   product blocks   -> pieceFor(product): necklaces get the necklace, everything else gets one of the rings
 
 export const showpieces = [
@@ -28,7 +28,7 @@ export const showpieces = [
     name: "Engagement Ring",
     kind: "Ring",
     file: "/models/engagement.glb",
-    rot: [0.4, 0, 0],
+    rot: [0.92, 0.52, -0.26],
   },
   {
     id: "floral",

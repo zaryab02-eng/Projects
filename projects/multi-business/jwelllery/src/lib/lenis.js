@@ -30,24 +30,24 @@ export function stopSmooth() {
 // jump to the top at once (used when the page changes)
 export function scrollToTop() {
   if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
-  else window.scrollTo(0, 0);
+  else window.scrollTo({top: 0, behavior: "instant"});
 }
 
 // glide to the top (used by the navbar buttons)
 export function scrollToTopSmooth() {
   if (lenis) lenis.scrollTo(0, { duration: 1.3, force: true });
-  else window.scrollTo({ top: 0, behavior: "smooth" });
+  else window.scrollTo({ top: 0, behavior: prefersReduced() ? "instant" : "smooth" });
 }
 
 // glide to a given scroll position in pixels (used by the dots in Signature pieces)
 export function scrollToY(y, duration = 1.4) {
   if (lenis) lenis.scrollTo(y, { duration, force: true });
-  else window.scrollTo({ top: y, behavior: "smooth" });
+  else window.scrollTo({ top: y, behavior: prefersReduced() ? "instant" : "smooth" });
 }
 
 export function scrollToTarget(target, offset = -64) {
   if (lenis) lenis.scrollTo(target, { offset, duration: 1.4 });
-  else document.querySelector(target)?.scrollIntoView({ behavior: "smooth" });
+  else document.querySelector(target)?.scrollIntoView({ behavior: prefersReduced() ? "instant" : "smooth" });
 }
 
 // Used by the loading screen and the photo viewer: freeze the page behind them.

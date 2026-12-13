@@ -1,3 +1,4 @@
+import useMedia from "../../lib/useMedia";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Reveal from "../Reveal";
 import SplitReveal from "../SplitReveal";
@@ -10,7 +11,7 @@ const two = (n) => String(n).padStart(2, "0");
 // One photo in an arched "doorway" frame. If the file is missing, a quiet drawing of an arched doorway shows instead.
 // --sp (-1 to 1) is how far the card is from the centre; the picture slides inside its frame by that much.
 function Card({ photo, index, ratio, widthClass, offsetClass }) {
-  const [ok, setOk] = useState(true);
+  const [ok, setOk] = useState(() => __SHOWROOM_FILES__.includes(photo.src));
   return (
     <figure
       className={`sr-card relative shrink-0 snap-center ${widthClass} ${offsetClass}`}
@@ -44,12 +45,12 @@ function Card({ photo, index, ratio, widthClass, offsetClass }) {
               aria-hidden="true"
             >
               <defs>
-                <radialGradient id="sr-bg" cx="50%" cy="40%" r="80%">
+                <radialGradient id={`sr-bg-${index}`} cx="50%" cy="40%" r="80%">
                   <stop offset="0" stopColor="#241d0f" />
                   <stop offset="1" stopColor="#0b0a08" />
                 </radialGradient>
               </defs>
-              <rect width="200" height="250" fill="url(#sr-bg)" />
+              <rect width="200" height="250" fill={`url(#sr-bg-${index})`} />
               <g
                 fill="none"
                 stroke="#C9A24B"
@@ -66,7 +67,7 @@ function Card({ photo, index, ratio, widthClass, offsetClass }) {
           )}
           <span className="pointer-events-none absolute inset-0 rounded-t-[999px] ring-1 ring-inset ring-gold/25" />
         </div>
-        <figcaption className="mt-4 flex items-center gap-3 text-[0.66rem] uppercase tracking-[0.2em] text-cream/60">
+        <figcaption className="mt-4 flex items-center gap-3 font-serif text-lg leading-tight text-cream/90">
           <span className="font-serif text-[0.95rem] tracking-normal text-gold">
             {two(index + 1)}
           </span>
@@ -79,10 +80,17 @@ function Card({ photo, index, ratio, widthClass, offsetClass }) {
 }
 
 export default function Showroom() {
+  const reduce = useMedia("(prefers-reduced-motion: reduce)");
   const strip = useRef(null);
   const bar = useRef(null);
   const hint = useRef(null);
   const [a, b, c] = showroom.photos;
+  const step = (direction) => {
+    const el = strip.current;
+    const stops = [...el.children].map(card => card.offsetLeft + card.offsetWidth / 2 - el.clientWidth / 2);
+    const next = direction > 0 ? stops.find(x => x > el.scrollLeft + Math.min(80, el.clientWidth * .12)) : stops.reverse().find(x => x < el.scrollLeft - Math.min(80, el.clientWidth * .12));
+    el.scrollTo({ left: next ?? (direction > 0 ? el.scrollWidth : 0), behavior: prefersReduced() ? "instant" : "smooth" });
+  };
 
   // cards rise in one after another when the strip comes into view
   useLayoutEffect(() => {
@@ -104,8 +112,10 @@ export default function Showroom() {
   useEffect(() => {
     const el = strip.current;
     if (!el) return;
-    const reduce = prefersReduced();
     const cards = [...el.querySelectorAll(".sr-card")];
+    cards.forEach(card => {
+      for (const key of ["--sc", "--op", "--sp"]) card.style.removeProperty(key);
+    });
     let raf = 0;
 
     const update = () => {
@@ -119,14 +129,14 @@ export default function Showroom() {
           const sp = Math.max(-1.5, Math.min(1.5, d));
           const k = Math.min(1, Math.abs(sp));
           card.style.setProperty("--sp", sp.toFixed(3));
-          card.style.setProperty("--sc", (1 - 0.07 * k).toFixed(3));
-          card.style.setProperty("--op", (1 - 0.45 * k).toFixed(3));
+          card.style.setProperty("--sc", (1 - 0.045 * k).toFixed(3));
+          card.style.setProperty("--op", (1 - 0.21 * k).toFixed(3));
         });
       }
       const max = el.scrollWidth - el.clientWidth;
       const v = max > 0 ? el.scrollLeft / max : 0;
       if (bar.current)
-        bar.current.style.transform = `scaleX(${Math.max(0.05, v).toFixed(3)})`;
+        bar.current.style.transform = `scaleX(${0.25 + 0.75 * Math.min(1, Math.max(0, v)).toFixed(3)})`;
       if (hint.current)
         hint.current.style.opacity = el.scrollLeft > 30 ? "0" : "1";
     };
@@ -174,6 +184,7 @@ export default function Showroom() {
     el.addEventListener("pointerdown", onDown);
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
     el.addEventListener("click", onClick, true);
     return () => {
       cancelAnimationFrame(raf);
@@ -182,17 +193,18 @@ export default function Showroom() {
       el.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
       el.removeEventListener("click", onClick, true);
     };
-  }, []);
+  }, [reduce]);
 
   return (
     <section
       id="showroom"
-      className="relative scroll-mt-16 overflow-hidden border-t border-gold/15 py-24 md:py-36"
+      className="relative scroll-mt-16 overflow-hidden border-t border-gold/15 chapter"
     >
       {/* words */}
-      <div className="mx-auto grid max-w-[1200px] gap-8 px-5 text-center sm:px-6 md:grid-cols-12 md:items-end md:gap-8 md:px-10 md:text-left">
+      <div className="shell grid gap-8 px-5 text-center sm:px-6 md:grid-cols-12 md:items-end md:gap-8 md:px-10 md:text-left">
         <div className="md:col-span-6">
           <Reveal as="p" className="eyebrow">
             {showroom.eyebrow}
@@ -221,9 +233,9 @@ export default function Showroom() {
         ref={strip}
         tabIndex={0}
         role="region"
-        aria-label="Showroom photos"
+        aria-label="Showroom gallery"
         data-cursor
-        className="no-scrollbar mt-12 flex snap-x snap-mandatory items-start gap-5 overflow-x-auto px-[13vw] pb-2 sm:px-[24vw] md:mt-16 md:gap-8 md:px-10 lg:px-[max(2.5rem,calc((100vw-1200px)/2+2.5rem))]"
+        className="no-scrollbar mt-12 flex select-none snap-x snap-mandatory items-start gap-5 overflow-x-auto px-[13vw] pb-2 sm:px-[24vw] md:mt-16 md:gap-8 md:px-10 lg:px-[max(2.5rem,calc((100vw-1200px)/2+2.5rem))]"
       >
         <Card
           photo={a}
@@ -267,12 +279,13 @@ export default function Showroom() {
       <div className="mx-auto mt-8 flex max-w-[1200px] items-center gap-5 px-5 sm:px-6 md:px-10">
         <span
           ref={hint}
-          className="w-24 shrink-0 text-[0.64rem] uppercase tracking-[0.24em] text-cream/55 transition-opacity duration-500"
+          className="w-24 shrink-0 text-[var(--label)] uppercase tracking-[0.24em] text-cream/55 transition-opacity duration-500"
         >
           <span className="md:hidden">Swipe</span>
           <span className="hidden md:inline">Drag</span>{" "}
           <span aria-hidden="true">→</span>
         </span>
+        <button className="h-11 w-11 text-xl text-gold-light" aria-label="Previous view" onClick={() => step(-1)}>←</button>
         <div className="relative h-px flex-1 bg-gold/20">
           <div
             ref={bar}
@@ -280,6 +293,7 @@ export default function Showroom() {
             style={{ transform: "scaleX(0.05)" }}
           />
         </div>
+        <button className="h-11 w-11 text-xl text-gold-light" aria-label="Next view" onClick={() => step(1)}>→</button>
       </div>
     </section>
   );

@@ -1,20 +1,33 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import { canWebGL, prefersReduced } from "../lib/device";
+import useMedia from "../lib/useMedia";
+import { Component, lazy, Suspense, useEffect, useState } from "react";
+import { canWebGL } from "../lib/device";
 
-// The 3D layer is its own file; it is downloaded a moment after the page is already showing.
+import { getSlots, onSlotsChange } from "../lib/slots";
+
 const Floaters = lazy(() => import("./three/Floaters"));
 
+class CanvasBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
 export default function FloatersMount() {
+  const calm = useMedia("(prefers-reduced-motion: reduce), (max-height: 360px)");
   const [on, setOn] = useState(false);
   useEffect(() => {
-    if (!canWebGL()) return;
-    const id = window.setTimeout(() => setOn(true), 250);
-    return () => window.clearTimeout(id);
+    const check = () => {
+      if (getSlots().size && canWebGL()) setOn(true);
+    };
+    check();
+    return onSlotsChange(check);
   }, []);
   if (!on) return null;
   return (
-    <Suspense fallback={null}>
-      <Floaters calm={prefersReduced()} />
-    </Suspense>
+    <CanvasBoundary>
+      <Suspense fallback={null}>
+        <Floaters calm={calm} />
+      </Suspense>
+    </CanvasBoundary>
   );
 }

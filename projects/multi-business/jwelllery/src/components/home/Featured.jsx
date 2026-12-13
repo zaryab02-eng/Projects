@@ -1,3 +1,4 @@
+import useMedia from "../../lib/useMedia";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Reveal from "../Reveal";
@@ -6,12 +7,11 @@ import Placeholder from "../Placeholder";
 import Lightbox from "../Lightbox";
 import { gsap } from "../../lib/gsap";
 import { scrollToY } from "../../lib/lenis";
-import { prefersReduced } from "../../lib/device";
 import { getCatalog, categoryName } from "../../lib/catalog";
 import { preloadImages } from "../../lib/preload";
 
 // How much scrolling each step of the story gets (screen heights x 100). Bigger = slower story.
-const UNIT = 90;
+const UNIT = 84;
 
 // Timing of the story, in "story units". The first piece is already on screen when the section pins,
 // so it starts leaving almost at once (no dead scroll). Every later piece comes in, holds, and leaves.
@@ -43,7 +43,7 @@ function Details({ product }) {
     <dl className="flex justify-center gap-7 md:justify-start md:gap-9">
       {rows.map(([k, v]) => (
         <div key={k}>
-          <dt className="text-[0.6rem] uppercase tracking-[0.22em] text-gold/85 md:text-[0.64rem]">
+          <dt className="label text-gold">
             {k}
           </dt>
           <dd className="mt-1 font-serif text-[1.1rem] text-cream md:text-[1.3rem]">
@@ -59,15 +59,16 @@ function Details({ product }) {
 function Slide({ product, index, categories, onOpen, reduce }) {
   const btn = useRef(null);
   const flip = index % 2 === 1;
-  const open = () => onOpen(product, btn.current.getBoundingClientRect());
-  const cover = product.images?.[0];
+  const open = () => onOpen(product, btn.current.getBoundingClientRect(), cover);
+  const [failed, setFailed] = useState(false);
+  const cover = !failed && product.images?.[0];
   const label = product.images?.length > 1 ? "View photos" : "View piece";
 
   return (
     <div
       className={`f-layer ${
         reduce
-          ? "relative flex min-h-[88svh] items-center py-10"
+          ? "relative flex min-h-[70svh] items-center py-10"
           : `absolute inset-0 flex items-center ${index > 0 ? "invisible" : ""}`
       }`}
     >
@@ -88,7 +89,7 @@ function Slide({ product, index, categories, onOpen, reduce }) {
             flip ? "md:col-start-8" : "md:col-start-1"
           }`}
         >
-          <div className="relative w-[min(34svh,72vw)] md:w-[min(48svh,34vw)]">
+          <div className="relative w-[min(33svh,70vw)] md:w-[min(49svh,34vw,27rem)]">
             <span className="f-frame pointer-events-none absolute -inset-2.5 rounded-t-[999px] border border-gold/35 md:-inset-3.5" />
             <button
               ref={btn}
@@ -103,6 +104,7 @@ function Slide({ product, index, categories, onOpen, reduce }) {
                   {cover ? (
                     <img
                       src={cover}
+                      onError={() => setFailed(true)}
                       alt={product.name}
                       loading={index < 2 ? "eager" : "lazy"}
                       decoding="async"
@@ -118,7 +120,7 @@ function Slide({ product, index, categories, onOpen, reduce }) {
               </div>
               <span className="pointer-events-none absolute inset-0 rounded-t-[999px] ring-1 ring-inset ring-gold/25" />
               <span className="f-fade pointer-events-none absolute inset-x-0 bottom-4 flex justify-center md:hidden">
-                <span className="bg-night/70 px-4 py-2 text-[0.6rem] uppercase tracking-[0.22em] text-gold-light backdrop-blur">
+                <span className="bg-night/70 px-4 py-2 label text-gold-light backdrop-blur">
                   {label}
                 </span>
               </span>
@@ -170,7 +172,7 @@ export default function Featured() {
   const [active, setActive] = useState(0);
   const wrap = useRef(null);
   const trigger = useRef(null);
-  const reduce = useRef(prefersReduced()).current;
+  const reduce = useMedia("(prefers-reduced-motion: reduce), (max-height: 360px), (max-width: 767px) and (max-height: 530px)");
 
   useLayoutEffect(() => {
     if (reduce || N === 0) return;
@@ -185,7 +187,7 @@ export default function Featured() {
           trigger: wrap.current,
           start: "top top",
           end: "bottom bottom",
-          scrub: 0.9,
+          scrub: 0.65,
           onUpdate: (self) => {
             const t = self.progress * total;
             let a = 0;
@@ -223,7 +225,7 @@ export default function Featured() {
             )
             .fromTo(
               pic,
-              { scale: 1.35 },
+              { scale: 1.17 },
               { scale: 1, duration: IN + 0.06, ease: "power2.out" },
               s,
             )
@@ -376,10 +378,10 @@ export default function Featured() {
               index={i}
               reduce={reduce}
               categories={categories}
-              onOpen={(product, rect) =>
+              onOpen={(product, rect, cover) =>
                 setOpen({
                   product,
-                  origin: { rect, src: product.images?.[0] ?? null },
+                  origin: { rect, src: cover },
                 })
               }
             />
@@ -389,7 +391,7 @@ export default function Featured() {
             <div className="absolute inset-x-0 bottom-4 z-10 flex items-center justify-center gap-4 md:bottom-7">
               <span className="font-serif text-[0.95rem] tracking-[0.2em] text-gold-light tabular-nums">
                 {two(active + 1)}
-                <span className="text-cream/35"> / {two(N)}</span>
+                <span className="text-cream/70"> / {two(N)}</span>
               </span>
               <div className="flex items-center">
                 {items.map((p, i) => (
@@ -397,8 +399,9 @@ export default function Featured() {
                     key={p.id}
                     type="button"
                     onClick={() => jump(i)}
+                    aria-current={active === i ? "step" : undefined}
                     aria-label={`Show ${p.name}`}
-                    className="group flex h-9 w-6 items-center justify-center"
+                    className="group flex h-11 w-11 items-center justify-center"
                   >
                     <span
                       className={`block h-px transition-all duration-500 ${

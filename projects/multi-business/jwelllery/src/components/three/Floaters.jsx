@@ -1,8 +1,8 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { Studio, Jewel, preloadPiece } from "./Studio";
-import { showpieces, byId } from "../../data/models3d";
+import { Studio, Jewel } from "./Studio";
+import { byId } from "../../data/models3d";
 import { getSlots, onSlotsChange, pointer } from "../../lib/slots";
 
 /*
@@ -42,8 +42,8 @@ const act = { a: 0 }; // highest visibility of any jewel this frame (puts the la
 /* ---------- HERO: the ring grows, turns and moves with the scroll ---------- */
 function heroEval(s, vw, vh, now, calm) {
   const r = s.el.getBoundingClientRect();
-  const p = calm ? 0.3 : clamp01(-r.top / Math.max(1, r.height - vh));
-  const ready = ramp(now - s.readyAt, 0, 1100);
+  const p = calm ? 0 : clamp01(-r.top / Math.max(1, r.height - vh));
+  const ready = calm ? 1 : ramp(now - s.readyAt, 0, 820);
   const phone = vw < 768;
   const t = now / 1000;
   const base = phone
@@ -51,8 +51,8 @@ function heroEval(s, vw, vh, now, calm) {
     : Math.min(vh * 0.74, vw * 0.5);
   const sc =
     kf(p, [
-      [0, 0.46],
-      [0.28, 0.82],
+      [0, phone ? 0.83 : 0.68],
+      [0.28, 0.88],
       [0.6, 1],
       [0.88, 0.9],
       [1, 0.7],
@@ -73,14 +73,14 @@ function heroEval(s, vw, vh, now, calm) {
   const dy = phone
     ? vh *
       kf(p, [
-        [0, 0.08],
+        [0, 0.10],
         [0.3, -0.06],
         [0.6, -0.1],
         [1, -0.1],
       ])
     : vh *
       kf(p, [
-        [0, 0.08],
+        [0, 0.10],
         [0.3, 0],
         [1, 0],
       ]);
@@ -89,10 +89,10 @@ function heroEval(s, vw, vh, now, calm) {
   return {
     a: ready * out * vis,
     x: vw / 2 + dx,
-    y: vh / 2 + dy + (calm ? 0 : Math.sin(t * 0.9) * 0.012 * base),
+    y: (calm ? r.top : 0) + vh / 2 + dy + (calm ? 0 : Math.sin(t * 0.9) * 0.008 * base),
     size: base * sc,
     rotY:
-      p * Math.PI * 2.3 +
+      p * Math.PI * 2 +
       (calm ? 0 : Math.sin(t * 0.4) * 0.12 + pointer.x * 0.3),
     rotX: calm ? 0 : Math.sin(p * Math.PI * 2) * 0.18 - pointer.y * 0.12,
     rotZ: 0,
@@ -110,10 +110,10 @@ function hookEval(s, vw, vh, now, item, calm) {
     st.key = key;
     st.t0 = null;
     st.sparked = false;
-    s.readyAt = now + 400;
+    s.readyAt = now + (calm ? 0 : 300);
   }
   const r = s.el.getBoundingClientRect();
-  if (!r.width) return null;
+  if (!r.width || s.el.isLoading?.()) return null;
 
   // fade away when asked (zoomed in, or the viewer is closing)
   if (s.ctl && s.ctl.hide) {
@@ -138,8 +138,8 @@ function hookEval(s, vw, vh, now, item, calm) {
     st.sy = clamp(r.bottom + size * 0.4, size * 0.5, vh - size * 0.5);
   }
 
-  const T = calm ? 1 : 1250;
-  const k = clamp01((now - st.t0) / T);
+  const T = 1050;
+  const k = calm ? 1 : clamp01((now - st.t0) / T);
   const u = 1 - Math.pow(1 - k, 3); // quick at first, slow as it lands
   // a gentle bow in the path, so it travels in an arc along the slant
   const mx = (st.sx + rx) / 2;
@@ -227,6 +227,7 @@ function Sparks({ fx }) {
       }),
     [],
   );
+  useEffect(() => () => { burstMat.dispose(); glintMat.dispose(); }, [burstMat, glintMat]);
   const parts = useMemo(
     () =>
       Array.from({ length: 14 }, () => {
@@ -349,6 +350,7 @@ function Piece({ slot, item, calm }) {
     // arrival: a gentle flash of extra shine and a burst of sparkles
     if (e.arrive && !slot.state.sparked) {
       slot.state.sparked = true;
+      if (slot.mode === "hero") window.dispatchEvent(new Event("heroready"));
       if (!calm) {
         st.flash = 1;
         fx.t = 0;
@@ -357,7 +359,7 @@ function Piece({ slot, item, calm }) {
     if (st.flash > 0) {
       st.flash = Math.max(0, st.flash - dt * 1.1);
       for (const m of mats.current)
-        m.envMapIntensity = (m.userData.env ?? 1.4) * (1 + st.flash * 0.9);
+        m.envMapIntensity = (m.userData.env ?? 1.4) * (1 + st.flash * 0.55);
     }
   });
 
@@ -405,7 +407,7 @@ function Manager({ calm }) {
         mountedRef.current = next;
         setMounted(next);
       }
-      if (near) {
+      if (near || calm) {
         sleep.idle = 0;
         if (sleep.on) {
           sleep.on = false;
@@ -423,15 +425,15 @@ function Manager({ calm }) {
     if (window.matchMedia("(pointer: fine)").matches)
       window.addEventListener("mousemove", move, { passive: true });
     const off = onSlotsChange(check);
-    const pre = window.setTimeout(() => showpieces.forEach(preloadPiece), 800);
+    window.addEventListener("jewelchange", check);
     return () => {
       window.removeEventListener("scroll", check);
       window.removeEventListener("resize", check);
       window.removeEventListener("mousemove", move);
-      window.clearTimeout(pre);
+      window.removeEventListener("jewelchange", check);
       off();
     };
-  }, [setFrameloop, sleep]);
+  }, [setFrameloop, sleep, calm]);
 
   // nothing to draw for a few frames: stop drawing
   useFrame(() => {
@@ -444,10 +446,10 @@ function Manager({ calm }) {
       if (s.mode === "hook" && s.state.t0 == null && now < s.readyAt + 8000)
         waiting = true;
     }
-    if (act.a < 0.003 && !waiting) {
+    if ((calm || act.a < 0.003) && !waiting) {
       if (++sleep.idle > 4 && !sleep.on) {
         sleep.on = true;
-        setFrameloop("never");
+        setFrameloop("demand");
       }
     } else sleep.idle = 0;
     act.a = 0;
@@ -467,7 +469,7 @@ export default function Floaters({ calm = false }) {
     <Canvas
       dpr={[1, 1.5]}
       camera={{ position: [0, 0, DIST], fov: 30 }}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      gl={{ antialias: true, alpha: true, powerPreference: "default" }}
       style={{ position: "fixed", inset: 0, zIndex: 60, pointerEvents: "none" }}
     >
       <Studio />

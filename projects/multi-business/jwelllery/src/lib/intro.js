@@ -8,7 +8,7 @@ try {
   /* ignore */
 }
 
-export const INTRO_SECONDS = 2.3;
+export const INTRO_SECONDS = 1.85;
 export const SHOW_INTRO = !seen && !prefersReduced();
 
 let endsAt = 0;

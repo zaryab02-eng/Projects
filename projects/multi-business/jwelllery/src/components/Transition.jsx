@@ -8,13 +8,11 @@ import { nav } from "../lib/intro";
 export default function Transition() {
   const { pathname } = useLocation();
   const root = useRef(null);
-  const first = useRef(true);
+  const previous = useRef(pathname);
 
   useLayoutEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (previous.current === pathname) return;
+    previous.current = pathname;
     if (prefersReduced()) return;
     nav.navigated = true;
     const el = root.current;
@@ -26,9 +24,9 @@ export default function Transition() {
     tl.fromTo(
       line,
       { scaleX: 0 },
-      { scaleX: 1, duration: 0.5, ease: "power2.inOut" },
+      { scaleX: 1, duration: 0.36, ease: "power2.inOut" },
       0,
-    ).to(el, { yPercent: -100, duration: 0.8, ease: "expo.inOut" }, 0.38);
+    ).to(el, { yPercent: -100, duration: 0.68, ease: "expo.inOut" }, 0.25);
     return () => tl.kill();
   }, [pathname]);
 

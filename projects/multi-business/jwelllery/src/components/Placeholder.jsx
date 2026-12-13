@@ -1,3 +1,4 @@
+import { useId } from "react";
 // Shown when a product has no photo yet. Dark, quiet, with a fine line drawing.
 const glyphs = {
   rings: (
@@ -37,7 +38,7 @@ const glyphs = {
 export default function Placeholder({ category = "rings", metal = "gold", variant = 0 }) {
   const stroke = metal === "silver" ? "#cfd3d8" : "#C9A24B";
   const glow = metal === "silver" ? "#25272b" : "#241d0f";
-  const id = `ph-${category}-${variant}`;
+  const id = useId();
   return (
     <svg
       viewBox="0 0 200 250"

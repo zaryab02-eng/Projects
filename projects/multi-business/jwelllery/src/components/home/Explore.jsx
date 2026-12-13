@@ -14,8 +14,8 @@ export default function Explore() {
     .filter((c) => c.count > 0);
 
   return (
-    <section className="relative border-t border-gold/15 py-24 md:py-40">
-      <div className="mx-auto grid max-w-[1200px] gap-12 px-5 sm:px-6 md:grid-cols-12 md:gap-8 md:px-10">
+    <section className="relative border-t border-gold/15 chapter">
+      <div className="shell grid gap-12 px-5 sm:px-6 md:grid-cols-12 md:gap-8 md:px-10">
         <div className="md:col-span-5">
           <Reveal as="p" className="eyebrow">
             The full collection
@@ -43,12 +43,12 @@ export default function Explore() {
             <li key={c.id} className="border-t border-gold/20 last:border-b">
               <Link
                 to={`/collection?c=${c.id}`}
-                className="group flex items-baseline justify-between gap-4 py-5 md:py-7"
+                className="category-link group flex items-baseline justify-between gap-4 py-5 md:py-7"
               >
                 <span className="font-serif text-[clamp(1.6rem,1.1rem+2vw,2.5rem)] leading-tight text-cream transition-all duration-500 group-hover:translate-x-2 group-hover:text-gold-light">
                   {c.name}
                 </span>
-                <span className="shrink-0 text-[0.64rem] uppercase tracking-[0.22em] text-cream/50 transition-colors group-hover:text-gold md:text-[0.68rem]">
+                <span className="shrink-0 label text-cream/75 transition-colors group-hover:text-gold">
                   {c.count} {c.count === 1 ? "piece" : "pieces"} →
                 </span>
               </Link>

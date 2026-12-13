@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import {
   useCallback,
   useEffect,
@@ -37,6 +38,10 @@ export default function Lightbox({
   const slides = product.images?.length ? product.images : [null];
   const total = slides.length;
 
+  const [failed, setFailed] = useState({});
+  const [opener] = useState(() => document.activeElement);
+  const exit = useRef(null);
+  const finishEntrance = useRef(null);
   const root = useRef(null);
   const bg = useRef(null);
   const top = useRef(null);
@@ -56,10 +61,12 @@ export default function Lightbox({
   const [zoomed, setZoomed] = useState(false);
 
   useEffect(() => {
-    ctl.hide = zoomed;
+    ctl.hide = zoomed || closing.current;
+    window.dispatchEvent(new Event("jewelchange"));
   }, [zoomed, ctl]);
   useEffect(() => {
     ctl.key = index;
+    window.dispatchEvent(new Event("jewelchange"));
   }, [index, ctl]);
 
   /* ---------------- zoom ---------------- */
@@ -84,7 +91,7 @@ export default function Lightbox({
     (animate) => {
       const z = zoom.current;
       gsap.killTweensOf(z);
-      if (animate) {
+      if (animate && !prefersReduced()) {
         gsap.to(z, {
           s: 1,
           x: 0,
@@ -110,6 +117,8 @@ export default function Lightbox({
       const img = imgs.current[idx.current];
       const z = zoom.current;
       if (!img) return;
+      if (!img.naturalWidth) return;
+      finishEntrance.current?.();
       if (z.s > 1.05) return resetZoom(true);
       const r = img.getBoundingClientRect();
       const s = 2.6;
@@ -121,7 +130,7 @@ export default function Lightbox({
         s,
         x: tx,
         y: ty,
-        duration: 0.55,
+        duration: prefersReduced() ? 0 : 0.38,
         ease: "power3.out",
         onUpdate: () => {
           clampPan();
@@ -139,16 +148,17 @@ export default function Lightbox({
       if (!el) return;
       const n = clamp(i, 0, total - 1);
       if (n !== idx.current) {
+        finishEntrance.current?.();
         resetZoom(false);
         idx.current = n;
         setIndex(n);
       }
       gsap.killTweensOf(el);
-      if (instant) el.scrollLeft = n * el.clientWidth;
+      if (instant || prefersReduced()) el.scrollLeft = n * el.clientWidth;
       else
         gsap.to(el, {
           scrollLeft: n * el.clientWidth,
-          duration: 0.75,
+          duration: 0.48,
           ease: "power3.out",
         });
     },
@@ -158,13 +168,16 @@ export default function Lightbox({
   /* ---------------- touch / mouse gestures ---------------- */
   const onDown = (e) => {
     if (e.target.closest("button, a")) return;
+    if (closing.current || (total === 1 && !imgs.current[idx.current]?.naturalWidth)) return;
+    gsap.killTweensOf(zoom.current);
     stage.current.setPointerCapture?.(e.pointerId);
     ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     gsap.killTweensOf(track.current);
     if (ptrs.current.size === 2) {
+      if (!imgs.current[idx.current]?.naturalWidth) return;
       const [a, b] = [...ptrs.current.values()];
       pinch.current = {
-        d: Math.hypot(a.x - b.x, a.y - b.y),
+        d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
         s: zoom.current.s,
       };
       drag.current = null;
@@ -255,7 +268,7 @@ export default function Lightbox({
   useEffect(() => {
     const el = stage.current;
     const wheel = (e) => {
-      if (!e.ctrlKey || !slides[idx.current]) return;
+      if (!e.ctrlKey || !imgs.current[idx.current]?.naturalWidth) return;
       e.preventDefault();
       const z = zoom.current;
       z.s = clamp(z.s * (1 - e.deltaY * 0.01), 1, MAX_ZOOM);
@@ -293,6 +306,10 @@ export default function Lightbox({
 
   useLayoutEffect(() => {
     lockScroll();
+    const app = document.getElementById("root");
+    app.inert = true;
+    top.current.querySelector("[data-close]").focus({ preventScroll: true });
+    const gallery = track.current;
     const reduce = prefersReduced();
     const first = imgs.current[0];
     const rect = origin?.rect;
@@ -321,7 +338,7 @@ export default function Lightbox({
         bg.current,
         {
           clipPath: `circle(${R}px at ${cx}px ${cy}px)`,
-          duration: 1,
+          duration: .74,
           ease: "power3.inOut",
           onComplete: () => gsap.set(bg.current, { clearProps: "clipPath" }),
         },
@@ -337,11 +354,11 @@ export default function Lightbox({
           {
             opacity: 1,
             y: 0,
-            duration: 0.75,
+            duration: 0.48,
             ease: "power3.out",
-            stagger: 0.08,
+            stagger: .055,
           },
-          0.6,
+          0.38,
         );
 
       // a thin gold ring pulses out from the tap
@@ -408,7 +425,7 @@ export default function Lightbox({
             { xPercent: -130 },
             {
               xPercent: 130,
-              duration: 1.15,
+              duration: .9,
               ease: "power2.inOut",
               onComplete: () => sheen && sheen.remove(),
             },
@@ -421,6 +438,7 @@ export default function Lightbox({
             /* ignore */
           }
           if (dead) return;
+          if (!first.naturalWidth) return finishEntrance.current?.();
           const t = first.getBoundingClientRect();
           if (!t.width) {
             first.style.opacity = "1";
@@ -430,33 +448,52 @@ export default function Lightbox({
           gsap.fromTo(
             clone,
             { rotation: -3 },
-            { rotation: 0, duration: 1.1, ease: "power3.out" },
+            { rotation: 0, duration: .82, ease: "power3.out" },
           );
           gsap.to(clone, {
             left: t.left,
             top: t.top,
             width: t.width,
             height: t.height,
-            duration: 1.1,
+            duration: .82,
             ease: "expo.inOut",
             onComplete: land,
           });
         })();
       } else {
         // no photo yet (drawing shown): the stage rises and settles
-        gsap.from(track.current, {
-          opacity: 0,
-          scale: 0.94,
-          y: 24,
-          duration: 0.95,
-          delay: 0.4,
+        gsap.fromTo(gallery, { opacity: 0, scale: .94, y: 24 }, {
+          opacity: 1,
+          scale: 1,
+          y: 0,
+          duration: .64,
+          delay: .18,
           ease: "power3.out",
           clearProps: "transform",
         });
       }
     }
 
+    finishEntrance.current = () => {
+      dead = true;
+      tl?.progress(1).kill();
+      gsap.killTweensOf(gallery);
+      gsap.set(gallery, { clearProps: "transform,opacity" });
+      if (clone) {
+        gsap.killTweensOf(clone);
+        clone.remove();
+      }
+      if (sheen) {
+        gsap.killTweensOf(sheen.firstChild);
+        sheen.remove();
+      }
+      if (first) first.style.opacity = "";
+    };
     return () => {
+      app.inert = false;
+      opener?.focus?.({ preventScroll: true });
+      exit.current?.kill();
+      if (sheen) gsap.killTweensOf(sheen.firstChild);
       dead = true;
       tl?.kill();
       if (clone) {
@@ -470,7 +507,7 @@ export default function Lightbox({
       if (sheen) sheen.remove();
       if (first) first.style.opacity = "";
       gsap.killTweensOf(zoom.current);
-      if (track.current) gsap.killTweensOf(track.current);
+      gsap.killTweensOf(gallery);
       unlockScroll();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -479,22 +516,21 @@ export default function Lightbox({
   const close = useCallback(() => {
     if (closing.current) return;
     closing.current = true;
+    finishEntrance.current?.();
     ctl.hide = true; // the ring fades away first
     const first = imgs.current[0];
     if (prefersReduced()) return onClose();
     const rect = origin?.rect;
     const tl = gsap.timeline({ onComplete: onClose });
+    exit.current = tl;
     tl.to([top.current, bottom.current], { opacity: 0, duration: 0.3 }, 0);
-    tl.to(
-      root.current.querySelectorAll(".arrow"),
-      { opacity: 0, duration: 0.25 },
-      0,
-    );
+    const arrows = root.current.querySelectorAll(".arrow");
+    if (arrows.length) tl.to(arrows, { opacity: 0, duration: .2 }, 0);
     if (
       idx.current === 0 &&
       rect &&
       origin.src &&
-      first &&
+      first?.naturalWidth &&
       first.getBoundingClientRect().width
     ) {
       resetZoom(false);
@@ -511,7 +547,7 @@ export default function Lightbox({
           top: rect.top,
           width: rect.width,
           height: rect.height,
-          duration: 0.85,
+          duration: .63,
           ease: "expo.inOut",
         },
         0.1,
@@ -522,7 +558,7 @@ export default function Lightbox({
         { clipPath: `circle(${R}px at ${cx}px ${cy}px)` },
         {
           clipPath: `circle(0px at ${cx}px ${cy}px)`,
-          duration: 0.8,
+          duration: .64,
           ease: "power3.inOut",
         },
         0.2,
@@ -535,6 +571,15 @@ export default function Lightbox({
 
   useEffect(() => {
     const key = (e) => {
+      if (closing.current) return;
+      if (e.key === "Tab") {
+        const buttons = root.current.querySelectorAll("button:enabled, a[href]");
+        const first = buttons[0], last = buttons[buttons.length - 1];
+        if (document.activeElement === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+      }
       if (e.key === "Escape") close();
       if (e.key === "ArrowRight") goTo(idx.current + 1);
       if (e.key === "ArrowLeft") goTo(idx.current - 1);
@@ -548,7 +593,7 @@ export default function Lightbox({
     };
   }, [close, goTo]);
 
-  return (
+  return createPortal(
     <div
       ref={root}
       className="fixed inset-0 z-50 flex flex-col"
@@ -560,20 +605,21 @@ export default function Lightbox({
 
       <div
         ref={top}
-        className="relative z-10 flex items-center justify-between px-5 py-4 md:px-10"
+        className="relative z-10 flex items-center justify-between px-5 py-1 md:px-10"
       >
-        <p className="text-[0.65rem] uppercase tracking-[0.26em] text-gold/80">
+        <p className="label text-gold">
           {categoryLabel}
         </p>
-        {product.images?.length > 0 && (
-          <p className="hidden text-[0.6rem] uppercase tracking-[0.22em] text-cream/35 md:block">
-            Double-click or pinch to zoom
-          </p>
+        {slides[index] && !failed[index] && (
+          <button className="label min-h-11 text-gold-light" onClick={() => {
+            const r = imgs.current[idx.current].getBoundingClientRect();
+            zoomAt(r.left + r.width / 2, r.top + r.height / 2);
+          }}>{zoomed ? "Reset zoom" : "Zoom"}</button>
         )}
         <button
           onClick={close}
-          className="text-[0.7rem] uppercase tracking-[0.24em] text-cream/80 transition-colors hover:text-gold"
-          autoFocus
+          className="label min-h-11 text-cream/80 transition-colors hover:text-gold"
+          data-close
         >
           Close ✕
         </button>
@@ -591,12 +637,19 @@ export default function Lightbox({
           {slides.map((src, i) => (
             <div
               key={i}
-              className="flex h-full w-full shrink-0 items-center justify-center px-10 py-8 md:px-24"
+              aria-hidden={index !== i}
+              className="flex h-full w-full shrink-0 items-center justify-center py-3"
             >
-              {src ? (
+              {src && !failed[i] ? (
                 <img
                   ref={(el) => (imgs.current[i] = el)}
                   src={src}
+                  decoding="async"
+                  onError={() => {
+                    setFailed(prev => ({ ...prev, [i]: true }));
+                    requestAnimationFrame(() => window.dispatchEvent(new Event("jewelchange")));
+                  }}
+                  onLoad={() => window.dispatchEvent(new Event("jewelchange"))}
                   alt={`${product.name} - photo ${i + 1}`}
                   className="max-h-[80%] max-w-[78%] object-contain will-change-transform md:max-h-[88%] md:max-w-[70%]"
                   draggable="false"
@@ -622,7 +675,7 @@ export default function Lightbox({
             <button
               onClick={() => goTo(index - 1)}
               disabled={index === 0}
-              className="arrow absolute left-3 top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center border border-gold/40 text-gold-light transition hover:bg-gold hover:text-night disabled:opacity-20 md:flex"
+              className="arrow absolute left-0 md:left-3 top-1/2 flex h-11 w-11 text-2xl -translate-y-1/2 items-center justify-center border border-gold/40 text-gold-light transition hover:bg-gold hover:text-night disabled:opacity-20 md:flex"
               aria-label="Previous photo"
             >
               ‹
@@ -630,7 +683,7 @@ export default function Lightbox({
             <button
               onClick={() => goTo(index + 1)}
               disabled={index === total - 1}
-              className="arrow absolute right-3 top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center border border-gold/40 text-gold-light transition hover:bg-gold hover:text-night disabled:opacity-20 md:flex"
+              className="arrow absolute right-0 md:right-3 top-1/2 flex h-11 w-11 text-2xl -translate-y-1/2 items-center justify-center border border-gold/40 text-gold-light transition hover:bg-gold hover:text-night disabled:opacity-20 md:flex"
               aria-label="Next photo"
             >
               ›
@@ -641,10 +694,13 @@ export default function Lightbox({
 
       <div
         ref={bottom}
-        className="relative z-10 px-5 pb-7 pt-4 text-center md:pb-9"
+        className="viewer-info relative z-10 max-h-[43dvh] overflow-y-auto px-5 pb-5 pt-2 text-center md:pb-7"
       >
+        <p className="caption text-cream/75" role="status">
+          {failed[index] ? "Photo unavailable" : !slides[index] ? "Illustration" : total > 1 ? `${index + 1} / ${total}` : ""}
+        </p>
         {total > 1 && (
-          <div className="mb-4 flex justify-center gap-2" aria-hidden="true">
+          <div className="mb-2 flex justify-center gap-2" aria-hidden="true">
             {slides.map((_, i) => (
               <span
                 key={i}
@@ -656,11 +712,11 @@ export default function Lightbox({
         <h3 className="font-serif text-2xl text-cream md:text-3xl">
           {product.name}
         </h3>
-        <p className="mt-2 text-[0.7rem] uppercase tracking-[0.2em] text-gold-light">
+        <p className="mt-2 label text-gold-light">
           {metaLine(product)}
         </p>
         {product.description && (
-          <p className="mx-auto mt-2 max-w-md text-sm text-cream/60">
+          <p className="mx-auto mt-2 max-w-md caption text-cream/75">
             {product.description}
           </p>
         )}
@@ -670,7 +726,7 @@ export default function Lightbox({
           )}
           target="_blank"
           rel="noreferrer"
-          className="btn-gold mt-5 !py-3.5"
+          className="btn-gold mt-3 !py-3.5"
         >
           Enquire on WhatsApp
         </a>
@@ -684,6 +740,7 @@ export default function Lightbox({
         getEl={() => imgs.current[idx.current]}
         ctl={ctl}
       />
-    </div>
+    </div>,
+    document.body,
   );
 }

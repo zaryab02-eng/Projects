@@ -28,10 +28,10 @@ npm run preview   # test the built site
 
 3D jewels appear in exactly **two** places. Both are drawn by one transparent 3D canvas (`components/three/Floaters.jsx`) fixed over the whole page. It never blocks taps. Components leave a small "a jewel belongs here" note (`lib/slots.js`) and the layer draws the jewel there.
 
-1. **The hero ring** (`JewelHero` in `Hero.jsx`). It is the **engagement ring**. The Hero is a tall section (330 screen heights on a phone or computer) with a sticky screen inside. As you scroll through it, the ring grows from small to large, turns to show its stone, and on computers slides to the right and then the left of the screen while two short sentences appear beside it. It fades away at the end. All of this is `heroEval` in `Floaters.jsx`.
-2. **The ring that "wears" the photo** (`JewelWear` in `Lightbox.jsx`). Only when a visitor taps a piece (in "Signature pieces" or the Collection). The viewer opens (see below); about 0.45 seconds later a small ring flies in diagonally from the bottom-left of the photo to its top-right corner, growing and spinning (about 1.25 seconds), and settles on the corner with a tiny wobble and a few sparkles. It flies in again for every photo the visitor swipes to. It fades away while the photo is zoomed in and when the viewer closes. This is `hookEval` in `Floaters.jsx`.
+1. **The hero ring** (`JewelHero` in `Hero.jsx`). It is the **engagement ring**. The Hero is a tall section (295svh, just under three screens) with a sticky screen inside. As you scroll through it, the ring grows from small to large, turns to show its stone, and on computers slides to the right and then the left of the screen while two short sentences appear beside it. It fades away at the end. All of this is `heroEval` in `Floaters.jsx`.
+2. **The ring that "wears" the photo** (`JewelWear` in `Lightbox.jsx`). Only when a visitor taps a piece (in "Signature pieces" or the Collection). The viewer opens (see below); about 0.45 seconds later a small ring flies in diagonally from the bottom-left of the photo to its top-right corner, growing and spinning (about 1.05 seconds), and settles on the corner with a tiny wobble and a few sparkles. It flies in again for every photo the visitor swipes to. It fades away while the photo is zoomed in and when the viewer closes. This is `hookEval` in `Floaters.jsx`.
 
-**How the photo viewer opens (Lightbox.jsx):** a thin gold ring pulses out from the tapped piece; the dark viewer opens as a circle growing from that spot (about 1 second); the photo flies from its tile (or the arch in Signature pieces) to the centre (about 1.1 seconds, with a slight turn that straightens out); one soft shine crosses it as it lands; the name, details and button rise in one after another. Closing plays it in reverse (the photo flies back, the dark circle shrinks into the piece). Pieces without a photo (the drawing) rise and settle instead of flying.
+**How the photo viewer opens (Lightbox.jsx):** a thin gold ring pulses out from the tapped piece; the dark viewer opens as a circle growing from that spot (about 0.74 seconds); the photo flies from its tile (or the arch in Signature pieces) to the centre (about 0.82 seconds, with a slight turn that straightens out); one soft shine crosses it as it lands; the name, details and button rise in one after another. Closing plays it in reverse (the photo flies back, the dark circle shrinks into the piece). Pieces without a photo (the drawing) rise and settle instead of flying.
 
 Nothing else on the site has a 3D jewel. Jewels always mean "this is a piece" or "this is the opening".
 
@@ -56,7 +56,7 @@ gspsk-website/
 ├─ tailwind.config.js      ★ Colours (night, coal, smoke, gold, gold-light, gold-deep, cream) and fonts
 ├─ .env.example            Reserved for the admin app (Firebase) later. Not needed now
 ├─ public/
-│  ├─ logo.png             ★ The GRS monogram (navbar, hero, loading screen). Add this file yourself
+│  ├─ logo.png             ★ The GRS monogram (navbar, hero, loading screen).
 │  ├─ favicon.svg          Gold diamond (replace later with the monogram)
 │  ├─ products/            ★ Real product photos go here
 │  ├─ showroom/            ★ 3 showroom photos: showroom-1.jpg, showroom-2.jpg, showroom-3.jpg
@@ -86,7 +86,7 @@ gspsk-website/
       ├─ Header.jsx        Logo + Home / Collection / Visit. Transparent on top of Home, solid elsewhere. Home and Collection glide to the top (also when you are already on that page); Visit glides to the top of the footer
       ├─ Hero.jsx          ★ Tall scroll-driven hero: opening sequence, halo and orbit line, the two scroll sentences, the ring's scroll story
       ├─ JewelSlot.jsx     JewelHero (hero ring) and JewelWear (the ring in the photo viewer) for the 3D layer
-      ├─ FloatersMount.jsx Loads the 3D layer a moment after the page shows; skipped if the device has no WebGL
+      ├─ FloatersMount.jsx Loads the shared 3D layer on first use with WebGL2
       ├─ ScrollProgress.jsx Hair-thin gold line at the top that fills as you scroll
       ├─ Loader.jsx        Logo and a gold line, then the screen lifts. Once per visit
       ├─ Transition.jsx    Dark curtain with a gold line when moving between Home and Collection
@@ -132,34 +132,34 @@ gspsk-website/
   - Cover photos in Signature pieces are shown in an arch (4:5 portrait), so keep the subject in the middle and away from the very top corners. In the Collection, covers drift slightly inside their frames while you scroll, so leave some space around the subject.
 
 - **Categories (tabs on Collection, list on Home):** `categories` in the same file. A category appears only if at least one piece uses it. The tabs show how many pieces each has.
-- **Search:** matches the start of a word in the name, category, metal, purity and description (so "ring" finds Ring but not Earrings).
+- **Search:** each term matches a word prefix in the name, category, metal, purity, weight or description (so "ring" finds Ring but not Earrings).
 - **Links to a category:** `/collection?c=rings` opens the Collection with Rings selected.
 - **Collection gallery:** `pages/Collection.jsx` and `ProductTile.jsx`.
-  - Gliding filter: all pieces are always on the page; the ones that do not match are hidden. When a category, the search or Clear changes, GSAP **Flip** (`capture()` and the `Flip.from(...)` call) makes the remaining pieces glide to their new places, new ones fade in and leaving ones fade out. Speed: `duration: 1` and `stagger: 0.03`; fade-in `delay: 0.35`. Flip is loaded on its own at the top of the file; if it ever fails to load, the pieces simply change without gliding.
+  - Gliding filter: all pieces are always on the page; the ones that do not match are hidden. When a category, the search or Clear changes, GSAP **Flip** (`capture()` and the `Flip.from(...)` call) makes the remaining pieces glide to their new places, new ones fade in and leaving ones fade out. Speed: `duration: 0.62` and `stagger: 0.03`; fade-in `delay: 0.12`. Flip is loaded on its own at the top of the file; if it ever fails to load, the pieces simply change without gliding.
   - Staggered gallery: the `offset(i)` function. Phones: every second piece sits lower (`mt-10`); computers: the middle column sits lower (`md:mt-16`). Make the numbers 0 for a plain grid.
-  - Picture drift: the `parallax` effect sets `--py` on each tile; the strength is `calc(var(--py, 0) * -6%)` and `scale(1.14)` in `ProductTile.jsx` (keep the scale at least 2 x the percentage + 1 so edges never show).
-  - Sliding underline: `moveIndicator` (`duration: 0.7`). On phones the tab row also scrolls to centre the chosen tab.
-  - Rolling count: `shownCount` (`duration: 1`).
-  - Reveal in column order: the `--d` delay in `ProductTile.jsx` (`(index % 3) * 120` ms).
+  - Picture drift: the `parallax` effect sets `--py` on each tile; the strength is `calc(var(--py, 0) * -4%)` and `scale(1.09)` in `ProductTile.jsx` (keep the scale at least 2 x the percentage + 1 so edges never show).
+  - Sliding underline: `moveIndicator` (`duration: 0.44`). On phones the tab row also scrolls to centre the chosen tab.
+  - Rolling count: `count` ref (`duration: 0.38`).
+  - Reveal in column order: the `--d` delay in `ProductTile.jsx` (`(index % 3) * 75` ms).
   - With "reduce motion": no gliding, no drift, no rolling number.
 - **Signature pieces (the scroll story):** `Featured.jsx`.
   - How it works: the section is tall with a sticky screen inside (like the Hero). All pieces sit on top of each other on that screen and the scroll swaps them: the photo of the old piece wipes upward, the new arch grows from the bottom, the name rises out of a mask, the details fade up one after another, the big outlined number slides across, and the gold arch outline appears. A counter and dots at the bottom show where you are; tapping a dot glides to that piece.
   - The first piece starts leaving almost at once when the section pins, so there is no dead scrolling before the first change (`OUT_FIRST = 0.1`).
-  - Scroll length: `UNIT = 90` at the top of the file (screen heights x 100 per story step; bigger = slower story, smaller = quicker). Total height is `lengthOf(N) * UNIT + 100` svh.
+  - Scroll length: `UNIT = 84` at the top of the file (screen heights x 100 per story step; bigger = slower story, smaller = quicker). Total height is `lengthOf(N) * UNIT + 100` svh.
   - Timing (story steps): `IN = 0.42` (a piece coming in), `HOLD = 0.36` (standing still), `OUT = 0.3` (leaving), `OUT_FIRST = 0.1` (when the first piece starts leaving). The next piece starts coming in 0.14 before the old one has finished leaving, so pieces always overlap and never leave a blank gap. Keep that overlap if you change the numbers (`STEP = IN + HOLD + OUT - 0.14`).
   - Arch size: `w-[min(34svh,72vw)]` (phones) and `md:w-[min(48svh,34vw)]` (computers) on the `div` around the arch. Smaller numbers = smaller picture.
   - Which side the picture sits on (computers): pieces alternate left and right (`flip`). On phones the picture is above and the words below, centred.
   - On phones the story paragraph is cut to 2 lines and hidden on screens shorter than 640px; the "View photos / View piece" button is a small label on the photo (phones) and a full button (computers).
   - The first piece rises in when the section comes into view (the `scrollTrigger: st` tweens near the end of the effect).
-  - Smoothness of the story: `scrub: 0.9` (smaller = tighter to the finger, bigger = floatier).
+  - Smoothness of the story: `scrub: 0.65` (smaller = tighter to the finger, bigger = floatier).
   - Visitors with "reduce motion" get a plain list: one piece after another, no pinning.
 - **Showroom block ("The showroom"):** `Showroom.jsx`.
   - Words and photo paths: `src/data/showroom.js` (draft wording, show it to the owner first). `linkText` is the label on the last "Come in" doorway card (it links to the footer).
   - Photos: copy 3 files into `public/showroom/` named `showroom-1.jpg` (tall, 4:5), `showroom-2.jpg` (tall, 4:5), `showroom-3.jpg` (wide, 3:2). Under 300 KB each, at least 1000px wide. Each is shown in an arch, so keep the subject in the middle.
-  - Until a photo exists, a quiet drawing of an arched doorway shows in its place.
+  - Vite reads the showroom folder when it starts. Restart the development server or rebuild after adding files. Missing photos use an arched doorway drawing.
   - How it works: a sideways strip. Phones swipe it (it snaps one photo at a time); computers drag it with the mouse or scroll sideways on a trackpad. The photo in the centre is full size and the others shrink and dim a little; each picture slides slightly inside its arch as you move. A gold line shows how far along you are, and the "Swipe →" hint disappears after the first move.
   - Card sizes: `widthClass` on each `<Card />` (tall cards `w-[74vw] sm:w-[52vw] md:w-[32vw] lg:w-[24rem]`, wide card larger). Vertical stagger: `offsetClass` (`mt-10 md:mt-16` on the second card).
-  - Strength of the effects: in the `update` function, `0.07` (how much the others shrink), `0.45` (how much they dim), `-6%` in the photo's `translate3d` (how far pictures slide). Set them to 0 to turn them off.
+  - Strength of the effects: in the `update` function, `0.045` (how much the others shrink), `0.21` (how much they dim), `-6%` in the photo's `translate3d` (how far pictures slide). Set them to 0 to turn them off.
   - Captions show on every device (small number + line + caption).
   - Cards rise in one by one when the strip comes into view (`gsap.from(... stagger: 0.12)`).
 - **3D pieces (`src/data/models3d.js`):** these are decorative models, not the shop's own stock. To add one:
@@ -170,40 +170,40 @@ gspsk-website/
   5. To use it for products, add its id to the `RINGS` list in the same file (or change `pieceFor`). To use it in the hero, change `piece="engagement"` in `Hero.jsx` (currently the engagement ring; its starting tilt is the `engagement` piece's `rot` in `models3d.js`).
   - **Diamonds:** every material that looks like a gem (named diamond / gem / stone, or see-through) is swapped for one bright, faceted material (`GEM` in `Studio.jsx`). This is cheap on phones and sparkles under the lights.
   - **Lighting:** `Studio` in `Studio.jsx`. The `Lightformer` lines are the soft light panels that gold reflects. More `intensity` = brighter reflections.
-- **Hero ring (size, place, turning):** `heroEval` in `Floaters.jsx`. `base` is its full size. `sc = kf(p, [[0, 0.46], …])` is how big it is at each point of the scroll (`p` goes 0 to 1; 0.46 = small at the start, 1 = full size). `dx` / `dy` are where it sits (computers slide right then left; phones stay centred). `rotY: p * Math.PI * 2.3` is how many turns it makes. `ready = ramp(now - s.readyAt, 0, 1100)` is how long it takes to appear (milliseconds). Which ring it is: `piece="engagement"` in `Hero.jsx`. When it starts: `delay={wait + 0.6}` in `Hero.jsx`.
-- **Hero length and words:** `h-[330svh]` in `Hero.jsx` is the scroll length (bigger = slower story). The two sentences are the `cap-a` and `cap-b` blocks (draft wording, show it to the owner first). Their timing is the `.fromTo(q(".cap-a"), …, 0.3)` lines at the bottom of the scroll timeline. How closely the story follows your finger or wheel: `scrub: 0.6` (smaller = tighter, bigger = floatier).
+- **Hero ring (size, place, turning)**. In `heroEval` the engagement ring starts at 83% of its base size on phones and 68% on wider screens. It turns once over the scroll sequence. Its champagne finish and gem reflections are set in `Studio.jsx`. The model remains decorative.
+- **Hero length and words:** `h-[295svh]` in `Hero.jsx` is the scroll length (bigger = slower story). The two sentences are the `cap-a` and `cap-b` blocks (draft wording, show it to the owner first). Their timing is the `.fromTo(q(".cap-a"), …, 0.3)` lines at the bottom of the scroll timeline. How closely the story follows your finger or wheel: `scrub: 0.6` (smaller = tighter, bigger = floatier).
 - **Hero on small screens:** the name size is `text-[clamp(1.9rem,min(8.6vw,6.2svh),4.4rem)]`, so it shrinks on short or narrow screens. On phones shorter than 700px the small paragraph under each scroll sentence is hidden, and under 620px the "Scroll" cue is hidden, so nothing overlaps the ring. Change these with `[@media(max-height:700px)]:hidden` and `[@media(max-height:620px)]:hidden` in `Hero.jsx`.
 - **The ring in the photo viewer:** `hookEval` in `Floaters.jsx`.
   - Size: `clamp(r.width * 0.22, 44, phone ? 64 : 96)` (22% of the photo's width, minimum 44px, maximum 64px on phones and 96px on computers).
   - Where it rests: `rx` / `ry` (`size * 0.2` = how far inside the corner it sits; bigger number = further in).
   - Where it starts: `st.sx` / `st.sy` (just outside the photo's bottom-left corner).
   - How curved the path is: the `0.14` in `cx` / `cy` (0 = a straight line).
-  - Speed: `T = 1250` (milliseconds the flight takes). Start-up wait after the viewer opens: `delay` in `<JewelWear />` at the bottom of `Lightbox.jsx` (0.45 seconds). For the next photo after a swipe: `s.readyAt = now + 400` in `hookEval`.
+  - Speed: `T = 1050` (milliseconds the flight takes). Start-up wait after the viewer opens: `delay` in `<JewelWear />` at the bottom of `Lightbox.jsx` (0.45 seconds). For the next photo after a swipe: `s.readyAt = now + 300` in `hookEval`.
   - The ring only starts flying once the photo is on screen, so on a slow connection it waits for the picture.
 - **Photo viewer opening and closing animation:** the `useLayoutEffect` (opening) and `close` (closing) in `Lightbox.jsx`.
-  - Circle reveal: `duration: 1` on the `clipPath` line. Gold ring pulse: the `pulse` block (`scale: 5`, `duration: 1.05`).
-  - Photo flight: `duration: 1.1, ease: "expo.inOut"`; its small turn is `{ rotation: -3 }`.
-  - Shine across the photo: the `sheen` block (`duration: 1.15`).
-  - Words rising in: the `items` tween (`duration: 0.75`, `stagger: 0.08`).
-  - Closing: the photo flies back in `0.85` and the circle shrinks in `0.8`.
+  - Circle reveal: `duration: 0.74` on the `clipPath` line. Gold ring pulse: the `pulse` block (`scale: 5`, `duration: 1.05`).
+  - Photo flight: `duration: 0.82, ease: "expo.inOut"`; its small turn is `{ rotation: -3 }`.
+  - Shine across the photo: the `sheen` block (`duration: 0.9`).
+  - Words rising in: the `items` tween (`duration: 0.48`, `stagger: 0.055`).
+  - Closing: the photo flies back in `0.63` and the circle shrinks in `0.64`.
 - **Photo size in the viewer:** the `<img>` classes in `Lightbox.jsx`: `max-h-[80%] max-w-[78%]` (phones) and `md:max-h-[88%] md:max-w-[70%]` (computers). Make the numbers smaller for a smaller photo.
-- **Sparkles and shine:** `Sparks` in `Floaters.jsx` (14 sparkles, about 1.3 s). The flash of extra shine on landing is `st.flash = 1` and its strength is the `0.9` in `st.flash * 0.9` (kept gentle on purpose so it does not dazzle); the twinkle speed is `elapsedTime * 1.6`.
+- **Sparkles and shine:** `Sparks` in `Floaters.jsx` (14 sparkles, about 1.3 s). The flash of extra shine on landing is `st.flash = 1` and its strength is the `0.55` in `st.flash * 0.55` (kept gentle on purpose so it does not dazzle); the twinkle speed is `elapsedTime * 1.6`.
 - **Making a 3D file light (for phones):** free models are often 5-25 MB. Compress with gltf-transform (needs Node):
   `npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-compress webp --texture-size 1024 --simplify-error 0.0008`
   The site already reads meshopt-compressed files. If a model has a display stand or unwanted parts, remove them first (Blender), or ask for help.
-- **Text sizes (all screens):** one scale, in `src/index.css`. Headings use `title-xl` (page titles), `title-lg` (big section titles) and `title-md` (smaller section titles and piece names); paragraphs use `body-text`; small caps labels use `eyebrow`. Each is a `clamp(min, flexible, max)` size, so it grows smoothly from a small phone to a large computer. Change a size in one place and every section follows. (The text inside the photo viewer is separate and keeps its own sizes.)
+- **Text sizes (all screens):** one scale, in `src/index.css`. Headings use `title-xl` (page titles), `title-lg` (big section titles) and `title-md` (smaller section titles and piece names); paragraphs use `body-text`; small caps labels use `eyebrow`. Each is a `clamp(min, flexible, max)` size, so it grows smoothly from a small phone to a large computer. Change a size in one place and every section follows.
 - **Text to replace (draft wording, show it to the owner first):**
   - Home "The house": `src/components/home/About.jsx` (heading, two paragraphs, the four offerings).
   - "The showroom": `src/data/showroom.js`.
   - Hero tagline: `tagline` in `src/config/site.js`. Hero line "Ghantaghar, Gopi Gali, Gorakhpur" and the two scroll sentences: `Hero.jsx`.
   - Collection page title: `pages/Collection.jsx`. Home section headings: `Featured.jsx`, `Explore.jsx`.
-- **Logo:** `public/logo.png` (transparent background, at least 200px tall). Used in `Header.jsx`, `Hero.jsx` and `Loader.jsx`. If the file is missing, a gold diamond shows in the navbar and loading screen, and the hero simply leaves it out. On short phone screens the hero logo is hidden on purpose so everything fits. The name text beside the logo in the navbar (`<span className="hidden ... lg:inline">` in `Header.jsx`) shows on wide screens only; delete it if the monogram is enough.
+- **Logo:** `public/logo.png` (transparent background, at least 200px tall). Used in `Header.jsx`, `Hero.jsx` and `Loader.jsx`. If the file is missing, a gold diamond shows in the navbar and loading screen, and the hero simply leaves it out. At heights up to 760px the header displays the logo instead of the hero. The name text beside the logo in the navbar (`<span className="hidden ... lg:inline">` in `Header.jsx`) shows on wide screens only; delete it if the monogram is enough.
 - **Navbar buttons:** `Header.jsx`. Tapping Home or Collection glides the page to the top, also when you are already on that page; opening the other page always starts at the top (`ScrollToTop` in `App.jsx`, which also stops the browser from reopening a refreshed page halfway down). Visit glides to the top of the footer block. Glide speed: `scrollToTopSmooth` in `src/lib/lenis.js` (`duration: 1.3`).
-- **Colours / fonts:** `tailwind.config.js` (night `#0a0908`, cream `#E6DCC6`, gold), the same colours at the top of `src/index.css`, and the font link in `index.html` (Cormorant Garamond + Jost). Body text weight is 400 (clearer than thin text on black).
+- **Colours / fonts:** `tailwind.config.js` (night `#0a0908`, cream `#E6DCC6`, gold), the same colours at the top of `src/index.css`, and local variable fonts and their licences in `public/fonts/` (Cormorant Garamond + Jost). Body text weight is 400 (clearer than thin text on black).
 - **Silk waves (Footer only):** `src/components/Silk.jsx` (`lines` = how many; widths and opacity in `items`).
 - **Hero opening speed and order:** the first timeline in `Hero.jsx`. Each line is `.from(target, { ... duration: N }, startTime)`. Bigger `duration` = slower; change `startTime` to reorder.
 - **Loading screen:** `Loader.jsx`; length is `INTRO_SECONDS` in `src/lib/intro.js`. It shows once per visit (per browser tab). To see it again, close the tab and open the site again.
-- **Page curtain:** `Transition.jsx` (durations in the two `.fromTo` / `.to` lines: 0.5 s and 0.8 s).
+- **Page curtain:** `Transition.jsx` (durations in the two `.fromTo` / `.to` lines: 0.36 s and 0.68 s).
 - **Speed of the scroll animations:** `src/index.css`. `.reveal` (text and blocks fading up, 0.95 s), `.unveil` (pictures uncovering, 1.25 s), `.split .wi` (heading words, 1.15 s; the gap between words is the `70` in `SplitReveal.jsx`). Bigger numbers = slower. When they start: `rootMargin` and `threshold` in `src/lib/useReveal.js` (they begin a little before the piece is fully in view).
 - **Smooth scrolling:** `src/lib/lenis.js` (`duration: 1.1` = how long it glides; bigger = slower). Remove `<Smooth />` from `App.jsx` to turn it off.
 - **Gold cursor:** `Cursor.jsx`. How fast it follows: the `duration` values in `quickTo` (dot `0.04`, ring `0.18`; smaller = quicker). Ring size change on hover: `.gold-ring` in `index.css`. Anything with a `data-cursor` attribute (such as the showroom strip) makes the ring grow. Remove `<Cursor />` from `App.jsx` to turn it off.
@@ -211,7 +211,7 @@ gspsk-website/
 - **Photo tilt and shine on tiles:** `ProductTile.jsx` (tilt amount is the `* 8` in `onMove`) and `.tilt`, `.shine-glow`, `.shine-sweep` in `index.css`.
 - **Word-by-word headings:** wrap a heading in `<SplitReveal as="h2">…</SplitReveal>`. An element such as `<em className="gold-text">…</em>` rises as one piece.
 - **Reduced motion:** visitors who turn on "reduce motion" in their device get no loading screen, no hero sequence, a still hero (one screen, ring in a fixed place, no scroll story), a plain list in Signature pieces (no pinned story), a showroom strip that only scrolls (no sliding, shrinking or dimming), a Collection with no gliding, drifting or rolling number, no smooth scroll, no cursor, no page curtain, a viewer that simply appears (no circle, no flying photo), and a ring that simply appears on the photo's corner (no flying, no sparkles).
-- **No WebGL:** if a device cannot draw 3D, all jewels are simply left out. Nothing breaks.
+- **No WebGL:** the hero shows a static engraved arch and the viewer works without the decorative model.
 - **Page title and search description:** `index.html`.
 
 ## 5. Design decisions (keep these when changing things)
@@ -255,7 +255,7 @@ The site is hosted on **Vercel** (currently `https://jwelllery-rho.vercel.app`).
   Without it, refreshing `/collection` (or opening it from a link) shows "404 Not Found", because the page only exists inside the app. Real files (`/models/*.glb`, `/products/*`, `/logo.png`) are still served as they are.
 
 - Every push to the main branch deploys again by itself.
-- `.glb` files in `public/models/` are served as they are. The 3D code (about 300 KB compressed) downloads only when the page needs it.
+- `.glb` files in `public/models/` are served as they are. The 3D code (about 265 KB compressed) downloads only when the page needs it.
 - This site has no build-time pre-rendering yet. If Google visibility matters later, add `vite-react-ssg` as on the Natusz site.
 - (If you ever move to Cloudflare Pages instead: Framework Vite, build `npm run build`, output `dist`, no `vercel.json` needed, and do not add a `404.html`.)
 
@@ -282,7 +282,7 @@ Decide first:
 - **Collection: pieces change without gliding:** GSAP Flip did not load (check the `gsap` version, see above) or the visitor has "reduce motion" on. The page still works.
 - **Collection: pieces overlap or jump while filtering:** the grid wrapper in `Collection.jsx` must keep the `relative` class, and every piece must stay inside a `div` with the class `tile`.
 - **Collection: pieces stay invisible after filtering:** each tile fades in by its own scroll reveal (`ProductTile.jsx`, `useReveal`). Check that `src/lib/useReveal.js` and the `.reveal` rules in `index.css` exist.
-- **Collection: pictures show edges while scrolling:** the picture drift is too strong. In `ProductTile.jsx` lower the `-6%` or raise the `scale(1.14)`.
+- **Collection: pictures show edges while scrolling:** the picture drift is too strong. In `ProductTile.jsx` lower the `-4%` or raise the `scale(1.09)`.
 - **Signature pieces: the story feels too long or too short:** change `UNIT` at the top of `Featured.jsx` (90 now).
 - **Signature pieces: the first change starts too late or too early:** change `OUT_FIRST` at the top of `Featured.jsx` (0.1 now; smaller = changes sooner).
 - **Signature pieces: two pieces show at once, or there is a blank moment between them:** the timing numbers at the top of `Featured.jsx` no longer overlap properly. The next piece must start coming in (the `- 0.14` in `STEP` and `A1`) before the old one has finished leaving. Restore those numbers.
@@ -307,7 +307,7 @@ Decide first:
 - **A 3D piece looks edge-on, sideways or upside down:** change its `rot` in `src/data/models3d.js` (see section 4).
 - **A 3D piece looks too dark:** add `env: 2.4` to its entry in `models3d.js`. Diamonds look black or flat: check the material is named diamond / gem / stone in the model, or it will keep its own look.
 - **A 3D model is slow to load or phones struggle:** the file is too heavy. Compress it (section 4, "Making a 3D file light").
-- **The hero feels too long or too short to scroll:** change `h-[330svh]` in `Hero.jsx`.
+- **The hero feels too long or too short to scroll:** change `h-[295svh]` in `Hero.jsx`.
 - **Hero words overlap the ring on a small phone:** the words sit at `bottom-[17%]` in `Hero.jsx`; lower the number or shorten the sentences. (The small paragraphs are already hidden on phones under 700px tall.)
 - **Scrolling feels too floaty or slow:** lower `duration` in `src/lib/lenis.js`, or remove `<Smooth />` from `App.jsx`.
 - **Page does not scroll after closing the photo viewer or the loading screen:** `unlockScroll()` was not called. Every `lockScroll()` needs a matching `unlockScroll()` (see `Lightbox.jsx`).

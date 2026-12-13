@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { prefersReduced } from "../lib/device";
 import Placeholder from "./Placeholder";
 import useReveal from "../lib/useReveal";
 import { metaLine } from "../lib/catalog";
@@ -16,12 +17,16 @@ export default function ProductTile({
 }) {
   const { images = [] } = product;
   const count = images.length;
+  const [failed, setFailed] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [ready, setReady] = useState(false);
   const box = useRef(null);
   const raf = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
   const reveal = useReveal(0.1);
 
   const onMove = (e) => {
-    if (e.pointerType !== "mouse") return;
+    if (e.pointerType !== "mouse" || prefersReduced()) return;
     const el = box.current;
     const r = el.getBoundingClientRect();
     const px = (e.clientX - r.left) / r.width;
@@ -48,45 +53,48 @@ export default function ProductTile({
       onClick={() =>
         onOpen({
           rect: box.current.getBoundingClientRect(),
-          src: count > 0 ? images[0] : null,
+          src: count > 0 && !failed ? images[0] : null,
         })
       }
       onPointerEnter={() => preloadImages(images)}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
       className="reveal group block w-full text-left [perspective:900px]"
-      style={{ "--d": `${(index % 3) * 120}ms` }}
+      style={{ "--d": `${((index % 3) || 0) * 75}ms` }}
       aria-label={`Open ${product.name}`}
     >
       <div
         ref={box}
-        className="tilt relative aspect-[4/5] overflow-hidden bg-smoke"
+        className="tilt relative aspect-[4/5] overflow-hidden rounded-t-[50%_40%]"
       >
         <div
           className="tile-par absolute inset-0 will-change-transform"
           style={{
             transform:
-              "translate3d(0, calc(var(--py, 0) * -6%), 0) scale(1.14)",
+              "translate3d(0, calc(var(--py, 0) * -4%), 0) scale(1.09)",
           }}
         >
-          {count > 0 ? (
+          {count > 0 && !failed ? (
             <>
               <img
                 src={images[0]}
+                onError={() => setFailed(true)}
+                onLoad={() => setReady(true)}
                 alt={product.name}
                 loading={index < 6 ? "eager" : "lazy"}
                 decoding="async"
                 className={`absolute inset-0 h-full w-full object-cover transition duration-700 ${
-                  count > 1 ? "group-hover:opacity-0" : "group-hover:scale-105"
+                  !ready ? "opacity-0" : preview ? "group-hover:opacity-0" : "group-hover:scale-105"
                 }`}
               />
               {count > 1 && (
                 <img
                   src={images[1]}
+                  onLoad={() => setPreview(true)}
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  className="absolute inset-0 h-full w-full scale-105 object-cover opacity-0 transition duration-700 group-hover:scale-100 group-hover:opacity-100"
+                  className={`absolute inset-0 h-full w-full scale-105 object-cover opacity-0 transition duration-700 ${preview ? "group-hover:scale-100 group-hover:opacity-100" : ""}`}
                 />
               )}
             </>
@@ -98,22 +106,21 @@ export default function ProductTile({
         </div>
         <span className="shine-sweep" aria-hidden="true" />
         <span className="shine-glow" aria-hidden="true" />
-        <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-gold/10 transition group-hover:ring-gold/50" />
         {count > 1 && (
-          <span className="absolute left-2.5 top-2.5 z-10 bg-night/70 px-2 py-1 text-[0.6rem] uppercase tracking-[0.18em] text-gold-light backdrop-blur">
+          <span className="absolute left-2.5 top-2.5 z-10 bg-night/70 px-2 py-1 label uppercase tracking-[0.18em] text-gold-light backdrop-blur">
             {count} photos
           </span>
         )}
       </div>
 
       <div className="mt-3.5 md:mt-4">
-        <h3 className="font-serif text-[1.1rem] leading-snug text-cream transition-colors group-hover:text-gold-light md:text-[1.25rem]">
+        <h3 className="font-serif piece-name text-cream transition-colors group-hover:text-gold-light">
           {product.name}
         </h3>
-        <p className="mt-1.5 text-[0.64rem] uppercase tracking-[0.2em] text-gold/85">
+        <p className="mt-1.5 label text-gold">
           {categoryLabel}
         </p>
-        <p className="mt-1 text-[0.82rem] text-cream/60">{metaLine(product)}</p>
+        <p className="mt-1 caption text-cream/75">{metaLine(product)}</p>
       </div>
     </button>
   );
