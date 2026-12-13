@@ -1,3 +1,7 @@
+## Update 13 Dec 2026 (fresh visits)
+
+- Fresh tab sessions opening plain `/collection` start on Home. Verified with two Chromium launches, same-tab refresh and a Rings link. Browser session restoration can preserve the previous tab.
+
 ## Update 13 Dec 2026 (WebP sample collection)
 
 - Added one AI-generated illustration for each of the 12 designs, including the four Signature pieces. All WebPs are 1122 × 1402 and below 300 KB each.
