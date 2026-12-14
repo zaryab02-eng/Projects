@@ -14,12 +14,9 @@ export function Contact() {
         />
 
         <RevealOnScroll direction="up" className="mx-auto max-w-xl">
-          <div className="card-surface p-8 sm:p-10">
+          <div className="pb-2">
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <a
-                href={siteConfig.contact.phoneHref}
-                className="inline-flex items-center gap-2 rounded-full border border-brass/60 bg-brass/10 px-5 py-3 text-sm font-medium text-ivory transition-colors hover:bg-brass hover:text-charcoal"
-              >
+              <a href={siteConfig.contact.phoneHref} className="btn-primary">
                 <Phone size={18} />
                 Call Now
               </a>
@@ -30,7 +27,7 @@ export function Contact() {
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-brass/60 bg-transparent px-5 py-3 text-sm font-medium text-ivory transition-colors hover:border-brass hover:bg-brass/10"
+                className="btn-ghost"
               >
                 <MessageCircle size={18} />
                 WhatsApp Us

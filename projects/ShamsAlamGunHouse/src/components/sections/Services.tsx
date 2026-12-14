@@ -38,22 +38,27 @@ export function Services() {
       </div>
 
       <RevealOnScroll>
-        <div className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 px-6 sm:px-10 lg:px-[max(2.5rem,calc((100vw-72rem)/2+2.5rem))] snap-x snap-mandatory scroll-smooth [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden overscroll-x-contain">
+        <div
+          className="archive-row"
+          role="region"
+          aria-label="Services"
+          tabIndex={0}
+        >
           {services.map((service) => {
             const Icon = iconMap[service.icon];
             return (
               <div
                 key={service.id}
-                className="shrink-0 w-[260px] sm:w-[280px] snap-start"
+                className="shrink-0 w-[80vw] sm:w-[320px] snap-start"
               >
                 <div className="card-surface p-6 h-full flex flex-col">
-                  <div className="h-11 w-11 rounded-sm bg-brass/10 border border-brass/30 flex items-center justify-center mb-5">
+                  <div className="mb-6">
                     <Icon size={20} className="text-brass-light" />
                   </div>
-                  <h3 className="font-display text-lg text-ivory mb-2">
+                  <h3 className="font-display text-2xl text-ivory mb-2">
                     {service.title}
                   </h3>
-                  <p className="text-sm text-ash leading-relaxed">
+                  <p className="text-base text-ash leading-relaxed">
                     {service.description}
                   </p>
                 </div>

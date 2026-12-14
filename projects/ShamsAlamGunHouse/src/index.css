@@ -1,9 +1,52 @@
+@font-face {
+  font-family: "Jost";
+  src: url("/fonts/jost.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("/fonts/cormorant-garamond.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("/fonts/italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 300 700;
+  font-display: swap;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --header: 104px;
+    --type-title: clamp(3rem, 1.65rem + 5.6vw, 7rem);
+    --type-section: clamp(2.375rem, 1.8rem + 2.5vw, 4.25rem);
+    --type-compact: clamp(2rem, 1.65rem + 1.5vw, 3rem);
+    --type-copy: clamp(1rem, 0.94rem + 0.32vw, 1.1875rem);
+    --type-label: clamp(0.75rem, 0.7rem + 0.2vw, 0.875rem);
+    --gutter: clamp(1.25rem, 15vw - 8.5rem, 5rem);
+    --heading-gap: clamp(2rem, 4vw, 4rem);
+    --feedback: 180ms ease-out;
+  }
+
+  @screen lg {
+    :root {
+      --header: 80px;
+    }
+  }
+
   html {
+    scroll-padding-top: var(--header);
     scroll-behavior: smooth;
     overflow-x: clip;
     background-color: theme("colors.iron");
@@ -46,50 +89,225 @@
   h2,
   h3,
   h4 {
-    @apply font-display;
+    @apply font-display font-semibold;
+    text-wrap: balance;
+  }
+
+  h1.font-display {
+    font-size: var(--type-title);
+    line-height: 0.98;
+    letter-spacing: -0.025em;
   }
 }
 
 @layer components {
   .container-px {
-    @apply px-6 sm:px-8 lg:px-12 xl:px-20;
+    padding-inline: var(--gutter);
   }
 
   .eyebrow {
-    @apply font-mono text-xs sm:text-sm tracking-widest2 uppercase text-brass-light;
+    @apply font-body font-medium uppercase text-brass-light;
+    font-size: var(--type-label);
+    line-height: 1.5;
+    letter-spacing: 0.18em;
+  }
+
+  .archive-cover {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-items: center;
+    min-height: 100svh;
+    padding: calc(var(--header) + 4rem) var(--gutter) 6rem;
+  }
+
+  .archive-cover picture {
+    position: absolute;
+    inset: 0 0 0 32%;
+    z-index: -1;
+    mask-image: linear-gradient(to right, transparent, black 46%);
+  }
+
+  .archive-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .cover-copy {
+    max-width: min(49vw, 42rem);
+  }
+
+  .cover-copy h1 {
+    max-width: 11ch;
+    font-size: clamp(4rem, 7.5vw, 7.5rem);
+  }
+
+  @media (min-width: 768px) and (max-width: 1199px) {
+    .archive-cover picture {
+      left: 39%;
+    }
+    .archive-cover img {
+      object-position: 34% center;
+    }
+    .cover-copy {
+      max-width: 43vw;
+    }
+    .cover-copy h1 {
+      font-size: 7vw;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .archive-cover {
+      align-items: end;
+      padding-top: calc(var(--header) + clamp(14rem, 36svh, 24rem));
+      padding-bottom: 5.25rem;
+    }
+
+    .archive-cover picture {
+      inset: var(--header) 0 auto;
+      height: clamp(24rem, 60svh, 38rem);
+      mask-image: linear-gradient(
+        black 42%,
+        rgb(0 0 0 / 0.4) 64%,
+        transparent 99%
+      );
+    }
+
+    .archive-cover img {
+      object-position: center 35%;
+    }
+    .cover-copy {
+      max-width: 32rem;
+    }
+    .cover-copy h1 {
+      font-size: clamp(3rem, 13vw, 4.5rem);
+    }
+    .cover-copy .eyebrow {
+      letter-spacing: 0.09em;
+      color: theme("colors.ivory");
+    }
+    .cover-copy .btn-primary,
+    .cover-copy .btn-ghost {
+      padding-inline: 0.75rem;
+    }
+  }
+
+  dialog {
+    opacity: 0;
+    transition:
+      opacity 160ms ease,
+      display 160ms allow-discrete,
+      overlay 160ms allow-discrete;
+  }
+
+  dialog[open] {
+    opacity: 1;
+    margin: 0;
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    color: inherit;
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    background: transparent;
+  }
+  dialog button:hover {
+    color: theme("colors.brass.light");
+  }
+  dialog button:active,
+  .btn-primary:active,
+  .btn-ghost:active {
+    opacity: 0.8;
+  }
+
+  @starting-style {
+    dialog[open] {
+      opacity: 0;
+    }
+  }
+
+  .archive-row {
+    display: flex;
+    gap: clamp(1rem, 2vw, 2rem);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    padding: 0.25rem var(--gutter) 1.5rem;
+    scroll-padding-inline: var(--gutter);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    scrollbar-color: theme("colors.gunmetal") transparent;
+  }
+
+  .archive-row:focus-visible {
+    outline-offset: -3px;
+  }
+  .archive-row > * {
+    scroll-snap-align: start;
   }
 
   .section-heading {
-    @apply font-display text-3xl sm:text-4xl lg:text-5xl font-medium text-ivory;
+    @apply font-display font-medium text-ivory;
+    font-size: var(--type-section);
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+  }
+
+  .section-heading-compact {
+    font-size: var(--type-compact);
+    line-height: 1.1;
   }
 
   .body-copy {
-    @apply text-ash leading-relaxed;
+    @apply text-ash;
+    font-size: var(--type-copy);
+    line-height: 1.65;
+    text-wrap: pretty;
   }
 
   .rule {
-    @apply h-px w-16 bg-gradient-to-r from-brass to-transparent;
+    @apply h-px w-10 bg-brass/70;
   }
 
   .glass-panel {
-    @apply bg-charcoal/60 backdrop-blur-md border border-white/5;
+    @apply bg-iron/95 border-b border-white/10;
+  }
+
+  .btn-primary,
+  .btn-ghost {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border px-6 py-3 font-body font-medium uppercase;
+    font-size: var(--type-label);
+    line-height: 1.5;
+    letter-spacing: 0.12em;
+    transition:
+      background-color var(--feedback),
+      color var(--feedback),
+      border-color var(--feedback);
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-sm bg-brass-gradient
-      px-8 py-3.5 font-mono text-xs uppercase tracking-widest2 text-iron
-      shadow-brass transition-transform duration-300 hover:scale-[1.02] active:scale-[0.98];
+    @apply border-ivory bg-ivory text-iron hover:bg-brass-light hover:border-brass-light;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-sm border border-brass/50
-      px-8 py-3.5 font-mono text-xs uppercase tracking-widest2 text-ivory
-      transition-colors duration-300 hover:border-brass hover:bg-brass/10;
+    @apply border-ivory/50 text-ivory hover:border-ivory hover:bg-ivory/10;
+  }
+
+  @media (max-width: 359px) {
+    .btn-primary,
+    .btn-ghost {
+      padding-inline: 0.75rem;
+      letter-spacing: 0.06em;
+    }
   }
 
   .card-surface {
-    @apply rounded-sm border border-white/5 bg-charcoal/80 transition-all duration-500
-      hover:border-brass/30 hover:shadow-soft;
+    @apply rounded-sm bg-charcoal;
+    transition: background-color var(--feedback);
   }
 }
 

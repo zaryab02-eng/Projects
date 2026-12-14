@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import { timeline } from "@/data/timeline";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
@@ -28,42 +27,34 @@ export function LegacyTimeline() {
         />
       </div>
 
-      <div className="relative container-px max-w-5xl mx-auto mt-16">
-        <ol className="flex flex-col gap-16 lg:gap-24">
+      <div className="relative container-px max-w-6xl mx-auto mt-16">
+        <ol className="flex flex-col gap-10 lg:gap-16">
           {familyGroups.map((group, groupIndex) => (
             <li key={`group-${groupIndex}`}>
               <div
                 className={
                   group.centered
                     ? "grid grid-cols-1 max-w-md mx-auto"
-                    : "grid grid-cols-1 gap-10 sm:grid-cols-2 sm:gap-8 lg:gap-12"
+                    : "grid grid-cols-1 gap-10 sm:grid-cols-2 sm:gap-8 lg:gap-20"
                 }
               >
                 {group.entries.map((gen, index) => (
-                  <motion.div
-                    key={gen.id}
-                    initial={{ opacity: 0, y: 18 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.4 }}
-                    transition={{ duration: 0.45, delay: index * 0.08 }}
-                  >
-                    <RevealOnScroll direction="up" delay={0.05}>
-                      <div className="flex flex-col justify-center h-full">
-                        <span className="font-mono text-xs uppercase tracking-widest2 text-brass">
-                          {gen.generationLabel} · {gen.years}
-                        </span>
-                        <h3 className="font-signature text-3xl sm:text-4xl text-brass-light mt-3 mb-4 font-bold italic tracking-wide leading-none">
-                          {gen.name}
-                        </h3>
-                        <p className="body-copy mb-4">{gen.description}</p>
-                        <div className="border-l-2 border-brass/40 pl-4">
-                          <p className="text-sm text-ash italic">
-                            {gen.contribution}
-                          </p>
-                        </div>
+                  <RevealOnScroll key={gen.id} delay={index * 0.08}>
+                    <div className="flex flex-col border-t border-ivory/20 pt-6">
+                      <span className="font-mono text-xs uppercase tracking-widest2 text-brass">
+                        {gen.generationLabel} · {gen.years}
+                      </span>
+                      <h3 className="font-signature text-3xl sm:text-4xl text-ivory mt-3 mb-4 font-semibold italic leading-none">
+                        {gen.name}
+                      </h3>
+                      <p className="body-copy mb-4">{gen.description}</p>
+                      <div className="pl-4 border-l border-brass/50">
+                        <p className="text-sm text-ash italic">
+                          {gen.contribution}
+                        </p>
                       </div>
-                    </RevealOnScroll>
-                  </motion.div>
+                    </div>
+                  </RevealOnScroll>
                 ))}
               </div>
             </li>

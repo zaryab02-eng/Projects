@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useModal } from "@/hooks/useModal";
+import { useState } from "react";
 import { Share2, X } from "lucide-react";
 import type { Product } from "@/types";
 import { currency, productWhatsappHref } from "@/lib/productWhatsapp";
@@ -15,21 +16,7 @@ export function ProductModal({
   const [zoom, setZoom] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && zoom === null) onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, zoom]);
+  const dialog = useModal();
 
   const hasPrice = product.price > 0;
   const images = product.images?.length ? product.images : [product.image];
@@ -51,26 +38,26 @@ export function ProductModal({
 
   return (
     <>
-      <div
+      <dialog
+        ref={dialog}
+        aria-label={product.name}
+        onCancel={onClose}
         className="fixed inset-0 z-[60] flex items-center justify-center bg-iron/90 p-3 backdrop-blur-sm"
         onClick={onClose}
       >
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={product.name}
           onClick={(e) => e.stopPropagation()}
-          className="relative grid max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-sm border border-white/10 bg-charcoal md:grid-cols-2"
+          className="relative grid max-h-[92dvh] w-full max-w-4xl overflow-y-auto rounded-sm border border-white/10 bg-charcoal md:grid-cols-2"
         >
           <button
             aria-label="Close"
             onClick={onClose}
-            className="absolute right-3 top-3 z-10 rounded-full bg-iron/80 p-2 text-ivory"
+            className="absolute right-3 top-3 z-10 rounded-full bg-iron/80 p-3 text-ivory"
           >
             <X size={20} />
           </button>
 
-          <div className="aspect-square bg-white/5">
+          <div className="aspect-square min-w-0 bg-iron">
             <PhotoSlider
               key={product.id}
               images={images}
@@ -79,20 +66,20 @@ export function ProductModal({
             />
           </div>
 
-          <div className="flex flex-col p-5 sm:p-6">
+          <div className="flex min-w-0 flex-col p-5 sm:p-8 [overflow-wrap:anywhere]">
             {product.category && (
-              <span className="font-mono text-[11px] uppercase tracking-widest2 text-brass">
+              <span className="font-mono text-xs uppercase tracking-widest2 text-brass-light">
                 {product.category}
               </span>
             )}
-            <h3 className="mt-2 pr-8 font-display text-2xl text-ivory">
+            <h3 className="mt-2 pr-8 font-display text-3xl text-ivory">
               {product.name}
             </h3>
             <p className="mt-3 font-mono text-xl text-ivory">
               {hasPrice ? currency.format(product.price) : "Ask price"}
             </p>
             {product.soldOut && (
-              <span className="mt-2 inline-block w-fit rounded-sm border border-white/20 px-2 py-0.5 font-mono text-[11px] uppercase tracking-widest2 text-ash">
+              <span className="mt-2 inline-block w-fit rounded-sm border border-white/20 px-2 py-0.5 font-mono text-xs uppercase tracking-widest2 text-ash">
                 Sold out
               </span>
             )}
@@ -114,7 +101,7 @@ export function ProductModal({
               </dl>
             )}
 
-            <div className="mt-6 flex gap-2">
+            <div className="mt-6 flex flex-wrap gap-2">
               {product.soldOut ? (
                 <div
                   aria-disabled="true"
@@ -139,12 +126,12 @@ export function ProductModal({
                 className="btn-ghost px-4"
               >
                 <Share2 size={18} />
-                <span>{copied ? "Link copied" : "Share"}</span>
+                <span role="status">{copied ? "Link copied" : "Share"}</span>
               </button>
             </div>
           </div>
         </div>
-      </div>
+      </dialog>
 
       {zoom !== null && (
         <ZoomViewer

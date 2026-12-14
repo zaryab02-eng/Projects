@@ -37,6 +37,10 @@ export function BeforeAfterSlider({ beforeImage, afterImage, altText }: Props) {
         if (e.currentTarget.hasPointerCapture(e.pointerId)) moveTo(e.clientX);
       }}
       onKeyDown={(e) => {
+        if (["Home", "End", "ArrowLeft", "ArrowRight"].includes(e.key))
+          e.preventDefault();
+        if (e.key === "Home") setPos(0);
+        if (e.key === "End") setPos(100);
         if (e.key === "ArrowLeft") setPos((p) => Math.max(0, p - 5));
         if (e.key === "ArrowRight") setPos((p) => Math.min(100, p + 5));
       }}
@@ -66,10 +70,10 @@ export function BeforeAfterSlider({ beforeImage, afterImage, altText }: Props) {
         />
       </div>
 
-      <span className="pointer-events-none absolute left-2 top-2 rounded-sm bg-iron/80 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest2 text-ivory">
+      <span className="pointer-events-none absolute left-2 top-2 rounded-sm bg-iron/80 px-2 py-0.5 font-mono text-xs uppercase tracking-widest2 text-ivory">
         Before
       </span>
-      <span className="pointer-events-none absolute right-2 top-2 rounded-sm bg-iron/80 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest2 text-brass-light">
+      <span className="pointer-events-none absolute right-2 top-2 rounded-sm bg-iron/80 px-2 py-0.5 font-mono text-xs uppercase tracking-widest2 text-brass-light">
         After
       </span>
 
@@ -78,7 +82,7 @@ export function BeforeAfterSlider({ beforeImage, afterImage, altText }: Props) {
         className="pointer-events-none absolute inset-y-0 w-0.5 bg-brass-light"
         style={{ left: `${pos}%` }}
       >
-        <span className="absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-brass-light bg-iron text-xs text-brass-light">
+        <span className="absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-brass-light bg-iron text-xs text-brass-light">
           ⟷
         </span>
       </div>

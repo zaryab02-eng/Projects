@@ -1,3 +1,4 @@
+import { useReducedMotion } from "framer-motion"
 import { useEffect, useRef, useState } from 'react'
 
 /**
@@ -6,12 +7,14 @@ import { useEffect, useRef, useState } from 'react'
  * scroll into view.
  */
 export function useCountUp(target: number, start: boolean, durationMs = 1800) {
+  const reduced = useReducedMotion()
   const [value, setValue] = useState(0)
   const frame = useRef<number>()
   const startTime = useRef<number>()
 
   useEffect(() => {
-    if (!start) return
+    if (!start || reduced) return
+    startTime.current = undefined
 
     const step = (timestamp: number) => {
       if (startTime.current === undefined) startTime.current = timestamp
@@ -32,8 +35,7 @@ export function useCountUp(target: number, start: boolean, durationMs = 1800) {
     return () => {
       if (frame.current) cancelAnimationFrame(frame.current)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [start, target, durationMs])
+  }, [start, target, durationMs, reduced])
 
-  return value
+  return reduced ? target : value
 }

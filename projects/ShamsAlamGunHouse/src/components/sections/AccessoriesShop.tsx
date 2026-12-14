@@ -53,15 +53,23 @@ export function AccessoriesShop() {
           query={query}
           onQuery={setQuery}
           placeholder="Search products"
+          loading={loading}
           count={filtered.length}
         />
 
         {loading ? (
-          <p className="py-10 text-center text-ash">Loading products…</p>
+          <p
+            role="status"
+            className="min-h-[70svh] py-16 text-center text-lg text-ash"
+          >
+            Loading products…
+          </p>
         ) : filtered.length === 0 ? (
-          <p className="py-10 text-center text-ash">No products found.</p>
+          <p role="status" className="py-16 text-center text-lg text-ash">
+            No products found.
+          </p>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5">
             {filtered.map((product) => (
               <ProductCard
                 key={product.id}

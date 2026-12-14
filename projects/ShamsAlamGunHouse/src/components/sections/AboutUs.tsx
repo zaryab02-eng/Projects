@@ -23,10 +23,10 @@ const pillars = [
 export function AboutUs() {
   return (
     <section id="about" className="py-16 sm:py-20 bg-charcoal">
-      <div className="container-px grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+      <div className="container-px grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center max-w-[90rem] mx-auto">
         <RevealOnScroll direction="left">
-          <div className="relative">
-            <div className="overflow-hidden rounded-sm shadow-soft aspect-[4/5] max-w-md">
+          <div className="relative mx-auto max-w-lg">
+            <div className="overflow-hidden aspect-[4/5]">
               <img
                 src="/about.png"
                 alt="Craftsman at work inside the Sham's Alam Gun House workshop"
@@ -34,7 +34,7 @@ export function AboutUs() {
                 className="h-full w-full object-cover"
               />
             </div>
-            <div className="hidden sm:block absolute -bottom-8 -right-8 glass-panel rounded-sm p-6 max-w-[220px] shadow-brass">
+            <div className="absolute bottom-0 right-0 bg-iron px-6 py-4 max-w-[220px]">
               <p className="font-display text-3xl text-brass-light">
                 {siteConfig.trustYears}+
               </p>
@@ -65,11 +65,8 @@ export function AboutUs() {
 
           <div className="grid grid-cols-2 gap-6">
             {pillars.map((pillar) => (
-              <div
-                key={pillar.label}
-                className="border-l-2 border-brass/40 pl-4"
-              >
-                <p className="font-display text-lg text-ivory">
+              <div key={pillar.label} className="border-t border-ivory/20 pt-3">
+                <p className="font-display text-2xl text-ivory">
                   {pillar.label}
                 </p>
                 <p className="text-sm text-ash mt-1">{pillar.copy}</p>

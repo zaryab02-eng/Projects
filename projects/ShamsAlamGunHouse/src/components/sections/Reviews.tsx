@@ -7,13 +7,14 @@ import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
 export function Reviews() {
   return (
     <section id="reviews" className="py-16 sm:py-20 bg-iron">
-      <div className="container-px">
+      <div className="container-px grid items-center md:grid-cols-[1.5fr_1fr]">
         <SectionHeading
+          align="left"
           eyebrow="Customer Reviews"
           title="Trusted by Hundreds of Customers"
         />
 
-        <RevealOnScroll className="flex flex-col items-center gap-2 mb-8">
+        <RevealOnScroll className="flex flex-col items-start gap-2 mb-8 md:items-end">
           <div className="flex gap-1">
             {Array.from({ length: 5 }).map((_, i) => (
               <Star key={i} size={22} className="fill-brass text-brass" />
@@ -37,18 +38,23 @@ export function Reviews() {
       </div>
 
       <RevealOnScroll>
-        <div className="flex gap-5 sm:gap-6 overflow-x-auto pb-6 px-6 sm:px-10 lg:px-[max(2.5rem,calc((100vw-72rem)/2+2.5rem))] snap-x snap-mandatory scroll-smooth [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden overscroll-x-contain">
+        <div
+          className="archive-row"
+          role="region"
+          aria-label="Customer reviews"
+          tabIndex={0}
+        >
           {reviewScreenshots.map((shot) => (
             <div
               key={shot.id}
-              className="shrink-0 w-[78vw] xs:w-[340px] sm:w-[300px] lg:w-[320px] snap-start"
+              className="shrink-0 w-[85vw] sm:w-[420px] snap-start"
             >
               <div className="card-surface overflow-hidden">
                 <img
                   src={shot.image}
                   alt={shot.alt}
                   loading="lazy"
-                  className="w-full h-auto block"
+                  className="w-full aspect-[1.6] object-contain block"
                 />
               </div>
             </div>

@@ -1,3 +1,4 @@
+import { useModal } from "@/hooks/useModal";
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
@@ -25,6 +26,7 @@ export function ZoomViewer({
 }) {
   const [index, setIndex] = useState(startIndex);
   const [t, setT] = useState<T>({ s: 1, x: 0, y: 0 });
+  const dialog = useModal();
   const box = useRef<HTMLDivElement>(null);
   const pts = useRef(new Map<number, { x: number; y: number }>());
   const g = useRef({ dist: 1, s: 1, x: 0, y: 0, mx: 0, my: 0 });
@@ -38,14 +40,13 @@ export function ZoomViewer({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
       if (e.key === "ArrowLeft") setIndex((i) => Math.max(0, i - 1));
       if (e.key === "ArrowRight")
         setIndex((i) => Math.min(images.length - 1, i + 1));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, images.length]);
+  }, [images.length]);
 
   const limit = (s: number, x: number, y: number): T => {
     const r = box.current?.getBoundingClientRect();
@@ -123,14 +124,14 @@ export function ZoomViewer({
   };
 
   return (
-    <div
+    <dialog
+      ref={dialog}
+      onCancel={onClose}
       className="fixed inset-0 z-[80] flex flex-col bg-iron/95"
-      role="dialog"
-      aria-modal="true"
       aria-label={`${alt} (zoom)`}
     >
       <div className="flex items-center justify-between p-3 text-ivory">
-        <span className="font-mono text-xs text-ash">
+        <span aria-live="polite" className="font-mono text-xs text-ash">
           {many
             ? `${index + 1} / ${images.length}`
             : "Pinch or double-tap to zoom"}
@@ -139,7 +140,7 @@ export function ZoomViewer({
           type="button"
           aria-label="Close zoom"
           onClick={onClose}
-          className="rounded-full bg-charcoal p-2"
+          className="rounded-full bg-charcoal p-3"
         >
           <X size={22} />
         </button>
@@ -188,6 +189,6 @@ export function ZoomViewer({
           <ChevronRight size={22} />
         </button>
       )}
-    </div>
+    </dialog>
   );
 }

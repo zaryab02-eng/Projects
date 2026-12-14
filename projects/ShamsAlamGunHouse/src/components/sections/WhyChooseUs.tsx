@@ -38,20 +38,28 @@ export function WhyChooseUs() {
       </div>
 
       <RevealOnScroll>
-        <div className="w-full overflow-x-auto pb-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="flex gap-4 sm:gap-5 px-6 sm:px-8 lg:px-12 xl:px-20">
+        <div
+          className="archive-row"
+          role="region"
+          aria-label="Why choose us"
+          tabIndex={0}
+        >
+          <div className="contents">
             {whyChooseUs.map((item) => {
               const Icon = iconMap[item.icon];
               return (
-                <div key={item.id} className="shrink-0 w-[240px] sm:w-[260px]">
+                <div
+                  key={item.id}
+                  className="shrink-0 w-[76vw] sm:w-[280px] snap-start"
+                >
                   <div className="flex flex-col items-start gap-4 p-2 h-full">
-                    <div className="h-11 w-11 rounded-full border border-brass/40 flex items-center justify-center">
+                    <div className="border-t border-white/15 w-full pt-5">
                       <Icon size={18} className="text-brass-light" />
                     </div>
-                    <h3 className="font-display text-lg text-ivory">
+                    <h3 className="font-display text-2xl text-ivory">
                       {item.title}
                     </h3>
-                    <p className="text-sm text-ash leading-relaxed">
+                    <p className="text-base text-ash leading-relaxed">
                       {item.description}
                     </p>
                   </div>

@@ -54,18 +54,26 @@ export function BeforeAfterGallery() {
             setShowAll(false);
           }}
           placeholder="Search projects"
+          loading={loading}
           count={filtered.length}
         />
 
         {loading ? (
-          <p className="py-10 text-center text-ash">Loading projects…</p>
+          <p
+            role="status"
+            className="min-h-[70svh] py-16 text-center text-lg text-ash"
+          >
+            Loading projects…
+          </p>
         ) : filtered.length === 0 ? (
-          <p className="py-10 text-center text-ash">No projects found.</p>
+          <p role="status" className="py-16 text-center text-lg text-ash">
+            No projects found.
+          </p>
         ) : (
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {visible.map((project) => (
-                <div key={project.id} className="card-surface p-3">
+                <div key={project.id} className="bg-iron p-3 pb-5">
                   <BeforeAfterSlider
                     beforeImage={project.beforeImage}
                     afterImage={project.afterImage}
@@ -73,11 +81,11 @@ export function BeforeAfterGallery() {
                   />
                   <div className="px-1 pt-4">
                     {project.category && (
-                      <span className="font-mono text-[10px] uppercase tracking-widest2 text-brass">
+                      <span className="font-mono text-xs uppercase tracking-widest2 text-brass-light">
                         {project.category}
                       </span>
                     )}
-                    <h3 className="mt-1 font-display text-base text-ivory">
+                    <h3 className="mt-1 font-display text-xl text-ivory">
                       {project.title}
                     </h3>
                     {project.description && (
@@ -90,13 +98,13 @@ export function BeforeAfterGallery() {
                         {project.workPerformed.slice(0, 3).map((item) => (
                           <li
                             key={item}
-                            className="rounded-sm border border-white/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-ash"
+                            className="rounded-sm border border-white/10 px-2 py-0.5 font-mono text-xs uppercase tracking-wide text-ash"
                           >
                             {item}
                           </li>
                         ))}
                         {project.workPerformed.length > 3 && (
-                          <li className="px-1 py-0.5 font-mono text-[10px] text-ash">
+                          <li className="px-1 py-0.5 font-mono text-xs text-ash">
                             +{project.workPerformed.length - 3} more
                           </li>
                         )}

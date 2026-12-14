@@ -25,11 +25,9 @@ export function SectionHeading({
   if (compact) {
     return (
       <RevealOnScroll className="mb-4 flex max-w-2xl flex-col items-start gap-1 text-left sm:mb-5">
-        <span className="eyebrow !text-[11px] sm:!text-xs">{eyebrow}</span>
-        <h2 className="section-heading text-balance !text-2xl sm:!text-3xl">
-          {title}
-        </h2>
-        {description && <p className="body-copy text-sm">{description}</p>}
+        <span className="eyebrow">{eyebrow}</span>
+        <h1 className="section-heading section-heading-compact">{title}</h1>
+        {description && <p className="body-copy text-base">{description}</p>}
       </RevealOnScroll>
     );
   }
@@ -41,13 +39,11 @@ export function SectionHeading({
 
   return (
     <RevealOnScroll
-      className={`flex flex-col ${alignment} max-w-2xl gap-4 mb-16`}
+      className={`flex flex-col ${alignment} max-w-2xl gap-3 mb-[var(--heading-gap)]`}
     >
       <span className="eyebrow">{eyebrow}</span>
       <h2 className="section-heading text-balance">{title}</h2>
-      {description && (
-        <p className="body-copy text-base sm:text-lg">{description}</p>
-      )}
+      {description && <p className="body-copy max-w-[58ch]">{description}</p>}
       <span className="rule mt-2" />
     </RevealOnScroll>
   );

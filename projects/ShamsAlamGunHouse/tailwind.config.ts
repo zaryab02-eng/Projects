@@ -23,18 +23,14 @@ export default {
         },
         // Text
         ivory: "#EDE7DA",
-        ash: "#9A968D",
+        ash: "#B2ADA3",
       },
       fontFamily: {
-        display: ['"Fraunces"', "serif"],
-        body: ['"Public Sans"', "sans-serif"],
-        mono: ['"JetBrains Mono"', "monospace"],
-        signature: [
-          '"Segoe Print"',
-          '"Bradley Hand"',
-          '"Comic Sans MS"',
-          "cursive",
-        ],
+        display: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+        body: ['Jost', 'Arial', 'sans-serif'],
+        // Existing label and signature utilities share the two archive families.
+        mono: ['Jost', 'Arial', 'sans-serif'],
+        signature: ['"Cormorant Garamond"', 'Georgia', 'serif'],
       },
       backgroundImage: {
         "brass-gradient":
@@ -48,7 +44,7 @@ export default {
         soft: "0 20px 60px -20px rgba(0,0,0,0.6)",
       },
       letterSpacing: {
-        widest2: "0.28em",
+        widest2: "clamp(0.08em, 0.35vw - 0.22em, 0.15em)",
       },
       keyframes: {
         fadeUp: {

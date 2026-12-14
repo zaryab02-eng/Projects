@@ -1,136 +1,72 @@
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useScrolled } from "@/hooks/useScrolled";
+import { Link, useLocation } from "react-router-dom";
 import { siteConfig } from "@/data/siteConfig";
-import { LinkButton } from "@/components/ui/Button";
+import { useScrolled } from "@/hooks/useScrolled";
 
-const navLinks = [
-  { label: "Home", to: "/#home" },
-  { label: "Legacy", to: "/#legacy" },
-  { label: "Services", to: "/#services" },
-  { label: "Gallery", to: "/gallery" },
-  { label: "Accessories", to: "/accessories" },
-  { label: "Contact", to: "/#contact" },
+const links = [
+  ["Home", "/#home"],
+  ["Legacy", "/#legacy"],
+  ["Services", "/#services"],
+  ["Gallery", "/gallery"],
+  ["Accessories", "/accessories"],
+  ["Contact", "/#contact"],
 ];
 
-// Links shown in the row under the logo on phones/tablets.
-// Legacy and Services are left out on purpose.
-const quickLinks = navLinks.filter(
-  (l) => l.label !== "Legacy" && l.label !== "Services",
-);
-
-/**
- * Sticky navigation bar. Transparent over the hero image, and switches
- * to a blurred glass panel once the user scrolls past the hero.
- *
- * Desktop (lg+): full link list in the top bar.
- * Phone/tablet: logo on top, and a second row below it with the main
- * links always visible (no hamburger menu).
- *
- * Hash links (e.g. "/#contact") are handled manually in handleNavClick,
- * because React Router's <Link> does not auto-scroll to on-page anchors.
- * Opening a different page starts at its top (ScrollToTop in App.tsx).
- */
 export function Navbar() {
   const scrolled = useScrolled(60);
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  const scrollToId = (id: string) => {
-    window.setTimeout(() => {
-      const el = document.getElementById(id);
-      el?.scrollIntoView({ behavior: "smooth" });
-      window.history.replaceState(null, "", `/#${id}`);
-    }, 120);
-  };
-
-  const handleNavClick = (e: React.MouseEvent, to: string) => {
-    if (!to.includes("#")) {
-      // Plain route. Already on that page: go back to its top.
-      if (location.pathname === to) {
-        e.preventDefault();
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
-      return; // otherwise let Link handle it
-    }
-
-    e.preventDefault();
-    const [path, hash] = to.split("#");
-    const targetPath = path || "/";
-
-    if (location.pathname === targetPath) {
-      scrollToId(hash);
-    } else {
-      navigate(targetPath);
-      scrollToId(hash);
-    }
-  };
-
-  const isActive = (to: string) =>
-    to.includes("#")
-      ? to === "/#home" && location.pathname === "/"
-      : location.pathname === to;
+  const { pathname, hash } = useLocation();
+  const solid = scrolled || pathname !== "/";
+  const active = pathname === "/" ? "/" + (hash || "#home") : pathname;
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 ${
-        scrolled
-          ? "glass-panel shadow-soft"
-          : "bg-transparent border-b border-transparent"
-      }`}
+      className={`fixed inset-x-0 top-0 z-50 h-[var(--header)] transition-colors duration-300 ${solid ? "bg-iron shadow-[0_1px_0_#ffffff18]" : "bg-iron/40"}`}
     >
-      <nav className="container-px flex items-center justify-between h-14 lg:h-20">
+      <nav
+        aria-label="Main"
+        className="container-px flex h-full flex-wrap items-center justify-between"
+      >
         <Link
           to="/#home"
-          onClick={(e) => handleNavClick(e, "/#home")}
-          className="font-display text-xl sm:text-2xl tracking-wide text-ivory"
+          className="flex h-14 items-center whitespace-nowrap font-display text-[clamp(1.25rem,2vw,1.875rem)] font-semibold"
         >
           {siteConfig.shopName}
         </Link>
-
-        <ul className="hidden lg:flex items-center gap-8">
-          {navLinks.map((link) => (
-            <li key={link.to}>
+        <ul className="flex h-12 w-full items-stretch justify-between overflow-x-auto border-t border-white/10 [scrollbar-width:none] lg:h-full lg:w-auto lg:gap-[1.5vw] lg:border-0">
+          {links.map(([label, to]) => (
+            <li
+              key={to}
+              className={
+                label === "Legacy" || label === "Services"
+                  ? "hidden lg:block"
+                  : "shrink-0"
+              }
+            >
               <Link
-                to={link.to}
-                className="font-mono text-xs uppercase tracking-widest2 text-ash transition-colors hover:text-brass-light"
-                onClick={(e) => handleNavClick(e, link.to)}
+                to={to}
+                aria-current={active === to ? "location" : undefined}
+                className="flex h-full items-center border-b-2 border-transparent px-1 text-sm text-ivory/85 transition-colors hover:text-brass-light focus-visible:-outline-offset-4 aria-[current]:border-brass aria-[current]:text-brass-light sm:px-4 lg:px-0 lg:text-[clamp(.875rem,1.1vw,1rem)]"
+                onClick={(e) => {
+                  if (
+                    pathname === to &&
+                    !e.metaKey &&
+                    !e.ctrlKey &&
+                    !e.shiftKey &&
+                    !e.altKey
+                  ) {
+                    e.preventDefault();
+                    window.scrollTo({ top: 0 });
+                  }
+                }}
               >
-                {link.label}
+                {label}
               </Link>
             </li>
           ))}
         </ul>
-
-        <LinkButton
-          href="/#contact"
-          variant="ghost"
-          className="hidden lg:inline-flex !py-2.5 !px-6"
-          onClick={(e: React.MouseEvent) => handleNavClick(e, "/#contact")}
-        >
+        <Link to="/#contact" className="btn-ghost hidden lg:inline-flex">
           Book a Service
-        </LinkButton>
+        </Link>
       </nav>
-
-      {/* Phone / tablet: always-visible link row under the logo */}
-      <div className="lg:hidden border-t border-white/10 bg-iron/90 backdrop-blur-md">
-        <ul className="flex items-center justify-between px-2 sm:px-6 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {quickLinks.map((link) => (
-            <li key={link.to} className="shrink-0">
-              <Link
-                to={link.to}
-                onClick={(e) => handleNavClick(e, link.to)}
-                className={`block whitespace-nowrap px-3 sm:px-5 py-3.5 text-[13px] sm:text-sm font-medium tracking-wide border-b-2 transition-colors ${
-                  isActive(link.to)
-                    ? "text-brass-light border-brass"
-                    : "text-ivory/75 border-transparent hover:text-brass-light"
-                }`}
-              >
-                {link.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
     </header>
   );
 }

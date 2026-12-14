@@ -8,7 +8,7 @@ function StatCounter({ stat, start }: { stat: StatItem; start: boolean }) {
   const value = useCountUp(stat.value, start);
   return (
     <div className="text-center">
-      <p className="font-display text-4xl sm:text-5xl text-brass-light">
+      <p className="font-display text-[clamp(2.5rem,5vw,5rem)] leading-none text-ivory tabular-nums">
         {value.toLocaleString("en-IN")}
         {stat.suffix}
       </p>
@@ -27,7 +27,7 @@ export function BusinessHighlights() {
       <motion.div
         onViewportEnter={() => setInView(true)}
         viewport={{ once: true, amount: 0.4 }}
-        className="container-px grid grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-6"
+        className="container-px grid grid-cols-2 lg:grid-cols-4 gap-y-10 gap-x-3 lg:divide-x lg:divide-white/15"
       >
         {businessStats.map((stat) => (
           <StatCounter key={stat.id} stat={stat} start={inView} />

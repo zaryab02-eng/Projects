@@ -1,27 +1,33 @@
 # Sham's Alam Gun House
 
-Last updated: 6 Dec 2026
+Last updated: 14 Dec 2026
 
 A premium React + TypeScript + Vite website for a licensed gun repair
 and restoration workshop in Gorakhpur, India.
 
-This project presents a high-trust, heritage-style brand for firearm
-restoration, maintenance, and accessories while keeping the layout clean
-and conversion-focused.
+## The Family Archive
 
----
+The homepage follows the family history through the original portraits,
+a paired timeline, the workshop story and customer reviews. Its eight
+sections keep their existing order. The iron and charcoal backgrounds
+support ivory text, with brass used for selected controls and details.
+The mobile portrait sits above the title. On larger screens a masked
+landscape photograph sits beside the text.
+
+The public site reads content managed in **StorePilot**, a separate
+application. References to `ADMIN-README.md` and admin source files
+below refer to that project. No admin credentials belong in this SPA.
 
 ## Stack
 
 - React 18
-- TypeScript
-- Vite
+- TypeScript 5.6 and Vite 5
 - Tailwind CSS (v3, version 3.3 or newer because `line-clamp-*`
   classes are used)
-- Framer Motion
-- React Router DOM
+- Framer Motion 11
+- React Router DOM 6
 - lucide-react
-- Firebase (Firestore, read-only on the website; content is edited
+- Firebase 13 (Firestore, read-only on the website; content is edited
   from the admin app)
 
 ---
@@ -36,11 +42,11 @@ and conversion-focused.
   categories are edited from the phone admin app (Firebase +
   Cloudinary). Nothing about them is hard-coded
 - Every list has a category dropdown with a search box beside it
-- Compact marketplace-style (Flipkart / Blinkit style) grids for
+- Responsive grids for
   photos and products
 - Product pop-up with large photo, price, description and details
 - Several photos per product and per gallery post: swipe left / right
-  like an Instagram post (arrows on desktop, dots, and a photo-count
+  like an Instagram post (arrows at all widths, dots, and a photo-count
   badge on the grid)
 - **Pinch to zoom:** tap a photo in the product pop-up or the gallery
   viewer to open a full-screen zoom view (pinch, drag, double-tap,
@@ -103,12 +109,14 @@ ShamsAlamGunHouse/
 ├── vite.config.ts
 ├── vercel.json                (SPA fallback, see "Deploying on Vercel")
 ├── public/
-│   ├── logo.png
+│   ├── about.png
+│   ├── fonts/                  (variable WOFF2 files and OFL licences)
 │   ├── hero/
 │   │   ├── grandfather-desktop.webp
 │   │   └── grandfather-mobile.webp
-│   ├── workshop/
-│   ├── family/
+│   ├── site.webmanifest
+│   ├── robots.txt
+│   ├── sitemap.xml
 │   └── reviews/
 ├── src/
 │   ├── App.tsx                (router, ScrollToTop, layout)
@@ -153,6 +161,7 @@ ShamsAlamGunHouse/
 │   │   └── timeline.ts
 │   ├── hooks/
 │   │   ├── useCountUp.ts
+│   │   ├── useModal.ts          (native dialog focus and scroll lock)
 │   │   └── useScrolled.ts
 │   ├── lib/
 │   │   ├── firebase.ts
@@ -250,9 +259,14 @@ VITE_SITE_ID=shamsalam
 
 If the WhatsApp, reviews or map values are not set, the app falls back
 to the defaults in [src/data/siteConfig.ts](src/data/siteConfig.ts). If
-the Firebase values or `VITE_SITE_ID` are missing, the site shows the
-built-in data files instead (this is the ONLY case where the data files
-are used for photos, projects and products). After changing `.env`, stop
+any of the API key, project ID, app ID or site ID is missing,
+`firebaseReady` is false and the three collections use local fallback
+data. Configure the auth domain too, although the readiness check
+does not require it. All `VITE_*` values are public in the browser.
+The existing `.env.example` omits the Firebase entries. It also lists
+`VITE_CONTACT_FORM_ENDPOINT` and `VITE_ANALYTICS_ID`, which the app
+does not consume. Contact provides phone and WhatsApp links only.
+After changing `.env`, stop
 `npm run dev` and start it again.
 
 On Vercel add the same five Firebase values (Project → Settings →
@@ -331,19 +345,16 @@ Files: `src/lib/firebase.ts` (connection and site id) and
 | ------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | Home         | `/`             | Hero, legacy, about, services, reviews, stats, why choose us, contact                                                                  |
 | Gallery      | `/gallery`      | A sticky **Photos \| Restorations** switch under the navbar. Photos is the default. `?tab=restorations` opens the other one            |
-| Accessories  | `/accessories`  | The accessories shop (2 across on phones, 5 on desktop) with its own dropdown + search. `?product=<id>` opens a product pop-up         |
+| Accessories  | `/accessories`  | The accessories shop (2 / 3 / 4 / 5 columns at base / sm / lg / xl) with its own dropdown + search. `?product=<id>` opens a product pop-up         |
 | Restorations | `/restorations` | No content. Redirects: with `?product=` to `/accessories?product=`, otherwise to `/gallery?tab=restorations` (keeps old links working) |
 
-Inner pages use top padding `pt-[104px] lg:pt-20` so content clears the
-navbar (taller on phones because of the link row). If the navbar height
-changes, update these values in `GalleryPage.tsx` and
-`AccessoriesPage.tsx`, and the sticky switch's `top-[104px] lg:top-20`
-in `GalleryPage.tsx`.
+The header, inner-page padding, root scroll padding and sticky Gallery
+switch share `--header` in `src/index.css` (104px below lg, 80px from lg).
 
 ### Gallery page switch (`src/pages/GalleryPage.tsx`)
 
 - The open tab is stored in the address (`?tab=photos` or
-  `?tab=restorations`), so refresh and the back button keep it.
+  `?tab=restorations`), so refresh restores it. Switching replaces the current history entry.
   No `tab` = Photos.
 - Both sections stay mounted; the hidden one uses the `hidden` class.
   This keeps each section's category and search choices when you
@@ -366,10 +377,9 @@ scrolls smoothly to its top.
 ### Filter bar (`src/components/ui/FilterBar.tsx`)
 
 One shared component used on Gallery, Restorations and Products:
-category dropdown (left) + search box (right) + item count (hidden on
-small phones). The dropdown is hidden when there are no categories.
+The category dropdown stacks above search and the live result count below 420px. A disabled dropdown reserves space during loading. It disappears if there are no categories.
 Props: `categories`, `category`, `onCategory`, `query`, `onQuery`,
-`placeholder`, `count`.
+`placeholder`, `count`, `loading`.
 
 ### Photos and images
 
@@ -385,7 +395,7 @@ show fully. Props: `beforeImage`, `afterImage`, `altText`.
 
 Swipe left / right through photos, like an Instagram post. It is a plain
 horizontal scroll-snap row (no library), with small previous / next
-arrows on wider screens, and dots at the bottom. One photo = a plain
+arrows at all widths, and dots at the bottom. One photo = a plain
 image (no dots or arrows). Props: `images: string[]`, `alt`, optional
 `imgClassName`, optional `onImageClick(index)`. It fills its parent
 (`h-full w-full`), so the parent must have a size (for example
@@ -504,7 +514,7 @@ not hard-code the Years of Trust value.
 | Hero background (desktop)       | `public/hero/grandfather-desktop.webp`             | `Hero.tsx` (`<picture>` source at 768px and above)                                                                                                                        |
 | Hero background (mobile/tablet) | `public/hero/grandfather-mobile.webp`              | `Hero.tsx` (default `<img>` source below 768px)                                                                                                                           |
 | About Us photo                  | `public/about.png`                                 | `AboutUs.tsx` (`<img src>`)                                                                                                                                               |
-| Family legacy photos            | `public/family/*.jpg`                              | `photo` field per entry in `timeline.ts` (data exists but is not yet rendered in `LegacyTimeline.tsx`; add an `<img src={gen.photo}>` there if you want these to display) |
+| Family legacy photos            | Unused paths only (no local family folder)                              | `photo` field per entry in `timeline.ts` (data exists but is not yet rendered in `LegacyTimeline.tsx`; add an `<img src={gen.photo}>` there if you want these to display) |
 | Google review screenshots       | `public/reviews/review-01.png` ... `review-08.png` | `reviewScreenshots` array in `reviews.ts`                                                                                                                                 |
 | Gallery photos                  | Admin app, Gallery tab (up to 5 per post)          | `useGallery` in `useContent.ts`                                                                                                                                           |
 | Restoration before/after photos | Admin app, Restorations tab                        | `useRestorations` in `useContent.ts`                                                                                                                                      |
@@ -525,11 +535,9 @@ composition suited to its screen:
   `public/hero/grandfather-mobile.webp`
 
 Both paths are selected in `src/components/sections/Hero.tsx` with a
-`<picture>` element. The image fills the hero with
-`object-cover object-center`; depending on the screen's aspect ratio,
-this can crop some image edges. Keep the filenames and paths in sync if
-you replace either image. The existing `public/logo.png` file remains in
-the project, but it is no longer used as the homepage hero background.
+`<picture>` element. The image uses `object-fit: cover` in the
+`.archive-cover` composition. Check the focal point at the 768px switch
+when replacing a photograph. The navbar displays the firm name alone.
 
 ### Layout and sections
 
@@ -545,21 +553,14 @@ customized without changing the app structure.
 
 #### Navbar behaviour
 
-- **Desktop (lg and up):** one top bar (height `h-20`) with the shop
-  name, all links from `navLinks` (Home, Legacy, Services, Gallery,
-  Accessories, Contact) and the "Book a Service" button.
-- **Phones and tablets:** top bar `h-14` with the shop name, and under
-  it an always-visible row of links (no hamburger menu): Home, Gallery,
-  Accessories, Contact (`quickLinks`, which is `navLinks` without
-  Legacy and Services). The current page has a brass underline. On very
-  narrow phones (about 320px) the row can swipe sideways instead of
-  squeezing the text.
-- To add or remove a link, edit `navLinks` in `Navbar.tsx`. To hide a
-  link from the phone row, add its label to the filter that builds
-  `quickLinks`.
-- Tapping the link of the page you are already on scrolls to its top.
-- Navbar height on phones is about 104px. Pages under the navbar use
-  `pt-[104px] lg:pt-20`.
+- Desktop shows the full `links` array in `Navbar.tsx` and the contact CTA.
+- The phone and tablet brand row sits above a horizontally scrollable
+  link row. Legacy and Services are omitted from this row.
+- React Router links and `ScrollToTop` handle cross-page anchors after
+  mounting. The hero and footer point to `/gallery?tab=restorations`.
+  The footer Shop link points to `/accessories`.
+- Reselecting the current inner route scrolls up. Active styles use
+  the route and hash. Navbar heights follow `--header`.
 
 ---
 
@@ -583,6 +584,7 @@ customized without changing the app structure.
 ```bash
 npm install
 npm run dev
+npm run lint
 npm run build
 npm run preview
 ```
@@ -759,7 +761,7 @@ When updating this project, preserve these rules:
   in `src/index.css`: they stop the phone page from opening zoomed in,
   scrolling sideways or showing a black line (use `clip`, not
   `hidden`, so sticky elements keep working)
-- Keep the Gallery page switch's offsets (`top-[104px] lg:top-20`) in
+- Keep the Gallery page switch's offsets (`top-[var(--header)]`) in
   step with the navbar height
 - In Tailwind v3, avoid arbitrary-value classes with nested
   `calc()`/`max()` and commas (e.g. `px-[max(2.5rem,calc(...))]`) ---
@@ -793,6 +795,20 @@ House. If you paste this README into another AI tool, it should be able
 to understand the project structure, where to edit content, and how to
 continue development.
 
+### Typography and tokens
+
+`public/fonts/` contains Jost for text and controls, Cormorant Garamond
+for display text, its italic face for family names and both OFL licences.
+`index.html` preloads the two upright faces. `tailwind.config.ts` maps
+`font-display` and `font-signature` to Cormorant. Both `font-body` and
+the legacy label utility `font-mono` use Jost.
+
+In `src/index.css`, tune `--type-title`, `--type-section`,
+`--type-compact`, `--type-copy` and `--type-label` for fluid sizing.
+The cover has separate responsive title rules. `--gutter`,
+`--heading-gap`, `--header` and `--feedback` control spacing, offsets
+and control transitions.
+
 ### Shared style utilities
 
 Reusable class combinations live in `src/index.css` under
@@ -822,7 +838,7 @@ Animations are built with **Framer Motion**. Two conventions:
     Gallery and Accessories pages (photos, projects, products) do not
     use it, so filtering and searching feel instant.
 
-2.  **One-off animations** --- the Hero's staggered entrance and the
+2.  **One-off animations** --- the Hero's single entrance and the
     animated stat counters use `motion.*` components directly, since
     they need custom timing not covered by `RevealOnScroll`.
 
@@ -832,8 +848,9 @@ Framer Motion, for finer control over the counting easing.
 
 **Reduced motion:** `src/index.css` includes a `prefers-reduced-motion`
 media query that collapses all animation/transition durations to
-near-zero for users who've requested it at the OS level --- this is
-handled globally and doesn't need to be repeated per component.
+near-zero and disables smooth scrolling. The hero, reveals and
+counter hook also use Framer Motion's `useReducedMotion` to bypass
+movement and render final values.
 
 To adjust animation feel site-wide: tweak the `transition` defaults
 inside `RevealOnScroll.tsx` (duration, easing curve). To adjust one
@@ -842,26 +859,10 @@ section's animation only, edit that section's own `motion.*` props.
 ### Horizontal scroll sections
 
 `Services`, `Reviews`, and `WhyChooseUs` use a horizontal,
-snap-scrolling row (Apple-style) instead of a wrapping card grid. The
-pattern used in all three:
-
-- **Outer `<div>`:** `overflow-x-auto` plus hidden-scrollbar utility
-  classes:
-
-      [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden
-
-- **Inner `<div>`:** a plain `flex` row with fixed-width children
-  (`shrink-0 w-[...]`)
-
-This works with touch, trackpad, and mouse-drag scrolling on all devices
-with no JS carousel library. To add snap-to-card behavior, add
-`snap-x snap-mandatory` on the outer scroll div and `snap-start` on each
-child --- use simple fixed pixel widths when doing this, and avoid
-`calc()`/`max()` inside arbitrary Tailwind classes (see the Tailwind v3
-note above).
-
-The same hidden-scrollbar classes are used by the phone navbar link row
-and by `PhotoSlider`.
+snap-scrolling row. The focusable `.archive-row` region owns the
+scroll container, gutters, thin scrollbar and snap positions. Keep
+children non-shrinking. The phone navigation and `PhotoSlider`
+retain hidden scrollbars.
 
 ---
 
@@ -875,7 +876,7 @@ To add a page (e.g. a dedicated Blog):
     ```tsx
     export default function Blog() {
       return (
-        <section className="pt-[104px] lg:pt-20 container-px">
+        <section className="pt-[var(--header)] container-px">
           {/* content */}
         </section>
       );
@@ -893,7 +894,7 @@ To add a page (e.g. a dedicated Blog):
     </Routes>;
     ```
 
-3.  Add a link to it in `src/components/layout/Navbar.tsx`'s `navLinks`
+3.  Add a link to it in `src/components/layout/Navbar.tsx`'s `links`
     array (use a real path like `/blog` instead of a `#anchor`).
 
 4.  If deploying to a static host, make sure it's configured to fall
@@ -916,7 +917,7 @@ too. `ScrollToTop` also covers new pages automatically.
 | `RevealOnScroll`       | `components/ui/RevealOnScroll.tsx`        | Scroll-triggered fade/slide wrapper                                                                                                                                                      |
 | `Divider`              | `components/ui/Divider.tsx`               | Thin horizontal rule for separating content                                                                                                                                              |
 | `BeforeAfterSlider`    | `components/shared/BeforeAfterSlider.tsx` | Draggable before/after comparison, both photos shown whole, keyboard-accessible                                                                                                          |
-| `PhotoSlider`          | `components/shared/PhotoSlider.tsx`       | Swipe through several photos (dots, arrows on desktop); one photo = plain image; optional `onImageClick` to open the zoom view                                                           |
+| `PhotoSlider`          | `components/shared/PhotoSlider.tsx`       | Swipe through several photos (dots, arrows at all widths); one photo = plain image; optional `onImageClick` to open the zoom view                                                           |
 | `ZoomViewer`           | `components/shared/ZoomViewer.tsx`        | Full-screen photo with pinch / double-tap / wheel zoom, drag, and previous / next for several photos                                                                                     |
 | `ProductCard`          | `components/shared/ProductCard.tsx`       | Compact product card with photo-count badge and Sold out label; opens the pop-up, Buy opens WhatsApp                                                                                     |
 | `ProductModal`         | `components/shared/ProductModal.tsx`      | Large product view with swipeable, zoomable photos, details, "Buy on WhatsApp" (or Sold out) and Share                                                                                   |
@@ -932,8 +933,7 @@ handful of primitives.
 - **Content/component separation** --- business text lives in
   `src/data/`; gallery, before/after projects, accessories and
   categories live in Firebase (edited from the admin app). The data
-  files are fallback only when Firebase is not configured. Nothing
-  editable is hardcoded inside JSX.
+  files are fallback only when Firebase is not configured. Section headings and some introductory copy live in JSX.
 - **Single source of truth** --- `siteConfig.ts` centralizes business
   identity so contact details and founding-story facts never drift out
   of sync between sections.
@@ -961,19 +961,24 @@ handful of primitives.
 All major Home sections use `py-16 sm:py-20` for vertical rhythm
 (reduced from an earlier `py-28 sm:py-36`). `BusinessHighlights` uses a
 slightly smaller `py-14 sm:py-16`. The full-viewport `Hero`
-(`h-[100svh]`) is intentionally excluded from this pattern. Internal
+(`min-height: 100svh`) is intentionally excluded from this pattern. Internal
 gaps below section headings (e.g. before a filter row or review
 summary) were also tightened, typically from `mb-14` to `mb-8`. Keep
 new sections within this range rather than reintroducing the old,
 larger spacing.
 
 The Gallery and Accessories sections are tighter on purpose:
-`py-5 sm:py-8`, `<SectionHeading compact />`, and `py-10` for the
+`py-5 sm:py-8`, `<SectionHeading compact />`, and `py-16` for the
 loading and empty messages. Home sections keep the spacing above.
 
 ---
 
 ## Performance Optimizations
+
+`App.tsx` loads Gallery and Accessories through React.lazy and
+Suspense. Their shared code, including Firestore, is deferred on Home.
+The review screenshots remain original PNGs with lazy loading and
+reserved aspect ratios. The hero uses responsive WebP sources.
 
 - **Lazy-loaded images** --- every content image (`loading="lazy"`)
   below the hero fold is deferred until it's near the viewport. In
@@ -988,9 +993,9 @@ loading and empty messages. Home sections keep the spacing above.
   listening after the first play.
 - **Client-side filtering** --- category and search filters use array
   `.filter()` on already-loaded data rather than re-fetching.
-- **One Firebase read per collection per visit** --- `useContent.ts`
+- **One cached query per collection per page load** --- `useContent.ts`
   caches each collection for the page load, so several components
-  share one read. The Gallery page reads the gallery and the projects
+  share one request. A query can return multiple billable documents. The Gallery page reads the gallery and the projects
   once each (both tabs load together); the Accessories page reads the
   products once plus one read of the site document (`sites/shamsalam`)
   for the category names. Several photos per item and the `soldOut`
@@ -1016,9 +1021,12 @@ from an image CDN that can resize on the fly.
   `<meta name="description">`, Open Graph, and Twitter Card tags ---
   update these with the real business name/description before launch.
   They say "over 90 years of trust".
-- Semantic heading levels are used throughout (`h1` in the Hero only,
-  `h2` for section titles via `SectionHeading`, `h3` for card/item
-  titles) --- don't skip levels when adding new sections.
+- The hero and each visible inner page have an H1. Compact
+  `SectionHeading` renders the inner-page H1.
+- `PageMetadata` updates the title, description and canonical link in
+  the browser. Product queries canonicalize to Accessories. The
+  Restorations tab has a separate canonical URL. Social previews
+  share the static homepage metadata and desktop portrait.
 - Page text (services, about, reviews, contact) is static JSX. The
   gallery, before/after projects and accessories are loaded in the
   browser from Firebase after the page opens (the site is not
@@ -1030,8 +1038,8 @@ from an image CDN that can resize on the fly.
   real review screenshots distinct, descriptive `alt` text
   (e.g. "Google review from Punit Chand") rather than a repeated
   generic string.
-- Add a `sitemap.xml` and `robots.txt` to `public/` once the site has
-  a real domain and (if applicable) multiple pages.
+- Update the deployed origin in `index.html`, `public/sitemap.xml`
+  and `public/robots.txt` together when changing domains.
 
 ---
 
@@ -1058,11 +1066,12 @@ from an image CDN that can resize on the fly.
   sizes; if you customize the palette, re-check contrast with a tool
   like the [WebAIM contrast
   checker](https://webaim.org/resources/contrastchecker/).
-- **Form labels** --- every input in the Contact form has a real,
-  associated `<label>` (not just a placeholder).
-- **Scrolling rows** --- hidden scrollbars are a visual choice only;
-  the underlying element remains natively scrollable via touch,
-  trackpad, keyboard (when focused), and mouse drag.
+- **Navigation** includes a skip link and focusable horizontal rows.
+  Gallery tabs support Left, Right, Home and End. The comparison
+  slider supports Left and Right in five-point steps plus Home and End.
+- **Viewer focus** uses `src/hooks/useModal.ts` with native
+  `showModal()`, body scroll locking and trigger focus restoration.
+  Enter and Space open the current image. Escape dismisses the top layer.
 
 ---
 
@@ -1121,12 +1130,9 @@ from an image CDN that can resize on the fly.
 - **The Share button only says "Link copied":** expected on computers
   and browsers without a share sheet. On a phone over https it opens
   the share sheet.
-- **Top of Gallery / Accessories touches the navbar:** adjust
-  `pt-[104px] lg:pt-20` in `GalleryPage.tsx` and `AccessoriesPage.tsx`.
-- **The Photos | Restorations switch overlaps the navbar or leaves a
-  gap:** its `sticky top-[104px] lg:top-20` in `GalleryPage.tsx` does
-  not match the navbar height. Adjust it together with the page
-  padding.
+- **Header overlap** — verify the rendered height against `--header`
+  in `src/index.css`, including the Gallery sticky offset.
+
 - **A page opens scrolled down instead of at the top:** `ScrollToTop`
   is missing from `App.tsx`.
 - **Website shows nothing (Loading, then "No ... found"):** check
@@ -1135,6 +1141,38 @@ from an image CDN that can resize on the fly.
   instead.
 
 ---
+
+## Verification and known limitations
+
+The December 2026 pass used `npm run lint`, `npm run build` and
+`npm run dev -- --host 127.0.0.1` with an external Playwright
+installation. There is no bundled browser test command.
+
+- Chromium checks covered widths from 320 to 1920px, mobile and
+  desktop navigation, sticky offsets, reduced motion, filters, search,
+  modal URLs, Escape, return focus, multi-image navigation and
+  emulated double-tap, pinch and wheel zoom. Screenshots were inspected
+  at phone, tablet and desktop sizes.
+- The live collections returned photos and products. Browser-only
+  fixtures exercised the empty restoration collection's comparison
+  controls, expansion beyond six entries and sold-out presentation.
+  Direct loads, refreshes and legacy redirects were also checked with
+  fixtures. The Share API payload was intercepted and the clipboard
+  fallback tested. Contact destinations were checked without sending
+  messages. No admin documents were changed.
+- Real-device gestures, system share sheets, assistive technology and
+  deployed Vercel routing still need independent verification.
+  Filtering can move results. No field Core Web Vitals score was measured.
+- Vite warns about the roughly 585 kB shared inner-page chunk. The
+  original eight review PNGs total roughly 7 MB. Check readability
+  before optimizing screenshot delivery.
+- Failed Firestore reads resolve to cached empty results until reload.
+  Missing product photography may reference `/logo.png`, which is absent.
+  Some fallback sample image paths also lack local assets. Verify the
+  configured business details and placeholder social URLs before launch.
+- Keep StorePilot mapping and the public reader synchronized when
+  extending the schema. Check both populated and empty collections,
+  old single-image records, visibility, categories and deep links.
 
 ## Future Enhancements
 
@@ -1172,17 +1210,10 @@ it is the shared admin app):
 - **Analytics dashboard** --- internal reporting on popular
   services/products and conversion from the contact form (the
   `VITE_ANALYTICS_ID` env var is already reserved for this).
-- **Pre-rendering** --- the site is not pre-rendered, so Google cannot
-  see the accessories. The Natusz website already does this.
+- **Pre-rendering** --- evaluate rendering and indexing with real crawler tests before changing the SPA.
 - **Faster photos** --- Cloudinary `f_auto,q_auto` with 2 or 3 fixed
   sizes.
 - **Legacy timeline photos** --- render `gen.photo` from `timeline.ts`
   inside `LegacyTimeline.tsx` (currently unused data field).
 - **Editable reviews and services from the admin app** --- not built
   yet; reviews screenshots and services still live in the data files.
-
----
-
-_Questions about a specific file? Every non-trivial file in this project
-has a short doc-comment at the top explaining its purpose --- start
-there._

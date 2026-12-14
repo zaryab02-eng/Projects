@@ -2,7 +2,7 @@ import { AccessoriesShop } from "@/components/sections/AccessoriesShop";
 
 export function AccessoriesPage() {
   return (
-    <div className="pt-[104px] lg:pt-20">
+    <div className="min-h-svh pt-[var(--header)]">
       <AccessoriesShop />
     </div>
   );

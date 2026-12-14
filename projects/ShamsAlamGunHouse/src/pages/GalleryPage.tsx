@@ -46,33 +46,55 @@ export function GalleryPage() {
   ];
 
   return (
-    <div className="pt-[104px] lg:pt-20 bg-iron">
-      <div className="sticky top-[104px] lg:top-20 z-40 border-b border-white/10 bg-iron/95 backdrop-blur-md">
+    <div className="min-h-svh pt-[var(--header)] bg-iron">
+      <div className="sticky top-[var(--header)] z-40 border-b border-white/10 bg-iron">
         <div className="container-px py-2.5">
           <div
             role="tablist"
             aria-label="Gallery sections"
-            className="mx-auto flex max-w-md gap-1 rounded-sm border border-white/10 bg-charcoal p-1"
+            className="flex max-w-md gap-2"
           >
             {tabs.map(({ id, label, Icon, count, loading }) => (
               <button
                 key={id}
                 type="button"
                 role="tab"
+                id={`tab-${id}`}
+                aria-controls={`panel-${id}`}
+                tabIndex={active === id ? 0 : -1}
+                onKeyDown={(event) => {
+                  if (
+                    !["ArrowRight", "ArrowLeft", "Home", "End"].includes(
+                      event.key,
+                    )
+                  )
+                    return;
+                  event.preventDefault();
+                  const next =
+                    event.key === "Home"
+                      ? "photos"
+                      : event.key === "End"
+                        ? "restorations"
+                        : id === "photos"
+                          ? "restorations"
+                          : "photos";
+                  document.getElementById(`tab-${next}`)?.focus();
+                  choose(next);
+                }}
                 aria-selected={active === id}
                 onClick={() => choose(id)}
-                className={`flex flex-1 items-center justify-center gap-2 rounded-sm py-2.5 text-sm font-medium tracking-wide transition-colors ${
+                className={`flex flex-1 items-center justify-center gap-1 sm:gap-2 border-b-2 py-2.5 text-sm font-medium tracking-wide transition-colors ${
                   active === id
-                    ? "bg-brass text-iron"
-                    : "text-ivory/70 hover:text-brass-light"
+                    ? "border-brass text-ivory"
+                    : "border-transparent text-ash hover:text-brass-light"
                 }`}
               >
-                <Icon size={16} />
+                <Icon className="hidden min-[360px]:block" size={16} />
                 {label}
                 {!loading && count > 0 && (
                   <span
                     className={`font-mono text-[11px] ${
-                      active === id ? "text-iron/70" : "text-ash"
+                      active === id ? "text-brass-light" : "text-ash"
                     }`}
                   >
                     {count}
@@ -84,11 +106,18 @@ export function GalleryPage() {
         </div>
       </div>
 
-      <div role="tabpanel" className={active === "photos" ? "" : "hidden"}>
+      <div
+        role="tabpanel"
+        id="panel-photos"
+        aria-labelledby="tab-photos"
+        className={active === "photos" ? "" : "hidden"}
+      >
         <WorkshopGallery />
       </div>
       <div
         role="tabpanel"
+        id="panel-restorations"
+        aria-labelledby="tab-restorations"
         className={active === "restorations" ? "" : "hidden"}
       >
         <BeforeAfterGallery />

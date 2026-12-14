@@ -8,6 +8,7 @@ interface FilterBarProps {
   onQuery: (value: string) => void;
   placeholder?: string;
   count?: number;
+  loading?: boolean;
 }
 
 /** Category dropdown + search box, side by side. Used on Gallery, Restorations and Products. */
@@ -19,15 +20,17 @@ export function FilterBar({
   onQuery,
   placeholder = "Search",
   count,
+  loading,
 }: FilterBarProps) {
   const field =
-    "w-full rounded-sm border border-white/10 bg-charcoal py-2.5 text-sm text-ivory placeholder:text-ash/70 focus:border-brass focus:outline-none";
+    "w-full rounded-sm border border-white/10 bg-charcoal py-2.5 text-base text-ivory placeholder:text-ash focus:border-brass";
 
   return (
-    <div className="mb-6 flex items-center gap-3">
-      {categories.length > 0 && (
-        <div className="relative w-[44%] shrink-0 sm:w-60">
+    <div className="mb-6 flex flex-wrap items-center gap-3 border-y border-white/10 py-4">
+      {(loading || categories.length > 0) && (
+        <div className="relative w-full min-[420px]:w-[44%] sm:w-56">
           <select
+            disabled={loading}
             value={category}
             onChange={(e) => onCategory(e.target.value)}
             aria-label="Category"
@@ -49,7 +52,7 @@ export function FilterBar({
         </div>
       )}
 
-      <div className="relative flex-1">
+      <div className="relative min-w-0 flex-1">
         <Search
           size={16}
           className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ash"
@@ -65,8 +68,8 @@ export function FilterBar({
       </div>
 
       {typeof count === "number" && (
-        <span className="hidden shrink-0 font-mono text-xs uppercase tracking-widest2 text-ash sm:block">
-          {count} {count === 1 ? "item" : "items"}
+        <span role="status" className="min-w-14 shrink-0 text-right text-sm text-ash sm:ml-auto">
+          {loading ? "…" : `${count} ${count === 1 ? "item" : "items"}`}
         </span>
       )}
     </div>
