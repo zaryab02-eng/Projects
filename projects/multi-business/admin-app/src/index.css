@@ -30,7 +30,7 @@
 
 @layer components {
   .input {
-    @apply w-full rounded-xl border border-ink/15 bg-white px-3.5 py-3 text-base text-ink outline-none transition placeholder:text-ink/40 focus:border-brand-dark focus:ring-2 focus:ring-brand/20;
+    @apply min-w-0 w-full rounded-xl border border-ink/25 bg-white px-3.5 py-3 text-base text-ink outline-none transition placeholder:text-ink/65 focus:border-brand-dark focus:ring-2 focus:ring-brand/20;
   }
   .btn {
     @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-[15px] font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
@@ -49,10 +49,10 @@
   }
   /* smaller button, put after the colour class: class="btn-ghost btn-sm" */
   .btn-sm {
-    @apply min-h-[40px] px-3.5 text-sm;
+    @apply min-h-[40px] py-2 px-3 text-sm;
   }
   .card {
-    @apply rounded-2xl border border-ink/10 bg-white shadow-sm;
+    @apply rounded-2xl border border-ink/10 bg-white shadow-[0_3px_10px_#062a2e08];
   }
   .safe-bottom {
     padding-bottom: env(safe-area-inset-bottom);
@@ -100,10 +100,96 @@
 .anim-toast {
   animation: toast-in 0.2s ease-out;
 }
+
+@layer components {
+  .login {
+    @apply relative grid min-h-full place-items-center px-4;
+    padding-block: max(2rem, env(safe-area-inset-top))
+      max(2rem, env(safe-area-inset-bottom));
+    background: #d6f2f3 url("./assets/flight.svg") center / 100% 100% no-repeat;
+  }
+  .login::before {
+    content: "";
+    position: absolute;
+    top: 13%;
+    left: 62%;
+    width: 27%;
+    aspect-ratio: 8/5;
+    background: url("./assets/plane.svg") center / contain no-repeat;
+  }
+  .login-card {
+    @apply relative w-full max-w-[448px] rounded-3xl bg-white px-6 pb-6 pt-8 sm:px-10 sm:pb-8 sm:pt-10;
+    box-shadow:
+      0 24px 70px #083c4526,
+      0 4px 12px #083c450a;
+  }
+  .brand {
+    @apply flex shrink-0 items-center justify-center gap-2 text-lg font-extrabold tracking-tight sm:text-xl;
+  }
+  .brand img {
+    @apply h-9 w-9 rounded-xl;
+  }
+  .login-card .brand {
+    @apply gap-3 text-2xl;
+  }
+  .login-card .brand img {
+    @apply h-11 w-11;
+  }
+  .login-icon {
+    @apply pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-ink/65;
+  }
+  .status {
+    @apply inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold;
+  }
+  .photo-grid {
+    @apply grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4;
+  }
+  button.card:hover,
+  a.card:hover {
+    @apply border-brand-dark/50 shadow-md;
+  }
+  .form-fields > :first-child {
+    @apply border-b border-ink/15 pb-4;
+  }
+  .sheet-footer {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 12px #062a2e08;
+  }
+  .sheet [role="switch"][aria-checked="true"] {
+    @apply border-brand-dark/40 bg-mist;
+  }
+  @media (max-width: 760px) {
+    .login {
+      background-size: 150% 100%;
+      padding-block: max(5rem, env(safe-area-inset-top))
+        max(3rem, env(safe-area-inset-bottom));
+    }
+    .login::before {
+      width: 9rem;
+      top: 1rem;
+      left: auto;
+      right: 6%;
+    }
+  }
+  @media (max-width: 380px) {
+    .sheet-footer button,
+    .btn-sm {
+      @apply gap-1 px-2;
+    }
+    nav ul.grid-cols-4 {
+      grid-template-columns: 1.18fr 0.8fr 1.22fr 0.85fr;
+    }
+  }
+}
+:focus-visible {
+  outline: 3px solid #078b96;
+  outline-offset: 2px;
+}
 @media (prefers-reduced-motion: reduce) {
-  .anim-sheet,
-  .anim-fade,
-  .anim-toast {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

@@ -6,7 +6,7 @@ import {
   setDoc,
   writeBatch,
 } from "firebase/firestore";
-import { Wrench, ArrowUpDown, ListChecks, Trash2 } from "lucide-react";
+import { Wrench, ChevronRight, Trash2 } from "lucide-react";
 import { db } from "../firebase";
 import { uploadImages } from "../lib/upload";
 import { deleteWithUndo } from "../lib/bulk";
@@ -16,6 +16,7 @@ import ReorderSheet from "./Reorder";
 import { useSelect, Tick, SelectBar } from "./Select";
 import {
   Sheet,
+  ListHeader,
   Field,
   ImagePicker,
   Spinner,
@@ -131,8 +132,8 @@ function ProjectForm({ item, onClose, notify }) {
         </div>
       }
     >
-      <div className="space-y-5">
-        <div className="space-y-4">
+      <div className="form-fields space-y-4">
+        <div className="grid grid-cols-2 gap-3">
           <Field label="Before photo">
             <ImagePicker
               url={item.beforeImage}
@@ -140,7 +141,7 @@ function ProjectForm({ item, onClose, notify }) {
               onPick={setBeforeFile}
               onClear={() => setBeforeFile(null)}
               aspect="aspect-[4/3]"
-              label="Tap to add the BEFORE photo"
+              label="Add before"
               removable={Boolean(beforeFile)}
             />
           </Field>
@@ -154,7 +155,7 @@ function ProjectForm({ item, onClose, notify }) {
               onPick={setAfterFile}
               onClear={() => setAfterFile(null)}
               aspect="aspect-[4/3]"
-              label="Tap to add the AFTER photo"
+              label="Add after"
               removable={Boolean(afterFile)}
             />
           </Field>
@@ -164,7 +165,7 @@ function ProjectForm({ item, onClose, notify }) {
             className="input"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Double-barrel shotgun, full restoration"
+            placeholder={`Name this ${L.one}`}
           />
         </Field>
         {restorationCategories.length > 0 && (
@@ -252,7 +253,14 @@ export default function Restorations({ notify }) {
   };
 
   return (
-    <div className={`px-4 pt-4 ${sel.on ? "pb-56" : "pb-32"}`}>
+    <div className="px-4 pb-3 pt-5">
+      <ListHeader
+        labels={L}
+        count={loading || error ? null : items.length}
+        selecting={sel.on}
+        onSelect={sel.start}
+        onOrder={() => setReordering(true)}
+      />
       {error && <Notice kind="error">{friendlyError(error)}</Notice>}
       {loading && <Skeleton kind="list" />}
 
@@ -275,46 +283,20 @@ export default function Restorations({ notify }) {
         </Empty>
       )}
 
-      {items.length > 0 && !sel.on && (
-        <div className="mb-3">
-          <p className="mb-2 text-xs text-ink/65">
-            {items.length} {items.length === 1 ? L.one : L.many} · tap one to
-            edit
-          </p>
-          {items.length > 1 && (
-            <div className="flex gap-2">
-              <button onClick={sel.start} className="btn-ghost btn-sm flex-1">
-                <ListChecks className="h-4 w-4" /> Select
-              </button>
-              <button
-                onClick={() => setReordering(true)}
-                className="btn-ghost btn-sm flex-1"
-              >
-                <ArrowUpDown className="h-4 w-4" /> Change order
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-      {sel.on && (
-        <p className="mb-3 rounded-xl bg-mist px-3 py-2.5 text-sm text-ink/80">
-          Tap the {L.many} you want to choose.
-        </p>
-      )}
-
-      <div className="space-y-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         {items.map((r) => {
           const picked = sel.has(r.id);
           return (
             <button
               key={r.id}
+              aria-pressed={sel.on ? picked : undefined}
               onClick={() => (sel.on ? sel.toggle(r.id) : setEditing(r))}
               className={`card flex w-full items-center gap-3 p-2.5 text-left transition active:scale-[0.99] ${
                 picked ? "ring-2 ring-brand-dark" : ""
               }`}
             >
               {sel.on && <Tick on={picked} />}
-              <div className="grid w-24 shrink-0 grid-cols-2 gap-1">
+              <div className="grid w-32 shrink-0 grid-cols-2 gap-1 text-center text-xs font-bold text-ink/75 sm:w-48">
                 <img
                   src={r.beforeImage}
                   alt="Before"
@@ -327,15 +309,18 @@ export default function Restorations({ notify }) {
                   loading="lazy"
                   className="aspect-square w-full rounded-md bg-mist object-cover"
                 />
+                <span>Before</span>
+                <span>After</span>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-semibold">{r.title}</p>
+                <p className="break-words font-bold">{r.title}</p>
                 <p className="truncate text-sm text-ink/65">
                   {restorationCategories.includes(r.category)
                     ? r.category
                     : "No category"}
                 </p>
               </div>
+              {!sel.on && <ChevronRight size={18} />}
             </button>
           );
         })}
@@ -381,9 +366,7 @@ export default function Restorations({ notify }) {
                   className="aspect-square w-full rounded-md bg-mist object-cover"
                 />
               </div>
-              <p className="min-w-0 flex-1 truncate text-[15px] font-semibold">
-                {r.title}
-              </p>
+              <p className="min-w-0 flex-1 break-words font-bold">{r.title}</p>
             </>
           )}
         />

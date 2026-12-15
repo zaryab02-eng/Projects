@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { Package, Images, Wrench, Settings as Cog } from "lucide-react";
+import { Globe, Package, Images, Wrench, Settings as Cog } from "lucide-react";
 import { auth, firebaseReady } from "./firebase";
 import Login from "./components/Login";
 import Products from "./components/Products";
 import Gallery from "./components/Gallery";
 import Restorations from "./components/Restorations";
 import Settings from "./components/Settings";
-import { Spinner, useToast } from "./components/ui";
+import { ShellContext, Brand, Spinner, useToast } from "./components/ui";
 import { SiteProvider, useSite } from "./lib/site";
 
 const TAB_IDS = ["products", "gallery", "restorations", "settings"];
@@ -57,8 +57,8 @@ function Shell({ user }) {
     } catch {}
   };
 
+  const [target, setTarget] = useState(null);
   const [toastNode, notify] = useToast();
-  const title = tabs.find((t) => t.id === tab)?.label || "";
 
   // Offline banner
   const [online, setOnline] = useState(() =>
@@ -78,11 +78,12 @@ function Shell({ user }) {
   return (
     <div className="flex h-full flex-col">
       <header className="safe-top border-b border-ink/10 bg-white">
-        <div className="flex items-baseline justify-between gap-3 px-4 py-3">
-          <h1 className="text-lg">{title}</h1>
-          <p className="min-w-0 truncate text-xs font-medium text-ink/60">
-            {siteName}
-          </p>
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
+          <Brand />
+          <div className="flex min-w-0 items-center gap-2 text-right text-sm font-bold">
+            <Globe size={18} className="shrink-0 text-brand-dark" />
+            <span className="break-words">{siteName}</span>
+          </div>
         </div>
       </header>
 
@@ -95,19 +96,27 @@ function Shell({ user }) {
         </div>
       )}
 
-      <main key={tab} className="anim-fade flex-1 overflow-y-auto">
-        {tab === "products" && <Products notify={notify} />}
-        {tab === "gallery" && <Gallery notify={notify} />}
-        {tab === "restorations" && <Restorations notify={notify} />}
-        {tab === "settings" && <Settings user={user} notify={notify} />}
-      </main>
+      <ShellContext.Provider value={{ target, siteName }}>
+        <main key={tab} className="anim-fade flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-5xl sm:px-4 sm:pt-4">
+            {tab === "products" && <Products notify={notify} />}
+            {tab === "gallery" && <Gallery notify={notify} />}
+            {tab === "restorations" && <Restorations notify={notify} />}
+            {tab === "settings" && <Settings user={user} notify={notify} />}
+          </div>
+        </main>
+      </ShellContext.Provider>
+      <div
+        ref={setTarget}
+        className="relative z-10 shrink-0 py-3 empty:hidden"
+      />
 
       <nav
-        className="safe-bottom z-40 border-t border-ink/10 bg-white"
+        className="safe-bottom z-40 shadow-[0_-4px_24px_#062a2e08] border-t border-ink/10 bg-white"
         aria-label="Sections"
       >
         <ul
-          className={`grid ${tabs.length === 4 ? "grid-cols-4" : "grid-cols-3"}`}
+          className={`mx-auto grid max-w-3xl ${tabs.length === 4 ? "grid-cols-4" : "grid-cols-3"}`}
         >
           {tabs.map(({ id, label, Icon }) => {
             const on = tab === id;
@@ -116,9 +125,9 @@ function Shell({ user }) {
                 <button
                   onClick={() => setTab(id)}
                   aria-current={on ? "page" : undefined}
-                  className={`flex w-full flex-col items-center gap-0.5 border-t-2 pb-2 pt-2 text-xs font-semibold transition ${
+                  className={`flex w-full flex-col items-center gap-1 sm:flex-row sm:justify-center sm:gap-2 sm:py-5 sm:text-base border-t-2 pb-2 pt-2 text-xs font-semibold transition ${
                     on
-                      ? "border-brand-dark text-brand-dark"
+                      ? "border-brand-dark bg-mist text-brand-dark"
                       : "border-transparent text-ink/60"
                   }`}
                 >

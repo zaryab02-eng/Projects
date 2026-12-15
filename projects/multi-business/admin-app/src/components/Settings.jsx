@@ -8,6 +8,9 @@ import {
   ExternalLink,
   Share,
   Tags,
+  Globe,
+  LogOut,
+  UserRound,
 } from "lucide-react";
 import { auth, db, siteUrl, cloudinaryReady } from "../firebase";
 import {
@@ -21,10 +24,10 @@ import { Spinner, Notice, friendlyError, useConfirm } from "./ui";
 
 function Row({ icon: Icon, label, hint, onClick, href }) {
   const cls =
-    "card flex w-full items-center gap-3 px-4 py-3.5 text-left transition active:scale-[0.99]";
+    "flex w-full border-b border-ink/10 hover:bg-paper items-center gap-3 px-4 py-3.5 text-left transition active:scale-[0.99]";
   const inner = (
     <>
-      <Icon className="h-5 w-5 shrink-0 text-brand-dark" />
+      <Icon className="h-10 w-10 shrink-0 rounded-xl bg-mist p-2.5 text-brand-dark" />
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-semibold">{label}</span>
         {hint && <span className="block text-xs text-ink/65">{hint}</span>}
@@ -88,23 +91,28 @@ export default function Settings({ user, notify }) {
   };
 
   return (
-    <div className="space-y-3 px-4 pb-10 pt-4">
-      <div className="rounded-2xl bg-ink p-5 text-paper">
-        <p className="text-xs text-paper/70">Managing</p>
-        <p className="mt-0.5 text-xl font-bold">{siteName}</p>
-      </div>
+    <div className="mx-auto max-w-2xl space-y-4 px-4 pb-10 pt-5">
+      <h1 className="text-2xl">Settings</h1>
+      <section className="card overflow-hidden">
+        <div className="flex items-center gap-3 bg-deep p-5 text-white">
+          <Globe className="h-11 w-11 shrink-0 rounded-xl bg-white/10 p-2.5" />
+          <div className="min-w-0">
+            <p className="text-sm text-paper/80">Your website</p>
+            <h2 className="break-words text-xl">{siteName}</h2>
+          </div>
+        </div>
 
-      <Row
-        icon={Tags}
-        label="Categories"
-        hint={`${categories.length} in your website`}
-        onClick={() => setEditCats(true)}
-      />
+        <Row
+          icon={Tags}
+          label="Categories"
+          hint={`${categories.length} on your website`}
+          onClick={() => setEditCats(true)}
+        />
 
-      {siteUrl && (
-        <Row icon={ExternalLink} label="See my website" href={siteUrl} />
-      )}
-
+        {siteUrl && (
+          <Row icon={ExternalLink} label="See my website" href={siteUrl} />
+        )}
+      </section>
       {!cloudinaryReady && (
         <Notice kind="error">
           Photo uploads are not set up yet. Please contact the person who made
@@ -112,8 +120,11 @@ export default function Settings({ user, notify }) {
         </Notice>
       )}
 
+      <h2 className="pt-2 text-lg">Account</h2>
       <div className="card p-4">
-        <p className="text-xs text-ink/65">Signed in as</p>
+        <p className="flex items-center gap-2 text-sm text-ink/75">
+          <UserRound size={17} /> Signed in as
+        </p>
         <p className="mt-0.5 break-all text-[15px] font-semibold">
           {user.email}
         </p>
@@ -121,7 +132,7 @@ export default function Settings({ user, notify }) {
           onClick={() => signOut(auth)}
           className="btn-danger btn-sm mt-3 w-full"
         >
-          Sign out
+          <LogOut size={17} /> Sign out
         </button>
       </div>
 
@@ -130,7 +141,7 @@ export default function Settings({ user, notify }) {
         <button
           onClick={() => setMore((m) => !m)}
           aria-expanded={more}
-          className="flex w-full items-center justify-between px-1 py-3 text-sm font-semibold text-ink/65"
+          className="flex w-full items-center justify-between px-1 py-3 font-bold text-ink/80"
         >
           More options
           <ChevronDown

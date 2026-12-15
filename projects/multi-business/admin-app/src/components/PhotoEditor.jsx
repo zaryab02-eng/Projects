@@ -1,3 +1,4 @@
+import ModalFrame from "./ModalFrame";
 import { useEffect, useRef, useState } from "react";
 import { RotateCcw, RotateCw, Loader2 } from "lucide-react";
 
@@ -165,10 +166,8 @@ export default function PhotoEditor({ src, onDone, onCancel }) {
   const dot = "block h-4 w-4 rounded-sm border-2 border-ink bg-white";
 
   return (
-    <div
+    <ModalFrame
       className="fixed inset-0 z-[90] flex flex-col overflow-hidden bg-ink text-white"
-      role="dialog"
-      aria-modal="true"
       aria-label="Crop and rotate photo"
     >
       <div className="safe-top relative z-10 bg-ink">
@@ -185,7 +184,7 @@ export default function PhotoEditor({ src, onDone, onCancel }) {
             type="button"
             onClick={apply}
             disabled={!ready || busy}
-            className="h-10 rounded-lg bg-white px-4 text-sm font-semibold text-ink disabled:opacity-50"
+            className="h-10 rounded-lg bg-mist px-2 sm:px-4 text-sm font-semibold text-ink disabled:opacity-50"
           >
             {busy ? "Wait…" : "Done"}
           </button>
@@ -266,7 +265,7 @@ export default function PhotoEditor({ src, onDone, onCancel }) {
             type="button"
             disabled={!ready}
             onClick={() => setRot((r) => (r + 270) % 360)}
-            className="flex h-12 items-center gap-2 rounded-xl border border-white/30 px-4 text-sm font-semibold"
+            className="flex h-12 items-center gap-2 rounded-xl border border-white/40 bg-white/10 hover:bg-white/20 px-2 sm:px-4 text-sm font-semibold"
           >
             <RotateCcw className="h-4 w-4" /> Left
           </button>
@@ -274,7 +273,7 @@ export default function PhotoEditor({ src, onDone, onCancel }) {
             type="button"
             disabled={!ready}
             onClick={() => setRot((r) => (r + 90) % 360)}
-            className="flex h-12 items-center gap-2 rounded-xl border border-white/30 px-4 text-sm font-semibold"
+            className="flex h-12 items-center gap-2 rounded-xl border border-white/40 bg-white/10 hover:bg-white/20 px-2 sm:px-4 text-sm font-semibold"
           >
             <RotateCw className="h-4 w-4" /> Right
           </button>
@@ -282,12 +281,12 @@ export default function PhotoEditor({ src, onDone, onCancel }) {
             type="button"
             disabled={!ready}
             onClick={() => setCrop({ x: 0, y: 0, w: 1, h: 1 })}
-            className="flex h-12 items-center rounded-xl border border-white/30 px-4 text-sm font-semibold"
+            className="flex h-12 items-center rounded-xl border border-white/40 bg-white/10 hover:bg-white/20 px-2 sm:px-4 text-sm font-semibold"
           >
             Reset crop
           </button>
         </div>
       </div>
-    </div>
+    </ModalFrame>
   );
 }

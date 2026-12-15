@@ -8,9 +8,9 @@ export default {
         ink: "#062A2E",      // deepest teal, used for dark sections
         deep: "#0A3C42",     // slightly lighter dark teal
         brand: "#059EA9",    // logo teal
-        "brand-dark": "#047983", // teal for text on light backgrounds (better contrast)
+        "brand-dark": "#00757C", // teal for text on light backgrounds (better contrast)
         mist: "#E9F3F2",     // pale teal-grey section background
-        paper: "#F8FBFA",    // page background
+        paper: "#F1F6F6",    // page background
         rose: "#ED1C24",     // logo red, use sparingly
       },
       fontFamily: {

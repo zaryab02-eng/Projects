@@ -1,6 +1,6 @@
 # StorePilot: one phone app for many websites
 
-Last updated: 6 Dec 2026
+Last updated: 15 Dec 2026
 
 (Earlier called "Website Admin". The app name is now **StorePilot** everywhere: login screen, installed app name, browser title.)
 
@@ -53,8 +53,9 @@ admin-app/
 ├─ public/                 App icons (icon-192.png, icon-512.png, maskable-512.png, favicon.svg, apple-touch-icon.png)
 └─ src/
    ├─ main.jsx             Starts the app
-   ├─ App.jsx              Login check, header (tab name + site name), red "No internet" bar when offline, bottom bar. Tabs: Products / Photos / Restorations-or-Projects (only sites with Before & After) / Settings, each named from `labels`. Remembers the open tab on refresh (sessionStorage key `storepilot-tab`). A tab fades in when opened
+   ├─ App.jsx              Login check, header (StorePilot + site name), reserved action area above navigation, red "No internet" bar when offline, bottom bar. Tabs: Products / Photos / Restorations-or-Projects (only sites with Before & After) / Settings, each named from `labels`. Remembers the open tab on refresh (sessionStorage key `storepilot-tab`). A tab fades in when opened
    ├─ index.css            Global look: 16px base text, .input, .btn (48px), .btn-primary, .btn-ghost, .btn-danger, .btn-rose, .btn-sm (40px), .card. Small animations `.anim-sheet`, `.anim-fade`, `.anim-toast` (switched off when the phone asks for less motion)
+   ├─ assets/                flight.svg and plane.svg (local sign-in illustration, bundled through index.css)
    ├─ firebase.js          Firebase connection, `siteUrl`, `cloudinaryReady`
    ├─ data/products.js     DEFAULT categories + 18 sample products (used by "Add samples", Natusz medicines)
    ├─ data/sitePresets.js  `defaultLabels`, `defaultOptions` (now with `soldOut: false`) and a block per site (`shamsalam`): `features`, `labels`, `options` and a DEFAULT category list used only until the owner saves his own. Natusz needs no block
@@ -64,15 +65,16 @@ admin-app/
    ├─ lib/bulk.js          Delete / restore / show-hide for many items at once (Firestore batches of 400). `deleteWithUndo({ siteId, col, items, notify, message })` deletes, then shows the toast with an Undo button that writes the same items back with the same ids
    ├─ lib/useInstall.js    "Install app" logic (Android / iPhone)
    └─ components/
-      ├─ ui.jsx            Shared pieces: Sheet (form panel with Back button, slides up), Field, Switch (small buzz), ImagePicker (ONE photo: Change photo, Take photo, Crop / rotate, Remove), MultiImagePicker + PhotoTile (up to 5 photos: Add more, Take photo, Crop, Remove, Make main),
+      ├─ ui.jsx            Shared pieces: Brand, ListHeader, ShellContext (site name and action area), ActionDock (places Add or selection controls above navigation), Sheet (form panel with Back button, slides up), Field, Switch (small buzz), ImagePicker (ONE photo: Change photo, Take photo, Crop / rotate, Remove), MultiImagePicker + PhotoTile (up to 5 photos: Add more, Take photo, Crop, Remove, Make main),
       │                    Spinner, Loading, Skeleton (grey placeholder rows / tiles), UploadBar (progress bar), Notice (info / error box), Empty (empty list message), Fab (floating Add button), cap() (capitalise a word), buzz() (small phone vibration),
       │                    useToast (message at TOP, optional action button such as Undo: notify(text, kind, { label, onClick })), useConfirm ("Are you sure?" box), friendlyError
+      ├─ ModalFrame.jsx    Focus handling for forms, the photo editor and confirmation dialogs. Makes underlying controls inert while open
       ├─ PhotoEditor.jsx   Full-screen crop and rotate. Props: src (a File or a photo web address), onDone(newFile), onCancel. Drag the corners or the box, rotate left / right, Reset crop. Returns a new File
       ├─ Select.jsx        "Select many": `useSelect()` (on, ids, toggle, toggleAll, start, stop, has), `Tick` (round tick on an item), `SelectBar` (bar at the bottom with the count, Select all / Clear all, Cancel and the action buttons)
       ├─ Reorder.jsx       ReorderSheet: full-screen drag and drop order screen used by Products, Gallery and Restorations. Props: title, collectionName ("products" | "gallery" | "restorations"), items, renderItem(item), onClose, notify. Saves `order` = 1, 2, 3… for the moved items. Small buzz when you pick up and drop a row
       ├─ Login.jsx         Email + password, Show/Hide, Forgot password
       ├─ Products.jsx      List + form for products / accessories (Photos box = MultiImagePicker; WhatsApp number box only with `product-whatsapp`; "Show on home page" only if `options.featured`; "Sold out" switch only if `options.soldOut`). "Select" and "Change order" buttons above the list, Duplicate button in the form, upload progress bar
-      ├─ Gallery.jsx       Photo grid (3 across) + photo form (Photos box = MultiImagePicker, "N photos" badge on posts with several); Category box on sites with photo categories, and a banner to fix photos whose category was removed. "Take photo", "Select" and "Change order" buttons above the grid. Floating button shows "Uploading 2 of 5 · 40%"
+      ├─ Gallery.jsx       Photo grid (2 across on phones, 3 on tablets, 4 on wide screens) + photo form (Photos box = MultiImagePicker, "N photos" badge on posts with several); Category box on sites with photo categories, and a banner to fix photos whose category was removed. "Take photo", "Select" and "Change order" buttons above the grid. Floating button shows "Uploading 2 of 5 · 40%"
       ├─ Restorations.jsx  Before & After list + form (Before photo, After photo); same category box and banner. "Select" and "Change order" buttons above the list
       ├─ Categories.jsx    Edit categories (opened from Settings). Short description box only if `options.categoryBlurb`
       └─ Settings.jsx      Site name, Categories, see website, sign out, "More options" (install app, sample products only if `options.samples`)
@@ -84,20 +86,28 @@ admin-app/
 
 Words in **bold italics below** change per website (see `labels` in section 7). Natusz example first, Gun House example in brackets.
 
-- **Products tab (_Products_ / [Accessories]):** two buttons, **Select** and **Change order**, then a list of compact rows (photo, name, price · category, "Hidden from website" label, and "Sold out" label on sites that use it). Search box appears only when there are more than 8 items. While loading it shows grey placeholder rows. A small **Add product / [Add accessory]** button floats above the bottom bar.
-- **Product form (opens as a panel with a Back button):** **Photos** (up to 5: **Add more**, **Take photo** opens the camera, **Crop** on each photo, the first one is "Main", "Make main" moves a photo to the front, "Remove" deletes one), name, Price (₹) and Category side by side, **WhatsApp number (optional; only sites with `product-whatsapp`, e.g. Gun House)**, Short description, "Show on website" switch, **"Sold out" switch (only sites with `options.soldOut`, e.g. Gun House)**. **More details** opens: extra detail rows with quick suggestions (Natusz: Pack size, Composition, Form, How to use; Gun House: Brand, Size, Material, Colour) and "Show on home page" (only if `options.featured`, so Natusz only). Bottom bar: **Delete**, **Duplicate** (only when editing an existing one) and **Save / Add**. While photos upload, a progress bar with a percentage shows above the buttons.
+- **Products tab (_Products_ / [Accessories]):** two buttons, **Select** and **Change order**, then a list of cards (whole photo or initial, name, price and category when available, Visible or Hidden, and Sold out only where enabled). Search box appears only when there are more than 8 items. While loading it shows grey placeholder rows. A small **Add product / [Add accessory]** button floats above the bottom bar.
+- **Product form (opens as a panel with a Back button):** **Photos** (up to 5: **Add more**, **Take photo** opens the camera, **Crop** on each photo, the first one is "Main", "Make main" moves a photo to the front, "Remove" deletes one), name, Price (₹) and Category (stacked below 420px), **WhatsApp number (optional; only sites with `product-whatsapp`, e.g. Gun House)**, Short description, "Show on website" switch, **"Sold out" switch (only sites with `options.soldOut`, e.g. Gun House)**. **More details** opens: extra detail rows with quick suggestions (Natusz: Pack size, Composition, Form, How to use; Gun House: Brand, Size, Material, Colour) and "Show on home page" (only if `options.featured`, so Natusz only). Bottom bar: **Delete**, **Duplicate** (only when editing an existing one) and **Save / Add**. While photos upload, a progress bar with a percentage shows above the buttons.
 - **Duplicate:** opens the form with a copy ("Name (copy)", same photos, same details, not sold out). Change what you like, then tap **Add**. Nothing is saved until you tap Add. The copy uses the same photo files (no extra Cloudinary storage).
-- **Photos tab (_Photos_ / [Gallery]):** grid of photos (3 across), buttons **Take photo**, **Select** and **Change order** (the last two only when there are 2 or more), and the floating button **Add photos** (several at once; each becomes its own post; while uploading it shows "Uploading 2 of 5 · 40%"). Tap a photo: **Photos** box (add more photos to the same post, take a photo, crop, Make main, Remove), title (max 24 characters), caption (max 180), Delete. Posts with several photos show an "N photos" badge in the grid.
+- **Photos tab (_Photos_ / [Gallery]):** grid of photos (2 across on phones, 3 on tablets, 4 on wide screens), buttons **Take photo**, **Select** and **Change order** (the last two only when there are 2 or more), and the floating button **Add photos** (several at once; each becomes its own post; while uploading it shows "Uploading 2 of 5 · 40%"). Tap a photo: **Photos** box (add more photos to the same post, take a photo, crop, Make main, Remove), title (max 24 characters), caption (max 180), Delete. Posts with several photos show an "N photos" badge in the grid.
 - **Photos tab, sites with photo categories (e.g. Gun House):** the photo form also has a **Category** box (list from Settings → Categories), used for the filter dropdown on the website. If some photos have a category that no longer exists, a box at the top says so and one button moves them to the first category.
-- **Projects tab (_Projects_ / [Restorations]), only sites with Before & After (e.g. `shamsalam`):** **Select** and **Change order** buttons, then a list of items (small before + after pictures, title, category) and the **Add restoration** button. The form has a Before photo and an After photo (each with Change photo, Take photo, Crop / rotate), title, category (from Settings → Categories), "About" and "Work done" (one item per line), and Delete. Same "category no longer exists" box as Photos.
+- **Projects tab (_Projects_ / [Restorations]), only sites with Before & After (e.g. `shamsalam`):** **Select** and **Change order** buttons, then a list of items (paired previews marked Before and After, title, category) and the **Add restoration** button. The form has a Before photo and an After photo (each with Change photo, Take photo, Crop / rotate), title, category (from Settings → Categories), "About" and "Work done" (one item per line), and Delete. Same "category no longer exists" box as Photos.
 - **Select many (all three lists):** tap **Select**, tap the items (a round tick shows on each), then use the bar at the bottom: **Select all / Clear all**, **Cancel**, and the actions. Products: **Hide**, **Show**, **Delete**. Photos and Restorations: **Delete**. The Add button is hidden while selecting. After a bulk delete the toast says "3 accessories deleted" with **Undo**.
 - **Undo:** every delete (one item from its form, or many with Select) shows the message at the top with an **Undo** button for 7 seconds. Tapping Undo writes the items back with the same id and `order`, so they return in the same place with their photos. After 7 seconds Undo is gone. The photo files stay in Cloudinary, which is why Undo can bring them back.
 - **Crop / rotate screen:** full screen. Drag the 4 corners to crop, drag inside the box to move it, **Left** / **Right** rotate, **Reset crop**, **Done** or **Cancel**. Done replaces the photo with the edited one; it is uploaded when you tap Save.
-- **Change order screen (all three lists):** opens full screen with one line of help ("Drag and drop: hold the handle on the right of a row and move it up or down. The first one shows first on your website. Then tap Save order."). Every row has a number, a small picture, the name and a drag handle (⋮⋮) on the right. **Save order** is disabled until something has moved. Back without saving throws the new order away.
-- **Settings tab:** site name card, **Categories** (one list for products, photos and projects), See my website (only if `VITE_SITE_URL` is set), Signed in as + Sign out. **More options** (collapsed): Install app, and Add sample products (only Natusz, because the samples are Natusz medicines).
+- **Change order screen (all three lists):** opens a sheet with short instructions. Every row has a number, a small picture, the name and a drag handle (⋮⋮) on the right. **Save order** is disabled until something has moved. Back without saving throws the new order away.
+- **Settings tab:** website section with site name, **Categories** (one list for products, photos and projects), See my website (only if `VITE_SITE_URL` is set), Signed in as + Sign out. **More options** (collapsed): Install app, and Add sample products (only Natusz, because the samples are Natusz medicines).
 - **No internet:** a red bar under the header says "No internet. Saving and photo uploads need internet." It goes away by itself when the connection is back. The app does not save changes for later; wait for the bar to go away, then save.
-- **Safety:** deleting an item uses Undo (no "Are you sure?" box). Other deletes (for example removing a category) still ask "Are you sure?" with two buttons (no browser pop-ups). Every save shows a message at the top of the screen.
+- **Safety:** deleting an item uses Undo (no "Are you sure?" box). Removing a category edits the list locally until Save. Categories in use by loaded products are blocked. Adding samples to an existing list opens a confirmation dialog. Every save shows a message at the top of the screen.
 - **Refresh:** a refresh keeps the open tab. Closing the app fully starts on Products. An open form closes on refresh and you return to that tab's list.
+
+### Layout and shared styles
+
+- **Sign in** uses the installed app mark, a local illustrated landscape, labelled email and password inputs, Show / Hide and Forgot password. The form scrolls on short screens. The website appears only after sign-in and the account lookup.
+- **Shell** keeps the website name above the active section. Bottom tabs use a top border, tint and `aria-current`. Each list has a heading, live total and actions. The floating Add button and selection bar have reserved space so the last item stays reachable. The session tab survives refresh and is used only if available on the linked site.
+- **Responsive content** uses a centered column up to 1024px. Products switch to two columns at 768px and before/after cards at 1024px. Gallery titles and supported categories sit below the image. Settings groups website controls, account and More options.
+- **Forms** open from the bottom on phones and center from 640px. The header shows the task and website. Fields scroll between Back and a persistent action bar with safe-area padding. Photo controls use two columns on phones and up to three on wider screens. Upload progress appears above Save. Destructive actions use red, while optional controls stay under More details.
+- **Styles** use Manrope with system fallbacks, Tailwind ink and deep teal, brand-dark for actions, mist for selection and paper behind white surfaces. Use the shared classes in `src/index.css` for fields, buttons, cards, status badges and the photo grid. Respect keyboard focus and reduced motion. Continue to read labels, features and options from `useSite()` (section 7).
 
 ### Design rules (keep these when changing the UI)
 
@@ -109,7 +119,7 @@ Target user: a non-technical owner aged 40 to 50 on a phone. The app should look
 4. Plain words: "Add accessory", "Save", "Show on website", "Delete". No tech words (no site id, no "Firestore").
 5. Words for sections come from `labels` in `sitePresets.js`. Never write "product", "photo" or "project" directly in a component; use `labels.<section>.one / many / tab` and `cap()`.
 6. Show only what the website uses: gate extra boxes with `features` or `options`, never show a field the website does not read.
-7. Deleting an item uses `deleteWithUndo` (from `lib/bulk.js`), not a confirm box. Keep `useConfirm` for other deletes (for example categories). Confirm results with `useToast`. Do not use `window.confirm`.
+7. Deleting an item uses `deleteWithUndo` (from `lib/bulk.js`), not a confirm box. Use `useConfirm` for prompts such as adding samples to an existing list. Confirm results with `useToast`. Do not use `window.confirm`.
 8. No colour picker, no pack-drawing dropdown (removed on purpose; see section 3 notes).
 9. Animations stay small and quick (about 0.2 s) and use the `.anim-*` classes in `index.css`, so "reduce motion" switches them off. The buzz is only `buzz()` from `ui.jsx`.
 
@@ -194,11 +204,9 @@ npm install
 npm run dev
 ```
 
-`npm install` also installs the drag and drop packages (`@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`) from `package.json`. If you only added them by hand, run once:
+Install once on a fresh checkout or when dependencies change. The three drag-and-drop packages are already in `package.json`. For an existing installation run `npm run dev` directly.
 
-```bash
-npm install @dnd-kit/core @dnd-kit/sortable @dnd-kit/utilities
-```
+Run `npm run build` for the production files in `dist/`, then `npm run preview` to inspect the build locally. Check that the manifest and service worker are generated. These commands do not deploy the app.
 
 After changing `.env`, stop (`Ctrl + C`) and run `npm run dev` again.
 
@@ -344,6 +352,8 @@ Ways to stretch the free plan later: make websites use only the build-time copy 
 ---
 
 ## 10. Change log
+
+- **15 Dec 2026, mobile and desktop UI:** updated sign-in, navigation, lists, settings, owner tools and shared forms. No new packages or data changes. Production build passed with the existing Vite chunk-size warning. Local Chrome checks covered both presets with simulated Firebase and Cloudinary responses. Live account access, camera hardware and installed PWA behavior still need device checks.
 
 - **6 Dec 2026 (night), owner tools and polish:** added Undo on delete (single and many), **Select many** (Hide / Show / Delete on Products, Delete on Photos and Restorations), loading placeholders, small slide / fade animations, a red offline bar, an upload progress bar, **Take photo** (camera) and **Crop / rotate** on every photo box, a **Duplicate** button on products, a **Sold out** switch (Gun House only, `options.soldOut`) and a small phone buzz (Android only). New files: `lib/bulk.js`, `components/Select.jsx`, `components/PhotoEditor.jsx`. Changed: `lib/upload.js` (progress; same preset, folders and shrinking), `components/ui.jsx`, `Products.jsx`, `Gallery.jsx`, `Restorations.jsx`, `Reorder.jsx` (buzz), `App.jsx`, `index.css`, `data/sitePresets.js`. Data format gained only the optional `soldOut` field on products. `firestore.rules` unchanged. No new packages. Gun House website changed too (zoom, share, Sold out): see its `README.md`.
 - **6 Dec 2026, drag and drop order:** new **Change order** button on the Products / Accessories, Photos / Gallery and Restorations lists. It opens `ReorderSheet` (new `components/Reorder.jsx`, uses `@dnd-kit`): drag the handle, tap **Save order**. Saves `order` = 1, 2, 3… for the items that moved. The old Earlier / Later buttons were removed from the Photos and Restorations forms (`Gallery.jsx`, `Restorations.jsx`). `Products.jsx` got the button and the sheet. New packages: `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`. Data format, `firestore.rules` and upload logic unchanged.

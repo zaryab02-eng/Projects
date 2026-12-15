@@ -1,13 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import {
+  createContext,
+  useContext,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   ChevronLeft,
   Camera,
+  ArrowUpDown,
+  ListChecks,
   Loader2,
   Check,
   Plus,
   Crop,
   ImagePlus,
 } from "lucide-react";
+import ModalFrame from "./ModalFrame";
 import PhotoEditor from "./PhotoEditor";
 
 /** "accessory" -> "Accessory" */
@@ -23,24 +34,71 @@ export function buzz(pattern = 12) {
   }
 }
 
+export function Brand() {
+  return (
+    <div className="brand">
+      <img src="/icon-192.png" alt="" />
+      StorePilot
+    </div>
+  );
+}
+
+export function ListHeader({
+  labels,
+  count,
+  selecting,
+  onSelect,
+  onOrder,
+  children,
+}) {
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 className="flex items-center gap-3 text-2xl">
+          {labels.tab}
+          {count != null && (
+            <span className="rounded-full bg-mist px-3 py-1 text-sm text-brand-dark">
+              {count}
+            </span>
+          )}
+        </h1>
+        {count > 0 && (
+          <p className="mt-1 text-sm text-ink/75">
+            {selecting
+              ? `Tap the ${labels.many} you want to choose.`
+              : `Tap a${/^[aeiou]/i.test(labels.one) ? "n" : ""} ${labels.one} to edit it.`}
+          </p>
+        )}
+      </div>
+      {!selecting && (children || count > 1) && (
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          {children}
+          {count > 1 && (
+            <>
+              <button onClick={onSelect} className="btn-ghost btn-sm flex-auto">
+                <ListChecks size={17} /> Select
+              </button>
+              <button onClick={onOrder} className="btn-ghost btn-sm flex-auto">
+                <ArrowUpDown size={17} /> Change order
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Full-height bottom sheet used for editing. */
 export function Sheet({ title, onClose, children, footer }) {
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
+  const { siteName } = useContext(ShellContext);
   return (
-    <div
+    <ModalFrame
       className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6"
-      role="dialog"
-      aria-modal="true"
       aria-label={title}
     >
       <div className="anim-fade absolute inset-0 bg-ink/50" onClick={onClose} />
-      <div className="anim-sheet relative flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-paper shadow-2xl sm:rounded-2xl">
+      <div className="sheet anim-sheet relative flex max-h-[96dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-paper shadow-2xl sm:rounded-2xl">
         <div className="flex items-center gap-2 border-b border-ink/10 bg-white px-2 py-2">
           <button
             onClick={onClose}
@@ -48,28 +106,34 @@ export function Sheet({ title, onClose, children, footer }) {
           >
             <ChevronLeft className="h-5 w-5" /> Back
           </button>
-          <h2 className="min-w-0 flex-1 truncate pr-3 text-right text-base">
-            {title}
-          </h2>
+          <div className="min-w-0 flex-1 pr-2 text-right">
+            <h2 className="text-base leading-tight">{title}</h2>
+            <p className="truncate text-xs text-ink/75">{siteName}</p>
+          </div>
         </div>
-        <div className="flex-1 overflow-y-auto px-4 py-5">{children}</div>
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
+          {children}
+        </div>
         {footer && (
-          <div className="safe-bottom border-t border-ink/10 bg-white px-4 pb-3 pt-3">
+          <div className="sheet-footer border-t border-ink/10 bg-white px-4 pt-3">
             {footer}
           </div>
         )}
       </div>
-    </div>
+    </ModalFrame>
   );
 }
 
 export function Field({ label, hint, children }) {
+  const Tag = typeof children.type === "string" ? "label" : "div";
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm font-semibold">{label}</span>
+    <Tag className="block min-w-0">
+      <span className="mb-1.5 block text-sm font-bold">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-ink/65">{hint}</span>}
-    </label>
+      {hint && (
+        <span className="mt-1 block text-[13px] text-ink/75">{hint}</span>
+      )}
+    </Tag>
   );
 }
 
@@ -89,14 +153,14 @@ export function Switch({ checked, onChange, label, hint }) {
       <span className="min-w-0">
         <span className="block text-[15px] font-semibold">{label}</span>
         {hint && (
-          <span className="mt-0.5 block text-xs text-ink/65">{hint}</span>
+          <span className="mt-0.5 block text-[13px] text-ink/75">{hint}</span>
         )}
       </span>
       <span
         className={`relative h-7 w-12 shrink-0 rounded-full transition ${checked ? "bg-brand-dark" : "bg-ink/25"}`}
       >
         <span
-          className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? "left-[26px]" : "left-1"}`}
+          className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? "left-6" : "left-1"}`}
         />
       </span>
     </button>
@@ -156,7 +220,7 @@ export function ImagePicker({
           >
             <img src={shown} alt="" className="h-full w-full object-contain" />
           </div>
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,145px),1fr))] gap-2">
             <button
               type="button"
               onClick={() => input.current?.click()}
@@ -194,7 +258,7 @@ export function ImagePicker({
           <button
             type="button"
             onClick={() => input.current?.click()}
-            className={`flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-ink/25 bg-white text-ink/65 transition hover:border-brand-dark hover:text-brand-dark ${aspect === "aspect-square" ? "py-10" : aspect}`}
+            className={`flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-brand-dark/60 bg-mist text-brand-dark transition hover:border-brand-dark hover:text-brand-dark ${aspect === "aspect-square" ? "py-10" : aspect}`}
           >
             <ImagePlus className="h-8 w-8" strokeWidth={1.6} />
             <span className="text-sm font-semibold">{label}</span>
@@ -204,7 +268,7 @@ export function ImagePicker({
             onClick={() => cam.current?.click()}
             className="btn-ghost btn-sm mt-2 w-full"
           >
-            <Camera className="h-4 w-4" /> Take a photo now
+            <Camera className="h-4 w-4" /> Take photo
           </button>
         </div>
       )}
@@ -247,14 +311,14 @@ function PhotoTile({ photo, first, onMakeFirst, onRemove, onEdit }) {
         <button
           type="button"
           onClick={onEdit}
-          className="min-h-[36px] rounded-lg border border-ink/20 bg-white text-xs font-semibold"
+          className="min-h-[40px] rounded-lg border border-ink/20 bg-white text-xs font-semibold"
         >
           Crop
         </button>
         <button
           type="button"
           onClick={onRemove}
-          className="min-h-[36px] rounded-lg text-xs font-semibold text-[#b4141a]"
+          className="min-h-[40px] rounded-lg text-xs font-semibold text-[#b4141a]"
         >
           Remove
         </button>
@@ -262,7 +326,7 @@ function PhotoTile({ photo, first, onMakeFirst, onRemove, onEdit }) {
           <button
             type="button"
             onClick={onMakeFirst}
-            className="col-span-2 min-h-[36px] rounded-lg border border-ink/20 bg-white text-xs font-semibold"
+            className="col-span-2 min-h-[40px] rounded-lg border border-ink/20 bg-white text-xs font-semibold"
           >
             Make main
           </button>
@@ -312,7 +376,7 @@ export function MultiImagePicker({ photos, onChange, max = 5 }) {
           e.target.value = "";
         }}
       />
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {photos.map((p, i) => (
           <PhotoTile
             key={p.key}
@@ -328,7 +392,7 @@ export function MultiImagePicker({ photos, onChange, max = 5 }) {
             <button
               type="button"
               onClick={() => input.current?.click()}
-              className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-ink/25 bg-white text-ink/65 transition hover:border-brand-dark hover:text-brand-dark"
+              className="flex min-h-28 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-brand-dark/60 bg-mist text-brand-dark transition hover:border-brand-dark hover:text-brand-dark"
             >
               <ImagePlus className="h-6 w-6" strokeWidth={1.6} />
               <span className="text-xs font-semibold">
@@ -338,7 +402,7 @@ export function MultiImagePicker({ photos, onChange, max = 5 }) {
             <button
               type="button"
               onClick={() => cam.current?.click()}
-              className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-ink/25 bg-white text-ink/65 transition hover:border-brand-dark hover:text-brand-dark"
+              className="flex min-h-28 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-brand-dark/60 bg-mist text-brand-dark transition hover:border-brand-dark hover:text-brand-dark"
             >
               <Camera className="h-6 w-6" strokeWidth={1.6} />
               <span className="text-xs font-semibold">Take photo</span>
@@ -346,9 +410,11 @@ export function MultiImagePicker({ photos, onChange, max = 5 }) {
           </>
         )}
       </div>
-      <p className="mt-1.5 text-xs text-ink/65">
-        {photos.length} of {max} photos. People swipe to see them. The main one
-        shows first.
+      <p className="mt-3 text-[13px] text-ink/75">
+        <b>
+          {photos.length} of {max} photos
+        </b>{" "}
+        · The main photo shows first.
       </p>
       {editing && (
         <PhotoEditor
@@ -384,11 +450,7 @@ export function Loading() {
 export function Skeleton({ kind = "list" }) {
   if (kind === "grid") {
     return (
-      <div
-        className="grid grid-cols-3 gap-2 sm:grid-cols-4"
-        aria-busy="true"
-        aria-label="Loading"
-      >
+      <div className="photo-grid" aria-busy="true" aria-label="Loading">
         {Array.from({ length: 9 }).map((_, i) => (
           <div
             key={i}
@@ -416,8 +478,12 @@ export function Skeleton({ kind = "list" }) {
 /** Progress bar for photo uploads. percent: 0 to 100 */
 export function UploadBar({ percent }) {
   return (
-    <div aria-live="polite">
-      <div className="mb-1 flex justify-between text-xs font-semibold text-ink/70">
+    <div
+      role="progressbar"
+      aria-label="Uploading photos"
+      aria-valuenow={percent}
+    >
+      <div className="mb-2 flex justify-between text-sm font-semibold text-ink/70">
         <span>Uploading photos…</span>
         <span>{percent}%</span>
       </div>
@@ -449,7 +515,7 @@ export function Notice({ kind = "info", children }) {
 /** Shown when a list has nothing yet. */
 export function Empty({ icon: Icon, title, children }) {
   return (
-    <div className="mt-8 rounded-2xl border border-dashed border-ink/25 bg-white px-6 py-10 text-center">
+    <div className="card mt-6 px-6 py-14 text-center">
       {Icon && (
         <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-mist text-brand-dark">
           <Icon className="h-6 w-6" />
@@ -461,18 +527,26 @@ export function Empty({ icon: Icon, title, children }) {
   );
 }
 
+// Keep actions above navigation without covering the scrolling list.
+export const ShellContext = createContext({});
+export function ActionDock({ children }) {
+  const { target } = useContext(ShellContext);
+  return target && createPortal(children, target);
+}
+
 /** The main "Add" button, floating above the bottom bar. */
 export function Fab({ onClick, icon: Icon = Plus, disabled, children }) {
   return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className="fixed left-1/2 z-30 flex h-12 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-brand-dark px-5 text-[15px] font-semibold text-white shadow-lg transition active:scale-95 disabled:opacity-90"
-      style={{ bottom: "calc(env(safe-area-inset-bottom) + 76px)" }}
-    >
-      <Icon className="h-5 w-5" strokeWidth={2.4} />
-      {children}
-    </button>
+    <ActionDock>
+      <button
+        onClick={onClick}
+        disabled={disabled}
+        className="mx-auto flex h-12 items-center gap-2 whitespace-nowrap rounded-full bg-brand-dark px-5 text-[15px] font-semibold text-white shadow-[0_5px_18px_#064a5050] ring-4 ring-white transition active:scale-95 disabled:opacity-90"
+      >
+        <Icon className="h-5 w-5" strokeWidth={2.4} />
+        {children}
+      </button>
+    </ActionDock>
   );
 }
 
@@ -498,7 +572,7 @@ export function useToast() {
         role="status"
         className={`anim-toast flex max-w-md items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-xl ${
           toast.action ? "pointer-events-auto" : ""
-        } ${toast.kind === "error" ? "bg-[#b4141a]" : "bg-brand-dark"}`}
+        } ${toast.kind === "error" ? "bg-[#b4141a]" : "bg-ink"}`}
       >
         {toast.kind !== "error" && <Check className="h-5 w-5 shrink-0" />}
         <span>{toast.text}</span>
@@ -510,7 +584,7 @@ export function useToast() {
               setToast(null);
               toast.action.onClick();
             }}
-            className="ml-1 shrink-0 rounded-md bg-white/20 px-3 py-1.5 text-sm font-bold"
+            className="ml-1 min-h-10 shrink-0 rounded-lg bg-white text-brand-dark px-3 py-1.5 text-sm font-bold"
           >
             {toast.action.label}
           </button>
@@ -537,10 +611,10 @@ export function useConfirm() {
     setState(null);
   };
   const node = state ? (
-    <div
+    <ModalFrame
       className="anim-fade fixed inset-0 z-[70] flex items-center justify-center bg-ink/60 p-5"
       role="alertdialog"
-      aria-modal="true"
+      aria-label={state.message}
     >
       <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
         <p className="text-base font-semibold leading-snug">{state.message}</p>
@@ -560,7 +634,7 @@ export function useConfirm() {
           </button>
         </div>
       </div>
-    </div>
+    </ModalFrame>
   ) : null;
   return [node, ask];
 }

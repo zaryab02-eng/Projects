@@ -6,8 +6,7 @@ import {
   EyeOff,
   Eye,
   ChevronDown,
-  ArrowUpDown,
-  ListChecks,
+  ChevronRight,
   Copy,
   Trash2,
 } from "lucide-react";
@@ -20,6 +19,7 @@ import ReorderSheet from "./Reorder";
 import { useSelect, Tick, SelectBar } from "./Select";
 import {
   Sheet,
+  ListHeader,
   Field,
   Switch,
   ImagePicker,
@@ -271,11 +271,8 @@ function ProductForm({ product, onClose, notify, onDuplicate }) {
         </div>
       }
     >
-      <div className="space-y-5">
-        <Field
-          label={multi ? "Photos" : "Photo"}
-          hint="The whole photo is kept, nothing is cut off."
-        >
+      <div className="form-fields space-y-4">
+        <Field label={multi ? "Photos" : "Photo"}>
           {multi ? (
             <MultiImagePicker photos={photos} onChange={setPhotos} />
           ) : (
@@ -300,7 +297,7 @@ function ProductForm({ product, onClose, notify, onDuplicate }) {
           />
         </Field>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 min-[420px]:grid-cols-[2fr_3fr]">
           <Field label="Price (₹)" hint="Just the number, like 250.">
             <input
               className="input"
@@ -407,7 +404,7 @@ function ProductForm({ product, onClose, notify, onDuplicate }) {
                   <button
                     type="button"
                     onClick={() => removeDetail(i)}
-                    className="h-9 rounded-lg px-1 text-xs font-semibold text-[#b4141a]"
+                    className="h-10 rounded-lg px-1 text-xs font-semibold text-[#b4141a]"
                   >
                     Remove this detail
                   </button>
@@ -451,7 +448,7 @@ function ProductForm({ product, onClose, notify, onDuplicate }) {
 }
 
 export default function Products({ notify }) {
-  const { siteId, labels } = useSite();
+  const { siteId, labels, options } = useSite();
   const L = labels.products;
   const catName = useCategoryName();
   const { items, loading, error } = useCollection("products");
@@ -520,13 +517,21 @@ export default function Products({ notify }) {
   };
 
   return (
-    <div className={`px-4 pt-4 ${sel.on ? "pb-56" : "pb-32"}`}>
-      {items.length > 8 && (
+    <div className="px-4 pb-3 pt-5">
+      <ListHeader
+        labels={L}
+        count={loading || error ? null : items.length}
+        selecting={sel.on}
+        onSelect={sel.start}
+        onOrder={() => setReordering(true)}
+      />
+      {(items.length > 8 || query) && (
         <div className="relative mb-3">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/50" />
           <input
             className="input pl-10"
             type="search"
+            aria-label={`Search ${L.many}`}
             placeholder={`Search ${L.many}`}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -534,24 +539,6 @@ export default function Products({ notify }) {
         </div>
       )}
 
-      {items.length > 1 && !sel.on && (
-        <div className="mb-3 flex gap-2">
-          <button onClick={sel.start} className="btn-ghost btn-sm flex-1">
-            <ListChecks className="h-4 w-4" /> Select
-          </button>
-          <button
-            onClick={() => setReordering(true)}
-            className="btn-ghost btn-sm flex-1"
-          >
-            <ArrowUpDown className="h-4 w-4" /> Change order
-          </button>
-        </div>
-      )}
-      {sel.on && (
-        <p className="mb-3 rounded-xl bg-mist px-3 py-2.5 text-sm text-ink/80">
-          Tap the {L.many} you want to choose.
-        </p>
-      )}
       {error && <Notice kind="error">{friendlyError(error)}</Notice>}
       {loading && <Skeleton kind="list" />}
 
@@ -567,7 +554,7 @@ export default function Products({ notify }) {
         </p>
       )}
 
-      <ul className="space-y-2">
+      <ul className="grid gap-3 md:grid-cols-2">
         {filtered.map((p) => {
           const price = detailsFromProduct(p).find((d) =>
             isPriceLabel(d.label),
@@ -576,35 +563,40 @@ export default function Products({ notify }) {
           return (
             <li key={p.id}>
               <button
+                aria-pressed={sel.on ? picked : undefined}
                 onClick={() => (sel.on ? sel.toggle(p.id) : setEditing(p))}
-                className={`card flex w-full items-center gap-3 p-2.5 text-left transition active:scale-[0.99] ${
+                className={`card flex h-full w-full items-center gap-3 p-2.5 text-left transition active:scale-[0.99] ${
                   picked ? "ring-2 ring-brand-dark" : ""
                 }`}
               >
                 {sel.on && <Tick on={picked} />}
-                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-mist">
+                <div className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-paper">
                   <Thumb p={p} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-semibold">{p.name}</p>
-                  <p className="mt-0.5 truncate text-sm text-ink/65">
-                    {[money(price), catName(p.category)]
-                      .filter(Boolean)
-                      .join(" · ") || "No price"}
+                  <p className="break-words font-bold">{p.name}</p>
+                  <p className="mt-1 break-words text-sm text-ink/75">
+                    {price && <b className="mr-2 text-ink">{money(price)}</b>}
+                    {catName(p.category) || (!price && "No price")}
                   </p>
-                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
-                    {p.visible === false && (
-                      <p className="flex items-center gap-1 text-xs font-semibold text-[#b4141a]">
-                        <EyeOff className="h-3.5 w-3.5" /> Hidden from website
-                      </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {p.visible === false ? (
+                      <span className="status bg-red-50 text-red-800">
+                        <EyeOff size={14} /> Hidden
+                      </span>
+                    ) : (
+                      <span className="status bg-mist text-brand-dark">
+                        <Eye size={14} /> Visible
+                      </span>
                     )}
-                    {p.soldOut && (
-                      <p className="text-xs font-semibold text-[#b4141a]">
+                    {options.soldOut && p.soldOut && (
+                      <span className="status bg-amber-100 text-amber-900">
                         Sold out
-                      </p>
+                      </span>
                     )}
                   </div>
                 </div>
+                {!sel.on && <ChevronRight className="text-ink/60" size={18} />}
               </button>
             </li>
           );

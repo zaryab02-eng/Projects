@@ -39,7 +39,7 @@ function Row({ item, number, children }) {
         isDragging ? "relative z-10 shadow-xl ring-2 ring-brand-dark" : ""
       }`}
     >
-      <span className="w-5 shrink-0 text-center text-xs font-semibold text-ink/65">
+      <span className="w-6 shrink-0 text-center text-sm font-bold tabular-nums text-brand-dark">
         {number}
       </span>
       <div className="flex min-w-0 flex-1 items-center gap-3">{children}</div>
@@ -48,7 +48,7 @@ function Row({ item, number, children }) {
         ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
-        aria-label="Drag to move"
+        aria-label={`Drag to move item ${number}`}
         style={{ touchAction: "none" }}
         className="flex h-12 w-12 shrink-0 cursor-grab items-center justify-center rounded-lg bg-mist text-brand-dark active:cursor-grabbing"
       >
@@ -135,9 +135,8 @@ export default function ReorderSheet({
       }
     >
       <p className="mb-3 rounded-xl bg-mist px-3 py-2.5 text-sm text-ink/80">
-        <b>Drag and drop:</b> hold the handle on the right of a row and move it
-        up or down. The first one shows first on your website. Then tap{" "}
-        <b>Save order</b>.
+        Hold the handle on the right and drag up or down. The top item appears
+        first on your website. Tap <b>Save order</b> when you finish.
       </p>
       <DndContext
         sensors={sensors}

@@ -71,7 +71,7 @@ export default function Categories({ onClose, notify }) {
   };
 
   const iconBtn =
-    "flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-ink/70 hover:bg-mist disabled:opacity-25";
+    "flex h-11 w-10 shrink-0 items-center justify-center rounded-lg text-ink/70 hover:bg-mist disabled:opacity-25";
 
   return (
     <Sheet
@@ -83,9 +83,13 @@ export default function Categories({ onClose, notify }) {
         </button>
       }
     >
-      <div className="space-y-2">
+      <p className="mb-4 text-sm text-ink/75">
+        Edit names or use the arrows to change the order. Tap Save to update
+        your website.
+      </p>
+      <div className="space-y-3">
         {rows.map((r, i) => (
-          <div key={r.id || `new-${i}`} className="card p-2.5">
+          <div key={r.id || `new-${i}`} className="card p-3">
             <div className="flex items-center gap-1">
               <input
                 className="input"
@@ -136,7 +140,7 @@ export default function Categories({ onClose, notify }) {
               { id: null, name: "", blurb: "", color: "#059EA9" },
             ])
           }
-          className="btn-ghost w-full"
+          className="btn-ghost w-full border-dashed border-brand-dark text-brand-dark"
         >
           <Plus className="h-5 w-5" /> Add category
         </button>

@@ -6,13 +6,7 @@ import {
   setDoc,
   writeBatch,
 } from "firebase/firestore";
-import {
-  ImagePlus,
-  Images,
-  ArrowUpDown,
-  ListChecks,
-  Trash2,
-} from "lucide-react";
+import { ImagePlus, Images, Camera, Trash2 } from "lucide-react";
 import { db } from "../firebase";
 import { uploadImages } from "../lib/upload";
 import { deleteWithUndo } from "../lib/bulk";
@@ -22,6 +16,7 @@ import ReorderSheet from "./Reorder";
 import { useSelect, Tick, SelectBar } from "./Select";
 import {
   Sheet,
+  ListHeader,
   Field,
   ImagePicker,
   MultiImagePicker,
@@ -146,7 +141,7 @@ function PhotoForm({ item, onClose, notify }) {
         </div>
       }
     >
-      <div className="space-y-5">
+      <div className="form-fields space-y-4">
         {multi ? (
           <MultiImagePicker photos={photos} onChange={setPhotos} />
         ) : (
@@ -183,7 +178,7 @@ function PhotoForm({ item, onClose, notify }) {
             maxLength={24}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Workshop bench"
+            placeholder={`Name this ${L.one}`}
           />
         </Field>
         <Field label="Caption (optional)" hint={`${description.length}/180`}>
@@ -285,7 +280,24 @@ export default function Gallery({ notify }) {
   };
 
   return (
-    <div className={`px-4 pt-4 ${sel.on ? "pb-56" : "pb-32"}`}>
+    <div className="px-4 pb-3 pt-5">
+      <ListHeader
+        labels={L}
+        count={loading || error ? null : items.length}
+        selecting={sel.on}
+        onSelect={sel.start}
+        onOrder={() => setReordering(true)}
+      >
+        {!loading && (
+          <button
+            onClick={() => cam.current?.click()}
+            disabled={Boolean(progress)}
+            className="btn-ghost btn-sm w-full sm:w-auto"
+          >
+            <Camera size={17} /> Take photo
+          </button>
+        )}
+      </ListHeader>
       <input
         ref={input}
         type="file"
@@ -331,55 +343,15 @@ export default function Gallery({ notify }) {
         </Empty>
       )}
 
-      {!loading && !sel.on && (
-        <div className="mb-3">
-          {items.length > 0 && (
-            <p className="mb-2 text-xs text-ink/65">
-              {items.length} {items.length === 1 ? L.one : L.many} · tap one to
-              edit
-            </p>
-          )}
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              onClick={() => cam.current?.click()}
-              disabled={Boolean(progress)}
-              className="btn-ghost btn-sm px-2 text-[13px]"
-            >
-              Take photo
-            </button>
-            {items.length > 1 && (
-              <>
-                <button
-                  onClick={sel.start}
-                  className="btn-ghost btn-sm px-2 text-[13px]"
-                >
-                  Select
-                </button>
-                <button
-                  onClick={() => setReordering(true)}
-                  className="btn-ghost btn-sm px-2 text-[13px]"
-                >
-                  Change order
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      )}
-      {sel.on && (
-        <p className="mb-3 rounded-xl bg-mist px-3 py-2.5 text-sm text-ink/80">
-          Tap the {L.many} you want to choose.
-        </p>
-      )}
-
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+      <div className="photo-grid">
         {items.map((g) => {
           const picked = sel.has(g.id);
           return (
             <button
               key={g.id}
+              aria-pressed={sel.on ? picked : undefined}
               onClick={() => (sel.on ? sel.toggle(g.id) : setEditing(g))}
-              className={`relative aspect-square overflow-hidden rounded-xl border bg-mist text-left ${
+              className={`card relative flex flex-col overflow-hidden text-left ${
                 picked
                   ? "border-brand-dark ring-2 ring-brand-dark"
                   : "border-ink/10"
@@ -389,7 +361,7 @@ export default function Gallery({ notify }) {
                 src={g.src}
                 alt={g.title || cap(L.one)}
                 loading="lazy"
-                className="h-full w-full object-contain"
+                className="aspect-square w-full bg-mist object-contain"
               />
               {sel.on && (
                 <span className="absolute left-1.5 top-1.5">
@@ -401,11 +373,13 @@ export default function Gallery({ notify }) {
                   {g.images.length} photos
                 </span>
               )}
-              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 to-transparent px-2 pb-1.5 pt-6 text-xs font-semibold text-white">
+              <span className="w-full p-2.5 text-sm font-bold">
                 <span className="block truncate">{g.title || "No title"}</span>
-                {useCats && !galleryCategories.includes(g.category) && (
-                  <span className="block truncate text-white/80">
-                    No category
+                {useCats && (
+                  <span className="block truncate text-xs font-medium text-ink/75">
+                    {galleryCategories.includes(g.category)
+                      ? g.category
+                      : "No category"}
                   </span>
                 )}
               </span>
@@ -460,7 +434,7 @@ export default function Gallery({ notify }) {
                 <img
                   src={g.src}
                   alt=""
-                  className="h-full w-full object-contain"
+                  className="aspect-square w-full bg-mist object-contain"
                 />
               </div>
               <p className="min-w-0 flex-1 truncate text-[15px] font-semibold">
