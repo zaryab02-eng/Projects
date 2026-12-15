@@ -59,9 +59,9 @@ export default function UrgencyMemberGroups({
                 <span className="text-xs text-ink-500 font-mono">
                   {groups[bucket].length}
                 </span>
-                <div className="h-px flex-1 bg-ink-800" />
+                <div className="h-px flex-1 bg-ink-700" />
               </div>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
                 {groups[bucket].map((m) => (
                   <MemberCard
                     key={m.id}

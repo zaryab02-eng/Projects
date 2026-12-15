@@ -6,38 +6,40 @@
   :root {
     color-scheme: dark;
     --ink-950: 0 0 0;
-    --ink-900: 10 10 12;
-    --ink-800: 28 28 30;
-    --ink-700: 44 44 46;
-    --ink-600: 62 62 66;
-    --ink-500: 142 142 147;
+    --ink-900: 15 16 19;
+    --ink-800: 26 28 32;
+    --ink-700: 46 49 55;
+    --ink-600: 69 73 81;
+    --ink-500: 159 164 175;
     --ink-300: 174 174 178;
     --ink-200: 209 209 214;
     --ink-100: 235 235 240;
     --ink-50: 245 245 247;
     --copper-400: 255 149 77;
     --steel-300: 143 180 199;
+    --critical: 255 128 116;
     --ok: 76 195 138;
     --warn: 240 180 41;
-    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-card: 0 3px 10px rgb(0 0 0 / .14);
   }
 
   html.light {
     color-scheme: light;
     --ink-950: 255 255 255;
-    --ink-900: 245 245 247;
+    --ink-900: 244 246 249;
     --ink-800: 255 255 255;
     --ink-700: 232 232 237;
     --ink-600: 210 210 215;
-    --ink-500: 115 115 120;
+    --ink-500: 94 101 114;
     --ink-300: 99 99 102;
     --ink-200: 72 72 74;
-    --ink-100: 44 44 46;
+    --ink-100: 46 49 55;
     --ink-50: 29 29 31;
-    --copper-400: 214 82 12;
+    --copper-400: 175 62 9;
     --steel-300: 57 102 130;
+    --critical: 176 42 35;
     --ok: 27 127 84;
-    --warn: 176 112 0;
+    --warn: 149 90 0;
     --shadow-card:
       0 1px 2px rgba(16, 16, 20, 0.04), 0 8px 24px -8px rgba(16, 16, 20, 0.08);
   }
@@ -48,6 +50,7 @@
   }
   body {
     @apply bg-ink-900 text-ink-50 font-body antialiased;
+    overflow-wrap: anywhere;
     text-rendering: optimizeLegibility;
   }
   h1,
@@ -70,6 +73,7 @@
     *,
     *::before,
     *::after {
+      animation-iteration-count: 1 !important;
       animation-duration: 0.001ms !important;
       transition-duration: 0.001ms !important;
     }
@@ -88,6 +92,30 @@
 }
 
 @layer components {
+  .section-title {
+    @apply text-base font-semibold tracking-tight text-ink-100;
+  }
+  .field-label {
+    @apply block text-[13px] font-medium text-ink-200 mb-2;
+  }
+  .field {
+    @apply w-full min-w-0 h-12 rounded-xl bg-ink-900/60 border text-base text-ink-50 transition outline-none focus:border-copper-500 focus:ring-4 focus:ring-copper-500/15;
+  }
+  .form-error {
+    @apply block mt-2 text-[13px] font-medium text-vitality-critical;
+  }
+  main {
+    animation: reveal .2s ease-out;
+  }
+  @keyframes reveal {
+    from { opacity: 0; }
+  }
+  @media (max-width: 1023px) {
+    html { scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+  }
+  html:has([aria-modal="true"]) { overflow: hidden; }
+  textarea { font-size: 1rem; }
+
   .select-chevron {
     appearance: none;
     -webkit-appearance: none;

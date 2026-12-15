@@ -80,7 +80,7 @@ export default function MemberForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <section>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-500 mb-3">
+        <h3 className="section-title mb-4">
           Personal Information
         </h3>
         <div className="mb-4">
@@ -156,7 +156,7 @@ export default function MemberForm({
       </section>
 
       <section className="pt-5 border-t border-ink-700/60">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-500 mb-3">
+        <h3 className="section-title mb-4">
           Membership Details
         </h3>
         <div className="grid sm:grid-cols-2 gap-4">
@@ -180,7 +180,7 @@ export default function MemberForm({
           />
         </div>
         {selectedPlan && (
-          <p className="mt-2 text-xs text-ink-500">
+          <p className="mt-4 bg-copper-500/10 p-3 rounded-xl text-sm text-ink-200">
             Fee for this plan:{" "}
             <span className="text-ink-100 font-semibold font-mono">
               ₹{selectedPlan.fee}
@@ -190,7 +190,7 @@ export default function MemberForm({
       </section>
 
       <section className="pt-5 border-t border-ink-700/60">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-500 mb-3">
+        <h3 className="section-title mb-4">
           Documents (optional)
         </h3>
         <MemberDocuments
@@ -201,7 +201,7 @@ export default function MemberForm({
       </section>
 
       <section className="pt-5 border-t border-ink-700/60">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-500 mb-3">
+        <h3 className="section-title mb-4">
           Notes
         </h3>
         <textarea
@@ -209,7 +209,7 @@ export default function MemberForm({
           value={values.notes}
           onChange={handleChange("notes")}
           placeholder="Optional"
-          className="w-full bg-ink-900 border border-ink-600 rounded-lg px-3.5 py-2.5 text-sm text-ink-50 placeholder:text-ink-500 focus:border-copper-500 focus:ring-1 focus:ring-copper-500 outline-none"
+          className="w-full bg-ink-900 border border-ink-600 rounded-xl px-3.5 py-2.5 text-base text-ink-50 placeholder:text-ink-500 focus:border-copper-500 focus:ring-1 focus:ring-copper-500 outline-none"
         />
       </section>
 

@@ -10,8 +10,8 @@ function formatMemberCount(count) {
 
 export default function GymRankCard({ gym, rank }) {
   return (
-    <Card className="p-5 flex items-center gap-4 hover:border-copper-500/40 transition-colors">
-      <div className="h-11 w-11 rounded-full bg-ink-900 border border-ink-700 flex items-center justify-center font-mono font-semibold text-copper-400 shrink-0">
+    <Card className="p-4 sm:p-5 flex items-center gap-3 sm:gap-5">
+      <div className={`h-11 w-11 rounded-2xl flex items-center justify-center font-mono font-semibold shrink-0 ${rank === 1 ? "bg-copper-600 text-white" : rank <= 3 ? "bg-copper-500/10 text-copper-400" : "bg-ink-900 text-ink-300"}`}>
         #{rank}
       </div>
       <div className="flex-1 min-w-0">
@@ -25,7 +25,7 @@ export default function GymRankCard({ gym, rank }) {
         <p className="font-mono text-xl font-semibold text-copper-400">
           {formatMemberCount(gym.activeMemberCount)}
         </p>
-        <p className="text-[11px] text-ink-500 uppercase">Active</p>
+        <p className="text-xs text-ink-500">Active</p>
       </div>
     </Card>
   );

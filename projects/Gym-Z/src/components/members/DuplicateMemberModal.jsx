@@ -35,24 +35,24 @@ export default function DuplicateMemberModal({
 
         <div className="grid grid-cols-2 gap-3 text-sm">
           <div className="bg-ink-900 rounded-lg p-3">
-            <p className="text-xs text-ink-500 uppercase mb-1">Current Plan</p>
+            <p className="text-xs text-ink-500 font-medium mb-1">Current Plan</p>
             <p className="font-semibold">{member.planName}</p>
           </div>
           <div className="bg-ink-900 rounded-lg p-3">
-            <p className="text-xs text-ink-500 uppercase mb-1">Expiry Date</p>
+            <p className="text-xs text-ink-500 font-medium mb-1">Expiry Date</p>
             <p className="font-semibold">
               {formatDisplayDate(member.expiryDate)}
             </p>
           </div>
           <div className="bg-ink-900 rounded-lg p-3 col-span-2">
-            <p className="text-xs text-ink-500 uppercase mb-1">Lifetime Paid</p>
+            <p className="text-xs text-ink-500 font-medium mb-1">Lifetime Paid</p>
             <p className="font-semibold font-mono">
               ₹{member.lifetimeAmountPaid || 0}
             </p>
           </div>
         </div>
 
-        <div className="flex gap-2 pt-2">
+        <div className="flex flex-col sm:flex-row gap-2 pt-2">
           <Link to={`/members/${member.id}`} className="flex-1">
             <Button variant="ghost" className="w-full">
               View Full History

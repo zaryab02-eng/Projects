@@ -42,7 +42,7 @@ export default function ImageViewer({
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="h-9 w-9 rounded-full bg-white/15 text-white flex items-center justify-center"
+          className="h-11 w-11 rounded-full bg-white/15 text-white flex items-center justify-center"
         >
           <Icon name="x" size={18} strokeWidth={2.2} />
         </button>
@@ -73,7 +73,7 @@ export default function ImageViewer({
               key={a.label}
               type="button"
               onClick={a.onClick}
-              className={`flex-1 h-11 rounded-full text-white text-[15px] font-semibold flex items-center justify-center gap-2 ${
+              className={`flex-1 min-h-11 py-2 rounded-full text-white text-[15px] font-semibold flex items-center justify-center gap-2 ${
                 a.danger ? "bg-red-500/90" : "bg-white/15"
               }`}
             >

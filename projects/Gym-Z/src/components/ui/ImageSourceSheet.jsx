@@ -5,7 +5,7 @@ import Modal from "./Modal.jsx";
 import Icon from "./Icon.jsx";
 
 const rowClass =
-  "w-full flex items-center gap-3 p-3 rounded-2xl bg-ink-900 hover:bg-ink-700/60 text-left transition-colors";
+  "w-full flex items-center gap-3 p-3 rounded-2xl border border-ink-700 bg-ink-900 hover:bg-ink-700/60 text-left transition-colors";
 
 export default function ImageSourceSheet({
   open,

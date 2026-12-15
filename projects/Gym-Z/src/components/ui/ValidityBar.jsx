@@ -11,18 +11,18 @@ export default function ValidityBar({
     <div className="w-full">
       <div className="h-1.5 w-full rounded-full bg-ink-700 overflow-hidden">
         <div
-          className="h-full rounded-full transition-all duration-700 ease-out"
+          className="h-full rounded-full transition-all duration-300 ease-out"
           style={{ width: `${percent}%`, backgroundColor: hex }}
         />
       </div>
       {showLabel && (
         <div className="flex justify-between mt-1.5">
-          <span className="text-[11px] font-medium text-ink-500 font-mono">
+          <span className="text-xs font-medium text-ink-500 font-mono">
             {percent}% remaining
           </span>
           <span
-            className="text-[11px] font-semibold font-mono"
-            style={{ color: hex }}
+            className="text-xs font-semibold font-mono"
+            style={{ color: `color-mix(in srgb, ${hex} 55%, rgb(var(--ink-50)))` }}
           >
             {label}
           </span>

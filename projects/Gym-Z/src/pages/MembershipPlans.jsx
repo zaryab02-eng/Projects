@@ -1,9 +1,10 @@
+import Icon from "../components/ui/Icon.jsx";
 import { useEffect, useState } from 'react'
 import AppShell from '../components/layout/AppShell.jsx'
 import PlanCard from '../components/plans/PlanCard.jsx'
 import PlanFormModal from '../components/plans/PlanFormModal.jsx'
 import Button from '../components/ui/Button.jsx'
-import Spinner from '../components/ui/Spinner.jsx'
+import LoadingRows from '../components/ui/LoadingRows.jsx'
 import Card from '../components/ui/Card.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { subscribeToPlans, addPlan, updatePlan, deletePlan } from '../firebase/firestore.js'
@@ -40,19 +41,20 @@ export default function MembershipPlans() {
 
   return (
     <AppShell>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between flex-wrap gap-3 mb-6">
         <h1 className="font-display text-2xl sm:text-3xl">Membership Plans</h1>
-        <Button size="sm" onClick={() => { setEditingPlan(null); setModalOpen(true) }}>+ New Plan</Button>
+        <Button size="sm" onClick={() => { setEditingPlan(null); setModalOpen(true) }}><Icon name="plus" size={16} />New Plan</Button>
       </div>
 
       {!plans ? (
-        <div className="flex justify-center py-20"><Spinner size="lg" /></div>
+        <LoadingRows />
       ) : plans.length === 0 ? (
-        <Card className="p-10 text-center text-ink-500 text-sm">
-          No plans yet. Create your first membership plan — e.g. "30 Days" at ₹700.
+        <Card className="px-5 py-12 text-center text-ink-500 text-sm">
+          <Icon name="card" size={32} className="mx-auto text-copper-400 mb-3" />
+          <p className="section-title mb-1">No plans yet</p>Choose New Plan to set a duration and fee.
         </Card>
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
           {plans.map((p) => (
             <PlanCard key={p.id} plan={p} onEdit={(plan) => { setEditingPlan(plan); setModalOpen(true) }} onDelete={handleDelete} />
           ))}

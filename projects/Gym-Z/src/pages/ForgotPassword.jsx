@@ -33,7 +33,7 @@ export default function ForgotPassword() {
       <main className="flex-1 flex items-center justify-center px-4 py-10">
         <Card className="w-full max-w-sm p-6 sm:p-8">
           <h1 className="font-display text-2xl mb-1">Reset password</h1>
-          <p className="text-ink-500 text-sm mb-6">We'll email you a link to reset it.</p>
+          <p className="text-ink-500 text-sm mb-6">We&apos;ll email you a link to reset it.</p>
           {sent ? (
             <p className="text-sm text-vitality-full bg-vitality-full/10 border border-vitality-full/30 rounded-lg p-3">
               Reset link sent to {email}. Check your inbox.

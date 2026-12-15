@@ -3,7 +3,7 @@ export default function Avatar({
   member,
   size = 44,
   className = "",
-  fallbackClassName = "bg-gradient-to-br from-copper-400 to-copper-600 text-white",
+  fallbackClassName = "bg-copper-600 text-white",
   fallbackStyle,
 }) {
   const initial = member?.fullName?.trim()?.[0]?.toUpperCase() || "?";

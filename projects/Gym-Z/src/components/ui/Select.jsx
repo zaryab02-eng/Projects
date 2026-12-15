@@ -7,15 +7,16 @@ export default function Select({
   ...props
 }) {
   return (
-    <label className="block">
+    <label className="block min-w-0">
       {label && (
-        <span className="block text-[13px] font-medium text-ink-300 mb-1.5">
+        <span className="field-label">
           {label}
           {required && <span className="text-copper-400"> *</span>}
         </span>
       )}
       <select
-        className={`select-chevron w-full h-11 bg-ink-900 border ${error ? "border-vitality-critical" : "border-ink-600"} rounded-xl pl-3.5 text-[15px] text-ink-50 focus:border-copper-500 focus:ring-4 focus:ring-copper-500/15 outline-none transition ${className}`}
+        className={`select-chevron field ${error ? "border-vitality-critical" : "border-ink-600"} pl-3.5 ${className}`}
+        aria-invalid={!!error}
         {...props}
       >
         {options.map((opt) => (
@@ -25,7 +26,7 @@ export default function Select({
         ))}
       </select>
       {error && (
-        <span className="block mt-1.5 text-xs text-vitality-critical">
+        <span className="form-error" role="alert">
           {error}
         </span>
       )}

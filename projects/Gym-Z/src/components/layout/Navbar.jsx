@@ -72,15 +72,15 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="sticky top-0 z-40 bg-ink-900 border-b border-ink-700/60">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+    <nav className="sticky top-0 z-40 bg-ink-800 border-b border-ink-700/60">
+      <div className="w-full mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
         <Link
           to={gym ? "/dashboard" : isPublicPage ? "/" : "/login"}
           className="flex items-center gap-2.5 min-w-0"
         >
           {showGymActions ? (
             <>
-              <span className="h-8 w-8 rounded-[10px] bg-gradient-to-br from-copper-400 to-copper-600 text-white text-sm font-bold flex items-center justify-center shrink-0">
+              <span className="h-8 w-8 rounded-[10px] bg-copper-600 text-white text-sm font-bold flex items-center justify-center shrink-0">
                 {gym.gymName?.trim()?.[0]?.toUpperCase() || "G"}
               </span>
               <span className="font-semibold text-[17px] tracking-tight truncate max-w-[180px] sm:max-w-xs">
@@ -101,7 +101,7 @@ export default function Navbar() {
           )}
         </Link>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 shrink-0">
           {showBack ? (
             <button
               onClick={() => navigate(-1)}
@@ -113,9 +113,9 @@ export default function Navbar() {
           ) : !showGymActions ? (
             <Link
               to="/rankings"
-              className="text-sm font-medium text-copper-400 px-3 h-10 inline-flex items-center"
+              className="text-sm font-medium text-ink-100 px-3 h-10 inline-flex gap-2 items-center hover:text-copper-400"
             >
-              Rankings
+              <Icon name="trophy" size={17} /> Rankings
             </Link>
           ) : null}
 

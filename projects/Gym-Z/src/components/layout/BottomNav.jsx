@@ -31,7 +31,8 @@ function Tab({ tab, pathname }) {
   return (
     <Link
       to={tab.to}
-      className={`flex flex-col items-center gap-1 pt-2.5 pb-1.5 text-[10px] font-semibold transition-colors ${
+      aria-current={active ? "page" : undefined}
+      className={`flex flex-col items-center gap-1 pt-2.5 pb-2.5 text-[11px] font-semibold transition-colors ${
         active ? "text-copper-400" : "text-ink-500"
       }`}
     >
@@ -44,16 +45,16 @@ function Tab({ tab, pathname }) {
 export default function BottomNav() {
   const { pathname } = useLocation();
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-ink-900 border-t border-ink-700/60 pb-[env(safe-area-inset-bottom)]">
+    <nav className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-ink-800 shadow-[0_-4px_18px_rgb(0_0_0/0.06)] border-t border-ink-700/60 pb-[env(safe-area-inset-bottom)]">
       <div className="grid grid-cols-5 items-end max-w-lg mx-auto">
         {LEFT.map((t) => (
           <Tab key={t.to} tab={t} pathname={pathname} />
         ))}
-        <div className="flex justify-center">
+        <div className="flex self-start justify-center">
           <Link
             to="/members/add"
             aria-label="Add member"
-            className="-mt-5 h-14 w-14 rounded-full bg-copper-500 text-white flex items-center justify-center ring-4 ring-ink-900 shadow-[0_8px_20px_-6px_rgba(232,93,18,0.65)] active:scale-95 transition-transform"
+            className="-mt-5 h-14 w-14 rounded-full bg-copper-500 text-white flex items-center justify-center ring-4 ring-ink-800 shadow-card active:scale-95 transition-transform"
           >
             <Icon name="plus" size={26} strokeWidth={2.4} />
           </Link>

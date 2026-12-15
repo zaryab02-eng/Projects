@@ -22,13 +22,13 @@ export default function MemberCard({ member, showRemind = false }) {
 
   return (
     <Link to={`/members/${member.id}`} className="block group">
-      <Card className="p-4 hover:border-ink-600 active:scale-[0.99] transition-all duration-200">
+      <Card className="p-3.5 sm:p-4 hover:border-ink-600 active:scale-[0.99] transition-all duration-200">
         <div className="flex items-center gap-3">
           <Avatar
             member={member}
             size={44}
             fallbackClassName=""
-            fallbackStyle={{ backgroundColor: `${hex}26`, color: hex }}
+            fallbackStyle={{ backgroundColor: `${hex}26`, color: `color-mix(in srgb, ${hex} 55%, rgb(var(--ink-50)))` }}
           />
           <div className="min-w-0 flex-1">
             <p className="font-semibold text-[15px] truncate">
@@ -53,9 +53,9 @@ export default function MemberCard({ member, showRemind = false }) {
           />
         </div>
 
-        <div className="flex items-center justify-between gap-3 mt-3.5 min-h-[36px]">
+        <div className="flex items-center justify-between gap-2 flex-wrap mt-3 min-h-[36px]">
           <div className="min-w-0 flex items-center gap-2">
-            <span className="text-xs text-ink-500 truncate">
+            <span className="text-[13px] font-medium text-ink-300 truncate">
               {member.planName}
             </span>
             {member.blacklisted && (

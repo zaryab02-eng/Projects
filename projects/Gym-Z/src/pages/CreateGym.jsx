@@ -1,3 +1,4 @@
+import Icon from "../components/ui/Icon.jsx";
 // Gym onboarding: logged-in owner fills in gym details and creates the
 // Firestore workspace. Sign-in happens on /login first.
 import { useEffect, useState } from "react";
@@ -69,13 +70,16 @@ export default function CreateGym() {
   return (
     <div className="min-h-screen flex flex-col bg-ink-900">
       <Navbar />
-      <main className="flex-1 flex items-center justify-center px-4 py-10">
-        <Card className="w-full max-w-md p-6 sm:p-8">
-          <h1 className="font-display text-2xl mb-1">Set up your gym</h1>
+      <main className="flex-1 flex items-center justify-center px-4 py-6 sm:py-10">
+        <Card className="w-full max-w-lg p-6 sm:p-8">
+          <div className="inline-flex p-3 rounded-2xl bg-copper-500/10 text-copper-400 mb-5">
+            <Icon name="home" size={26} />
+          </div>
+          <h1 className="text-[26px] mb-1">Set up your gym</h1>
           <p className="text-ink-500 text-sm mb-6">
             Signed in as {user?.email}. Tell us about your gym to get started.
           </p>
-          <form onSubmit={handleCreateGym} className="space-y-4">
+          <form onSubmit={handleCreateGym} className="space-y-5">
             <Input
               label="Gym Name"
               required
@@ -115,7 +119,7 @@ export default function CreateGym() {
               onChange={handleField("shortAddress")}
             />
             {error && (
-              <p className="text-xs text-vitality-critical">{error}</p>
+              <p className="form-error bg-vitality-critical/10 rounded-xl p-3" role="alert">{error}</p>
             )}
             <Button type="submit" loading={loading} className="w-full">
               Create Gym &amp; Open Dashboard

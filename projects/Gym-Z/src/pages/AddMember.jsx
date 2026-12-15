@@ -103,7 +103,7 @@ export default function AddMember() {
           You need at least one membership plan before adding members.
         </Card>
       ) : (
-        <Card className="p-5 sm:p-6 max-w-2xl">
+        <Card className="p-4 sm:p-7 max-w-3xl">
           <MemberForm
             plans={plans}
             onSubmit={handleSubmit}

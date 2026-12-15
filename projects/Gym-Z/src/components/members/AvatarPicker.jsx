@@ -48,7 +48,7 @@ export default function AvatarPicker({
           type="button"
           onClick={() => setSheetOpen(true)}
           aria-label="Change photo"
-          className="absolute -bottom-0.5 -right-0.5 h-7 w-7 rounded-full bg-ink-700 border-2 border-ink-800 text-ink-100 flex items-center justify-center"
+          className="absolute -bottom-0.5 -right-0.5 h-8 w-8 rounded-full bg-ink-700 border-2 border-ink-800 text-ink-100 flex items-center justify-center"
         >
           <Icon name="camera" size={14} />
         </button>
@@ -57,7 +57,7 @@ export default function AvatarPicker({
         <button
           type="button"
           onClick={() => setSheetOpen(true)}
-          className="text-sm font-medium text-copper-400"
+          className="min-h-11 text-sm font-medium text-copper-400"
         >
           {hasPhoto ? "Change photo" : "Add photo (optional)"}
         </button>

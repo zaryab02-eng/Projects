@@ -40,7 +40,7 @@ export default {
           fair: "#8FBF4E",
           warn: v("warn"),
           soon: "#DE8A3A",
-          critical: "#E0422F",
+          critical: v("critical"),
           expired: "#5B616E",
         },
       },
@@ -74,7 +74,7 @@ export default {
         ],
       },
       borderRadius: {
-        xl2: "1.25rem",
+        xl2: "1.125rem",
       },
       boxShadow: {
         card: "var(--shadow-card)",
@@ -83,7 +83,7 @@ export default {
       },
       keyframes: {
         "fade-up": {
-          "0%": { opacity: 0, transform: "translateY(8px)" },
+          "0%": { opacity: 0, transform: "translateY(5px)" },
           "100%": { opacity: 1, transform: "translateY(0)" },
         },
         "sheet-up": {
@@ -96,8 +96,8 @@ export default {
         },
       },
       animation: {
-        "fade-up": "fade-up 0.35s cubic-bezier(0.22,1,0.36,1) both",
-        "sheet-up": "sheet-up 0.34s cubic-bezier(0.32,0.72,0,1) both",
+        "fade-up": "fade-up 0.22s cubic-bezier(0.22,1,0.36,1) backwards",
+        "sheet-up": "sheet-up 0.25s cubic-bezier(0.32,0.72,0,1) backwards",
         shimmer: "shimmer 1.6s linear infinite",
       },
     },

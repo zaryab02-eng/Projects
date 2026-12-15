@@ -57,7 +57,7 @@ export default function OfflineBanner() {
   return (
     <div
       role="status"
-      className={`text-center text-xs font-medium px-4 py-2 ${tone}`}
+      className={`text-center text-[13px] font-medium px-4 py-2.5 animate-fade-up ${tone}`}
     >
       {text}
     </div>

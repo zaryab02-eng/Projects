@@ -154,7 +154,7 @@ export default function EditMemberModal({
           placeholder="Optional · 12 digits"
         />
         <div>
-          <label className="block text-[13px] font-medium text-ink-300 mb-1.5">
+          <label className="field-label">
             Notes
           </label>
           <textarea
@@ -162,7 +162,7 @@ export default function EditMemberModal({
             value={values.notes}
             onChange={handleChange("notes")}
             placeholder="Optional"
-            className="w-full bg-ink-900 border border-ink-600 rounded-lg px-3.5 py-2.5 text-sm text-ink-50 placeholder:text-ink-500 focus:border-copper-500 focus:ring-1 focus:ring-copper-500 outline-none"
+            className="w-full bg-ink-900 border border-ink-600 rounded-xl px-3.5 py-2.5 text-base text-ink-50 placeholder:text-ink-500 focus:border-copper-500 focus:ring-1 focus:ring-copper-500 outline-none"
           />
         </div>
       </div>

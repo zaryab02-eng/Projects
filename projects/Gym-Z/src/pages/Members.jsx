@@ -8,7 +8,7 @@ import MemberListItem from "../components/members/MemberListItem.jsx";
 import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
 import Icon from "../components/ui/Icon.jsx";
-import Spinner from "../components/ui/Spinner.jsx";
+import LoadingRows from "../components/ui/LoadingRows.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { subscribeToMembers } from "../firebase/firestore.js";
 import {
@@ -119,12 +119,12 @@ export default function Members() {
 
   return (
     <AppShell>
-      <div className="flex items-end justify-between mb-6 gap-3">
+      <div className="flex items-center justify-between flex-wrap mb-5 gap-2">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">
             Members
           </h1>
-          <p className="text-sm text-ink-500 mt-1">
+          <p className="text-[13px] font-medium text-ink-300 mt-1">
             {members
               ? `${filtered.length} ${filtered.length === 1 ? "member" : "members"}`
               : "Loading…"}
@@ -152,7 +152,7 @@ export default function Members() {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 mb-3">
+      <div className="grid sm:grid-cols-[1fr_auto] gap-2 mb-4">
         <div className="relative flex-1 min-w-0">
           <Icon
             name="search"
@@ -161,17 +161,18 @@ export default function Members() {
           />
           <input
             type="search"
+            aria-label="Search name or phone"
             placeholder="Search name or phone"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full h-11 rounded-xl bg-ink-800 border border-ink-700/60 pl-10 pr-4 text-[15px] placeholder:text-ink-500 outline-none focus:border-copper-500 focus:ring-4 focus:ring-copper-500/15 transition"
+            className="w-full h-11 rounded-xl bg-ink-800 border border-ink-600 pl-10 pr-4 text-base placeholder:text-ink-500 outline-none focus:border-copper-500 focus:ring-4 focus:ring-copper-500/15 transition"
           />
         </div>
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
           aria-label="Sort members"
-          className="select-chevron shrink-0 h-11 rounded-xl bg-ink-800 border border-ink-700/60 pl-3.5 text-[13px] font-medium text-ink-50 outline-none focus:border-copper-500 focus:ring-4 focus:ring-copper-500/15 transition"
+          className="select-chevron shrink-0 h-11 rounded-xl bg-ink-800 border border-ink-600 pl-3.5 text-[13px] font-medium text-ink-50 outline-none focus:border-copper-500 focus:ring-4 focus:ring-copper-500/15 transition"
         >
           {SORT_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -186,12 +187,13 @@ export default function Members() {
           const active = (filter || "") === chip.key;
           return (
             <button
+              aria-pressed={active}
               key={chip.key || "all"}
               onClick={() => setFilter(chip.key)}
-              className={`shrink-0 h-9 px-4 rounded-full text-[13px] font-semibold transition-colors ${
+              className={`shrink-0 h-10 px-4 rounded-full text-[13px] font-semibold transition-colors ${
                 active
-                  ? "bg-ink-50 text-ink-900"
-                  : "bg-ink-800 border border-ink-700/60 text-ink-300 hover:text-ink-50"
+                  ? "bg-copper-600 text-white"
+                  : "bg-ink-800 border border-ink-600 text-ink-300 hover:text-ink-50"
               }`}
             >
               {chip.label}
@@ -201,16 +203,14 @@ export default function Members() {
       </div>
 
       {!members ? (
-        <div className="flex justify-center py-20">
-          <Spinner size="lg" />
-        </div>
+        <LoadingRows />
       ) : filtered.length === 0 ? (
         <Card className="py-16 px-6 text-center">
           <div className="h-12 w-12 rounded-full bg-ink-700 text-ink-500 flex items-center justify-center mx-auto mb-3">
             <Icon name="users" size={22} />
           </div>
           <p className="font-semibold">No members found</p>
-          <p className="text-sm text-ink-500 mt-1">
+          <p className="text-[13px] font-medium text-ink-300 mt-1">
             Try a different search or filter.
           </p>
         </Card>

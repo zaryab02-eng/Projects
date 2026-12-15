@@ -4,7 +4,7 @@ import AppShell from "../components/layout/AppShell.jsx";
 import StatCard from "../components/dashboard/StatCard.jsx";
 import ExpiryAttentionList from "../components/dashboard/ExpiryAttentionList.jsx";
 import Icon from "../components/ui/Icon.jsx";
-import Spinner from "../components/ui/Spinner.jsx";
+import LoadingRows from "../components/ui/LoadingRows.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { subscribeToMembers } from "../firebase/firestore.js";
 import { daysUntil } from "../utils/dateUtils.js";
@@ -55,20 +55,18 @@ export default function Dashboard() {
 
   return (
     <AppShell>
-      <div className="mb-7 sm:mb-9">
-        <p className="text-sm font-medium text-ink-500">{today}</p>
+      <div className="mb-6 sm:mb-8 sm:grid sm:grid-cols-[1fr_auto] items-center">
+        <p className="sm:col-start-2 sm:row-span-2 flex items-center gap-2 text-[13px] font-medium text-ink-300"><Icon name="clock" size={16} />{today}</p>
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mt-1">
           Welcome back{gym?.ownerName ? `, ${gym.ownerName.split(" ")[0]}` : ""}
         </h1>
-        <p className="text-ink-500 text-[15px] mt-1.5">
+        <p className="text-ink-300 text-sm mt-1.5">
           {gym?.gymName} · {gym?.city}, {gym?.state}
         </p>
       </div>
 
       {!members ? (
-        <div className="flex justify-center py-20">
-          <Spinner size="lg" />
-        </div>
+        <LoadingRows />
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3 mb-4">
@@ -83,7 +81,7 @@ export default function Dashboard() {
             <StatCard
               label="Active"
               value={stats.active}
-              tone="copper"
+              tone="active"
               icon="check"
               onClick={() => navigate("/members?filter=active")}
             />
@@ -121,9 +119,9 @@ export default function Dashboard() {
             </button>
           )}
 
-          <div className="flex items-center justify-between mt-6 mb-4">
+          <div className="flex items-center justify-between flex-wrap gap-2 mt-8 mb-5">
             <div className="flex items-center gap-2.5">
-              <h2 className="text-xl font-semibold tracking-tight">
+              <h2 className="text-lg sm:text-xl font-semibold tracking-tight">
                 Needs Attention
               </h2>
               {attentionCount > 0 && (

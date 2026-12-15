@@ -21,23 +21,23 @@ export default function MemberListItem({ member }) {
   return (
     <Link
       to={`/members/${member.id}`}
-      className="flex items-center gap-3.5 px-4 py-3.5 hover:bg-ink-700/40 active:bg-ink-700/60 transition-colors"
+      className="flex items-center gap-2.5 sm:gap-4 px-3 sm:px-5 py-3.5 hover:bg-ink-700/40 active:bg-ink-700/60 transition-colors"
     >
       <Avatar
         member={member}
         size={44}
-        fallbackClassName="bg-gradient-to-br from-copper-400/25 to-copper-600/25 text-copper-400"
+        fallbackClassName="bg-copper-500/10 text-copper-400"
       />
 
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <p className="font-semibold text-[15px] truncate">
             {member.fullName}
           </p>
           {member.blacklisted && <Badge variant="critical">Blacklisted</Badge>}
           {member.frozen && <Badge variant="steel">Frozen</Badge>}
         </div>
-        <p className="text-xs text-ink-500 mt-0.5 truncate">
+        <p className="text-[13px] text-ink-500 mt-1 truncate">
           <span className="font-mono">{member.phone}</span> · {member.planName}
           <span className="hidden sm:inline">
             {" "}
@@ -47,7 +47,7 @@ export default function MemberListItem({ member }) {
       </div>
 
       <span
-        className={`shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full font-mono ${pill}`}
+        className={`shrink-0 text-xs font-semibold px-2.5 py-1 rounded-full font-mono ${pill}`}
       >
         {remaining >= 0 ? `${remaining}d left` : `${-remaining}d overdue`}
       </span>

@@ -44,7 +44,7 @@ export default function ImageCropSheet({
   const frame = useMemo(() => {
     if (!source) return null;
     if (preset === "avatar") return { w: 260, h: 260 };
-    const maxW = 320;
+    const maxW = Math.min(320, document.documentElement.clientWidth - 36);
     const maxH = 360;
     const ar = source.width / source.height;
     let w = maxW;

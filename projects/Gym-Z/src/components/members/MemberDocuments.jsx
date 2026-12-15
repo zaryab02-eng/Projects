@@ -74,7 +74,7 @@ export default function MemberDocuments({ documents = [], onSave, onDelete }) {
               key={slot.id}
               type="button"
               onClick={() => startPick(slot)}
-              className="aspect-[4/3] rounded-2xl border-2 border-dashed border-ink-600 text-ink-500 hover:text-ink-300 hover:border-ink-500 flex flex-col items-center justify-center gap-1.5 transition-colors"
+              className="aspect-[4/3] rounded-2xl border-2 border-dashed border-ink-600 bg-ink-900/50 text-ink-300 hover:text-copper-400 hover:border-copper-400 flex flex-col items-center justify-center gap-1.5 transition-colors"
             >
               <Icon name="camera" size={22} />
               <span className="text-xs font-semibold">Add {slot.fallback}</span>
@@ -107,7 +107,7 @@ export default function MemberDocuments({ documents = [], onSave, onDelete }) {
             onChange={(e) => setLabel(e.target.value)}
             maxLength={30}
             placeholder="e.g. Aadhaar, PAN, ID"
-            className="w-full h-11 rounded-xl bg-ink-800 border border-ink-700/60 px-3.5 text-[15px] placeholder:text-ink-500 outline-none focus:border-copper-500 focus:ring-4 focus:ring-copper-500/15 transition"
+            className="w-full h-11 rounded-xl bg-ink-800 border border-ink-700/60 px-3.5 text-base placeholder:text-ink-500 outline-none focus:border-copper-500 focus:ring-4 focus:ring-copper-500/15 transition"
           />
           <div className="flex flex-wrap gap-1.5">
             {QUICK_LABELS.map((q) => (
@@ -115,7 +115,7 @@ export default function MemberDocuments({ documents = [], onSave, onDelete }) {
                 key={q}
                 type="button"
                 onClick={() => setLabel(q)}
-                className="h-7 px-3 rounded-full text-xs font-semibold bg-ink-700 text-ink-300 hover:text-ink-50 transition-colors"
+                className="h-9 px-3 rounded-full text-xs font-semibold bg-ink-700 text-ink-300 hover:text-ink-50 transition-colors"
               >
                 {q}
               </button>

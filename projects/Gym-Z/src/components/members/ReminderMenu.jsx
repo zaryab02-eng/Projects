@@ -65,7 +65,7 @@ export default function ReminderMenu({
   };
 
   const rowClass =
-    "w-full flex items-center gap-3 p-3 rounded-2xl bg-ink-900 hover:bg-ink-700/60 text-left transition-colors disabled:opacity-40 disabled:cursor-not-allowed";
+    "w-full flex items-center gap-3 p-3 rounded-2xl border border-ink-700 bg-ink-900 hover:bg-ink-700/60 text-left transition-colors disabled:opacity-40 disabled:cursor-not-allowed";
 
   const Row = ({ icon, tint, title, sub, onClick }) => (
     <button className={rowClass} disabled={!number} onClick={onClick}>
@@ -96,7 +96,7 @@ export default function ReminderMenu({
           <span className="h-12 w-12 rounded-2xl bg-ink-700 text-ink-100 group-hover:bg-ink-600 group-active:scale-95 flex items-center justify-center transition-all">
             <Icon name="bell" size={22} />
           </span>
-          <span className="text-[11px] font-medium text-ink-300">Remind</span>
+          <span className="text-xs font-medium text-ink-200">Remind</span>
         </button>
       ) : (
         <Button
@@ -120,7 +120,7 @@ export default function ReminderMenu({
       {createPortal(
         <Modal open={open} onClose={() => setOpen(false)} title="Send Reminder">
           <div className="space-y-3">
-            <p className="text-[13px] text-ink-200 bg-ink-900 rounded-2xl p-4 leading-relaxed">
+            <p className="text-sm text-ink-200 bg-ink-900 rounded-2xl p-4 leading-relaxed">
               {message}
             </p>
 

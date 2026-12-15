@@ -55,7 +55,7 @@ export default function PlanFormModal({
         </>
       }
     >
-      <form id="plan-form" onSubmit={handleSubmit} className="space-y-4">
+      <form id="plan-form" onSubmit={handleSubmit} className="space-y-5">
         <Input
           label="Plan Name"
           required

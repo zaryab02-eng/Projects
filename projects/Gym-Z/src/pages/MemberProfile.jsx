@@ -264,11 +264,11 @@ export default function MemberProfile() {
         {/* Left column */}
         <div className="lg:col-span-3 space-y-5">
           {/* Identity + actions */}
-          <Card className="p-5 sm:p-6 relative">
+          <Card className="p-4 sm:p-6 relative">
             <button
               type="button"
               onClick={() => setEditOpen(true)}
-              className="absolute top-4 right-4 h-8 px-3.5 rounded-full bg-ink-700 hover:bg-ink-600 text-[13px] font-semibold text-ink-100 transition-colors"
+              className="absolute top-4 right-4 h-10 px-3.5 rounded-full bg-ink-700 hover:bg-ink-600 text-[13px] font-semibold text-ink-100 transition-colors"
             >
               Edit
             </button>
@@ -299,7 +299,7 @@ export default function MemberProfile() {
               </div>
             </div>
 
-            <div className="mt-6 pt-5 border-t border-ink-700/60 flex justify-center sm:justify-start items-start gap-3 sm:gap-6">
+            <div className="mt-6 pt-5 border-t border-ink-700/60 flex justify-evenly items-start">
               <ActionTile
                 icon="refresh"
                 label="Renew"
@@ -326,7 +326,7 @@ export default function MemberProfile() {
                   onClick={() => setMenuOpen((open) => !open)}
                 />
                 {menuOpen ? (
-                  <div className="absolute right-0 top-full mt-2 w-60 rounded-2xl border border-ink-700/60 bg-ink-800 shadow-sheet p-1.5 z-20 animate-fade-up">
+                  <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl border border-ink-700/60 bg-ink-800 shadow-sheet p-1.5 z-20 animate-fade-up">
                     <button
                       onClick={() => {
                         setMenuOpen(false);
@@ -424,7 +424,7 @@ export default function MemberProfile() {
               />
             )}
 
-            <div className="grid grid-cols-3 gap-4 mt-6 pt-5 border-t border-ink-700/60">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-6 pt-5 border-t border-ink-700/60">
               <Info
                 label="Joined"
                 value={formatDisplayDate(member.joiningDate)}
@@ -460,7 +460,7 @@ export default function MemberProfile() {
 
           {/* Personal info */}
           <Card className="p-5 sm:p-6">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-500 mb-4">
+            <h2 className="section-title mb-4">
               Personal Information
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-5">
@@ -497,7 +497,7 @@ export default function MemberProfile() {
 
           {/* Documents */}
           <Card className="p-5 sm:p-6">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-500 mb-4">
+            <h2 className="section-title mb-4">
               Documents
             </h2>
             <MemberDocuments
@@ -515,7 +515,7 @@ export default function MemberProfile() {
         {/* Right column: history */}
         <div className="lg:col-span-2 lg:sticky lg:top-20 space-y-5">
           <Card className="p-5 sm:p-6">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-500 mb-4">
+            <h2 className="section-title mb-4">
               Renewal History
             </h2>
             <RenewalHistory renewals={renewals} />
@@ -523,7 +523,7 @@ export default function MemberProfile() {
 
           {freezes.length > 0 && (
             <Card className="p-5 sm:p-6">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-500 mb-4">
+              <h2 className="section-title mb-4">
                 Freeze History
               </h2>
               <ul className="divide-y divide-ink-700/60 -my-3">
@@ -773,7 +773,7 @@ function ActionTile({ icon, label, onClick, primary = false }) {
       >
         <Icon name={icon} size={22} />
       </span>
-      <span className="text-[11px] font-medium text-ink-300 whitespace-nowrap">
+      <span className="text-xs font-medium text-ink-200 whitespace-nowrap">
         {label}
       </span>
     </button>

@@ -38,10 +38,10 @@ const LINKS = [
 export default function Sidebar() {
   const { pathname } = useLocation();
   return (
-    <aside className="hidden lg:flex flex-col w-64 shrink-0 sticky top-14 self-start h-[calc(100dvh-3.5rem)] border-r border-ink-700/60 py-6 px-4 gap-1.5">
+    <aside className="hidden lg:flex flex-col w-60 bg-ink-800 overflow-y-auto shrink-0 sticky top-14 self-start h-[calc(100dvh-3.5rem)] border-r border-ink-700/60 py-6 px-4 gap-1.5">
       <Link
         to="/members/add"
-        className="mb-4 inline-flex items-center justify-center gap-2 h-11 rounded-full bg-copper-500 hover:bg-copper-600 text-white text-sm font-semibold transition-colors active:scale-[0.98]"
+        className="mb-4 inline-flex items-center justify-center gap-2 min-h-11 rounded-full bg-copper-600 hover:bg-copper-700 text-white text-sm font-semibold transition-colors active:scale-[0.98]"
       >
         <Icon name="plus" size={18} strokeWidth={2.4} />
         Add Member
@@ -51,11 +51,12 @@ export default function Sidebar() {
         return (
           <Link
             key={link.to}
+            aria-current={active ? "page" : undefined}
             to={link.to}
-            className={`flex items-center gap-3 px-3.5 h-11 rounded-xl text-[14px] font-medium transition-colors ${
+            className={`flex items-center gap-3 px-3.5 min-h-11 rounded-xl text-[14px] font-medium transition-colors ${
               active
-                ? "bg-ink-800 text-ink-50 shadow-card border border-ink-700/60"
-                : "text-ink-300 hover:bg-ink-800/70 border border-transparent"
+                ? "bg-copper-500/10 text-copper-400 border border-copper-500/20"
+                : "text-ink-300 hover:bg-ink-700/70 border border-transparent"
             }`}
           >
             <Icon

@@ -1,7 +1,8 @@
+import Icon from "../components/ui/Icon.jsx";
 import { useEffect, useState } from "react";
 import AppShell from "../components/layout/AppShell.jsx";
 import BlacklistEntryCard from "../components/blacklist/BlacklistEntryCard.jsx";
-import Spinner from "../components/ui/Spinner.jsx";
+import LoadingRows from "../components/ui/LoadingRows.jsx";
 import Card from "../components/ui/Card.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import {
@@ -34,16 +35,15 @@ export default function Blacklist() {
     <AppShell>
       <h1 className="font-display text-2xl sm:text-3xl mb-6">Blacklist</h1>
       {!entries ? (
-        <div className="flex justify-center py-20">
-          <Spinner size="lg" />
-        </div>
+        <LoadingRows />
       ) : entries.length === 0 ? (
-        <Card className="p-10 text-center text-ink-500 text-sm">
-          No blacklisted members. Blacklist entries are added from a member's
+        <Card className="px-5 py-12 text-center text-ink-500 text-sm">
+          <Icon name="ban" size={32} className="mx-auto text-copper-400 mb-3" />
+          No blacklisted members. Blacklist entries are added from a member&apos;s
           profile page.
         </Card>
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
           {entries.map((e) => (
             <BlacklistEntryCard
               key={e.id}

@@ -1,20 +1,20 @@
 import { formatDisplayDate } from "../../utils/dateUtils.js";
-import Card from "../ui/Card.jsx";
+
 
 export default function RenewalHistory({ renewals }) {
   if (!renewals?.length) {
     return (
-      <Card className="p-6 text-center text-ink-500 text-sm">
+      <div className="py-4 text-center text-ink-500 text-sm">
         No renewal history yet.
-      </Card>
+      </div>
     );
   }
   return (
-    <div className="space-y-2">
+    <div className="divide-y divide-ink-700">
       {renewals.map((r) => (
-        <Card
+        <div
           key={r.id}
-          className="p-3.5 flex items-center justify-between gap-3"
+          className="py-4 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
         >
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
@@ -33,7 +33,7 @@ export default function RenewalHistory({ renewals }) {
           <p className="font-mono text-sm font-semibold shrink-0">
             ₹{r.amount}
           </p>
-        </Card>
+        </div>
       ))}
     </div>
   );

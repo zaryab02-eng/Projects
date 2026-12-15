@@ -1,3 +1,4 @@
+import Icon from "../ui/Icon.jsx";
 import Card from "../ui/Card.jsx";
 import UrgencyMemberGroups from "../members/UrgencyMemberGroups.jsx";
 import { groupByUrgency } from "../../utils/membershipUtils.js";
@@ -17,7 +18,9 @@ export default function ExpiryAttentionList({ members }) {
   if (!hasAny) {
     return (
       <Card className="p-8 text-center text-ink-500">
-        No members need attention right now. Every membership is healthy. 💪
+        <Icon name="check" size={30} className="mx-auto text-vitality-full mb-2" />
+        <p className="section-title">All caught up</p>
+        <p className="text-sm mt-1">No memberships need attention right now.</p>
       </Card>
     );
   }
