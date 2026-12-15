@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { gsap, prefersReducedMotion } from "../lib/gsap";
 import { isReady, markReady } from "../lib/ready";
+import { useLocation } from "react-router-dom";
 import Logo from "./Logo";
 
 // useLayoutEffect warns when the page is pre-rendered, so use a plain effect there.
@@ -10,6 +11,7 @@ const useIsoLayoutEffect =
 /** Short opening curtain, shown once per browser session. Purely visual. */
 export default function Preloader() {
   // Always starts "not done" so the pre-rendered HTML and the first browser render match.
+  const { pathname } = useLocation();
   const [done, setDone] = useState(false);
   const root = useRef(null);
 
@@ -20,16 +22,17 @@ export default function Preloader() {
       setDone(true);
       return;
     }
-    if (prefersReducedMotion()) {
+    // Home opens with its own live SVG bloom.
+    if (pathname === "/" || prefersReducedMotion()) {
       markReady();
       setDone(true);
       return;
     }
-    document.body.style.overflow = "hidden";
+
     const ctx = gsap.context(() => {
+      gsap.set(root.current, { visibility: "visible" });
       const tl = gsap.timeline({
         onComplete: () => {
-          document.body.style.overflow = "";
           markReady();
           setDone(true);
         },
@@ -37,36 +40,35 @@ export default function Preloader() {
       tl.fromTo(
         ".pl-logo",
         { opacity: 0, y: 16 },
-        { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" },
+        { opacity: 1, y: 0, duration: 0.32, ease: "power3.out" },
       )
         .fromTo(
           ".pl-bar",
           { scaleX: 0 },
-          { scaleX: 1, duration: 0.9, ease: "power2.inOut" },
+          { scaleX: 1, duration: 0.38, ease: "power2.inOut" },
           0.1,
         )
         .to(
           ".pl-logo, .pl-bar",
-          { opacity: 0, duration: 0.35, ease: "power2.in" },
-          "+=0.15",
+          { opacity: 0, duration: 0.12, ease: "power2.in" },
+          "+=0",
         )
         .to(root.current, {
           yPercent: -100,
-          duration: 0.9,
+          duration: 0.38,
           ease: "power4.inOut",
         });
     }, root);
     return () => {
-      document.body.style.overflow = "";
       ctx.revert();
     };
-  }, [done]);
+  }, [done, pathname]);
 
   if (done) return null;
   return (
     <div
       ref={root}
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-8 bg-ink"
+      className="invisible fixed inset-0 z-[100] flex flex-col items-center justify-center gap-8 bg-ink"
       aria-hidden="true"
     >
       <Logo

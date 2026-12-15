@@ -9,7 +9,13 @@ export default function PhotoSlider({ images, alt }) {
 
   const goTo = (i) => {
     const el = ref.current;
-    if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+    if (el)
+      el.scrollTo({
+        left: i * el.clientWidth,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
   };
   const onScroll = () => {
     const el = ref.current;
@@ -18,7 +24,11 @@ export default function PhotoSlider({ images, alt }) {
   };
 
   return (
-    <div className="relative h-full w-full">
+    <div
+      className="relative h-full w-full"
+      role="group"
+      aria-label={many ? `Photo ${index + 1} of ${images.length}` : alt}
+    >
       <div
         ref={ref}
         onScroll={onScroll}
@@ -47,7 +57,7 @@ export default function PhotoSlider({ images, alt }) {
               type="button"
               aria-label="Previous photo"
               onClick={() => goTo(index - 1)}
-              className="absolute left-1 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/90 p-1.5 text-ink shadow sm:block"
+              className="absolute left-1 top-1/2 hidden -translate-y-1/2 rounded-full surface-sage p-3 text-ink shadow sm:block"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -57,16 +67,16 @@ export default function PhotoSlider({ images, alt }) {
               type="button"
               aria-label="Next photo"
               onClick={() => goTo(index + 1)}
-              className="absolute right-1 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/90 p-1.5 text-ink shadow sm:block"
+              className="absolute right-1 top-1/2 hidden -translate-y-1/2 rounded-full surface-sage p-3 text-ink shadow sm:block"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
           )}
-          <div className="pointer-events-none absolute inset-x-0 bottom-1 flex justify-center gap-1.5">
+          <div className="pointer-events-none absolute inset-x-0 -bottom-3 flex justify-center gap-3">
             {images.map((_, i) => (
               <span
                 key={i}
-                className={`h-1.5 w-1.5 rounded-full ${i === index ? "bg-brand-dark" : "bg-ink/25"}`}
+                className={`h-2 w-2 rounded-full transition-all ${i === index ? "bg-brand-dark !w-5" : "bg-ink/25"}`}
               />
             ))}
           </div>

@@ -2,6 +2,12 @@ import { useRef } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
+  Pill,
+  Flower2,
+  Layers,
+  HeartPulse,
+  SprayCan,
+  Shell,
   Droplets,
   Sun,
   ShieldCheck,
@@ -13,13 +19,14 @@ import {
   MessageCircle,
   BookOpenCheck,
 } from "lucide-react";
+
 import BloomMark from "../components/BloomMark";
 import Marquee from "../components/Marquee";
 import ScrollWords from "../components/ScrollWords";
 import ProductShowcase from "../components/ProductShowcase";
 import WhatsAppIcon from "../components/WhatsAppIcon";
 import { gsap, prefersReducedMotion } from "../lib/gsap";
-import { onReady } from "../lib/ready";
+import { isReady, onReady } from "../lib/ready";
 import { useContent } from "../lib/content";
 import { site } from "../config/site";
 import { generalEnquiryLink } from "../lib/whatsapp";
@@ -27,6 +34,14 @@ import Seo from "../components/Seo";
 import { useIsoLayoutEffect } from "../lib/useIsoLayoutEffect";
 
 const icons = {
+  dermatology: Flower2,
+  antifungals: Pill,
+  "topical-creams-ointments": Layers,
+  gastrointestinal: HeartPulse,
+  "corticosteroids-anti-inflammatory": Shell,
+  "antihistamines-allergy": SprayCan,
+  "supplements-antioxidants": Sparkles,
+  "immunomodulators-autoimmune": ShieldCheck,
   moisturisers: Droplets,
   "sun-care": Sun,
   "acne-care": ShieldCheck,
@@ -63,26 +78,61 @@ const principles = [
 ];
 
 export default function Home() {
+  const firstVisit = useRef(!isReady());
   const hero = useRef(null);
   const { products, categories } = useContent();
 
   useIsoLayoutEffect(() => {
-    const ctx = gsap.context(() => {
+    const ctx = gsap.context((ctx) => {
       if (prefersReducedMotion()) return;
-      gsap.set(".hero-line > span", { yPercent: 115 });
+      const opening = firstVisit.current && !window.scrollY;
+      const mark = hero.current.querySelector(".hero-mark");
+      const box = mark.getBoundingClientRect();
+      if (opening) {
+        gsap.set(mark, {
+          x: window.innerWidth / 2 - box.left - box.width / 2,
+          y: window.innerHeight / 2 - box.top - box.height / 2,
+          scale: Math.min(1.25, 360 / box.width),
+        });
+      }
+      gsap.set(".hero-art", { opacity: 0 });
+      gsap.set(".hero-line > span", { yPercent: 115, opacity: 0 });
       gsap.set(".hero-fade", { opacity: 0, y: 18 });
-      const stop = onReady(() => {
-        const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
-        tl.to(
-          ".hero-line > span",
-          { yPercent: 0, duration: 1.2, stagger: 0.12 },
-          0.1,
-        ).to(
-          ".hero-fade",
-          { opacity: 1, y: 0, duration: 0.9, stagger: 0.1 },
-          0.7,
-        );
-      });
+      const stop = onReady(revealHero);
+      function revealHero() {
+        if (!hero.current) return;
+        ctx.add(() => {
+          const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
+          const start = opening ? 1.05 : 0;
+          tl.to(
+            mark,
+            {
+              x: 0,
+              y: 0,
+              scale: 1,
+              duration: 0.94,
+              ease: "power3.inOut",
+              clearProps: "transform",
+            },
+            start,
+          )
+            .to(
+              ".hero-art",
+              { opacity: 1, duration: 0.95, ease: "sine.inOut" },
+              start + 0.16,
+            )
+            .to(
+              ".hero-line > span",
+              { yPercent: 0, opacity: 1, duration: 0.72, stagger: 0.065 },
+              start + 0.3,
+            )
+            .to(
+              ".hero-fade",
+              { opacity: 1, y: 0, duration: 0.55, stagger: 0.06 },
+              start + 0.52,
+            );
+        });
+      }
       return stop;
     }, hero);
     return () => ctx.revert();
@@ -98,14 +148,22 @@ export default function Home() {
         path="/"
       />
       {/* ───────── Hero ───────── */}
-      <section
-        ref={hero}
-        className="relative isolate overflow-hidden bg-ink text-paper"
-      >
-        <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(55%_60%_at_75%_42%,rgba(5,158,169,0.30),transparent_70%)]" />
-        <div className="container-x grid min-h-[92svh] items-center gap-4 pb-28 pt-36 lg:grid-cols-12 lg:gap-10 lg:pb-32 lg:pt-28">
-          <div className="order-2 lg:order-1 lg:col-span-7">
-            <h1 className="text-[clamp(2.6rem,7.2vw,6.4rem)] leading-[0.98] tracking-tight">
+      <section ref={hero} className="hero">
+        <div className="container-x hero-layout">
+          <div className="hero-scene">
+            <img
+              className="hero-art"
+              src="/bloom.webp"
+              width="1254"
+              height="1254"
+              alt=""
+              fetchpriority="high"
+            />
+            <BloomMark className="hero-mark" />
+          </div>
+          <div className="hero-copy">
+            <p className="signature hero-fade">Neu Natusz Healthcare</p>
+            <h1>
               <span className="line-mask hero-line">
                 <span className="block">Skin care,</span>
               </span>
@@ -113,42 +171,41 @@ export default function Home() {
                 <span className="block">practised</span>
               </span>
               <span className="line-mask hero-line">
-                <span className="block italic text-brand">with care.</span>
+                <span className="block italic text-[#69d6cf]">with care.</span>
               </span>
             </h1>
-            <p className="hero-fade mt-6 max-w-md text-base leading-relaxed text-paper/70 sm:mt-7 sm:text-lg">
+            <p className="hero-fade mt-6 max-w-[460px] text-base leading-relaxed text-paper/80 sm:mt-7 sm:text-lg">
               {site.legalName} brings carefully chosen skin care and dermatology
               products to doctors, pharmacists and the families who rely on
               them.
             </p>
             <div className="hero-fade mt-8 flex flex-wrap gap-3 sm:mt-9">
-              <Link to="/products" className="btn-rose">
+              <Link
+                to="/products"
+                className="btn bg-paper text-ink hover:bg-mist"
+              >
                 Explore products <ArrowRight className="h-4 w-4" />
               </Link>
+              <Link to="/about" className="btn-outline-light">
+                Our story
+              </Link>
             </div>
-          </div>
-
-          <div className="order-1 mx-auto w-full max-w-[220px] sm:max-w-[320px] lg:order-2 lg:col-span-5 lg:max-w-[560px]">
-            <BloomMark className="h-auto w-full overflow-visible" />
           </div>
         </div>
       </section>
 
-      {/* ───────── Category strip ───────── */}
-      <section className="border-b border-ink/10 bg-mist py-6">
-        <Marquee items={categories.map((c) => c.name)} />
-      </section>
+      <Marquee items={categories} />
 
       {/* ───────── Statement ───────── */}
-      <section className="py-12 sm:py-20 lg:py-24">
-        <div className="container-x">
+      <section className="bg-deep text-paper py-12 sm:py-20 lg:py-24">
+        <div className="container-x text-center">
           <ScrollWords
             text={statement}
-            className="max-w-5xl font-display text-2xl leading-[1.25] sm:text-4xl lg:text-5xl"
+            className="mx-auto max-w-5xl font-display text-2xl leading-[1.25] sm:text-4xl lg:text-5xl"
           />
           <Link
             to="/about"
-            className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-brand-dark transition hover:gap-3 sm:mt-10"
+            className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-[#95ded2] transition hover:gap-3 sm:mt-10"
           >
             Read our story <ArrowRight className="h-4 w-4" />
           </Link>
@@ -156,7 +213,7 @@ export default function Home() {
       </section>
 
       {/* ───────── Categories (swipe sideways on phones) ───────── */}
-      <section className="pb-12 sm:pb-20 lg:pb-24">
+      <section className="py-12 sm:py-20 lg:py-24">
         <div className="container-x">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <h2 className="max-w-xl text-3xl leading-tight sm:text-5xl">
@@ -171,13 +228,13 @@ export default function Home() {
               return (
                 <Link
                   key={c.id}
-                  to={`/products?category=${c.id}`}
-                  className={`group relative flex min-h-[150px] w-[68%] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl border border-ink/10 p-5 transition duration-500 hover:border-ink hover:bg-ink hover:text-paper sm:min-h-[180px] sm:w-auto sm:p-7 ${
-                    i === 0 ? "bg-ink text-paper" : "bg-white"
+                  to={`/products?category=${encodeURIComponent(c.id)}`}
+                  className={`category-tile group relative flex min-h-[150px] w-[68%] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl border border-ink/10 p-5 transition duration-500 hover:border-ink hover:bg-ink hover:text-paper sm:min-h-[180px] sm:w-auto sm:p-7 ${
+                    i === 0 ? "bg-ink text-paper" : "bg-mist"
                   }`}
                 >
                   <Icon
-                    className="h-6 w-6 text-brand transition duration-500 group-hover:scale-110 sm:h-7 sm:w-7"
+                    className="h-6 w-6 text-brand-dark group-hover:text-paper transition duration-500 group-hover:scale-110 sm:h-7 sm:w-7"
                     strokeWidth={1.5}
                   />
                   <div>
@@ -186,7 +243,7 @@ export default function Home() {
                     </h3>
                     {c.blurb && (
                       <p
-                        className={`mt-1.5 max-w-xs text-sm leading-relaxed ${i === 0 ? "text-paper/65" : "text-ink/60 group-hover:text-paper/65"}`}
+                        className={`mt-1.5 max-w-xs text-sm leading-relaxed ${i === 0 ? "text-paper/65" : "text-ink/85 group-hover:text-paper/65"}`}
                       >
                         {c.blurb}
                       </p>
@@ -202,7 +259,7 @@ export default function Home() {
               );
             })}
           </div>
-          <p className="mt-2 text-xs text-ink/45 sm:hidden">
+          <p className="mt-2 text-xs text-ink/70 sm:hidden">
             Swipe to see more →
           </p>
         </div>
@@ -221,7 +278,7 @@ export default function Home() {
           </div>
           <ProductShowcase items={featured} scroll className="mt-8 sm:mt-12" />
           {featured.length > 1 && (
-            <p className="mt-2 text-xs text-ink/45 sm:hidden">
+            <p className="mt-2 text-xs text-ink/70 sm:hidden">
               Swipe to see more →
             </p>
           )}
@@ -236,7 +293,7 @@ export default function Home() {
               What you can expect from us
             </h2>
           </div>
-          <div className="grid gap-x-12 gap-y-8 sm:grid-cols-2 lg:col-span-8">
+          <div className="principles lg:col-span-7 lg:col-start-6">
             {principles.map(({ Icon, title, text }) => (
               <div
                 key={title}
@@ -256,14 +313,13 @@ export default function Home() {
       </section>
 
       {/* ───────── Call to action ───────── */}
-      <section className="py-12 sm:py-20">
+      <section className="bg-ink py-12 sm:py-20">
         <div className="container-x">
-          <div className="relative overflow-hidden rounded-3xl bg-deep px-6 py-12 text-center text-paper sm:px-16 sm:py-20">
-            <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand/25 blur-3xl" />
+          <div className="rounded-3xl bg-mist px-6 py-12 text-center sm:px-16 sm:py-20">
             <h2 className="relative mx-auto max-w-2xl text-3xl leading-tight sm:text-5xl">
               Looking for a product, or want to stock with us?
             </h2>
-            <p className="relative mx-auto mt-4 max-w-lg text-paper/70 sm:mt-5">
+            <p className="relative mx-auto mt-4 max-w-lg text-ink/75 sm:mt-5">
               Send a message and we will get back to you with availability and
               details.
             </p>
@@ -272,11 +328,11 @@ export default function Home() {
                 href={generalEnquiryLink()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-rose"
+                className="btn-ink"
               >
                 <WhatsAppIcon className="h-4 w-4" /> Message on WhatsApp
               </a>
-              <Link to="/contact" className="btn-outline-light">
+              <Link to="/contact" className="btn-outline-dark">
                 Contact details
               </Link>
             </div>

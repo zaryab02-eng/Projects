@@ -19,7 +19,7 @@ export default function BloomMark({ className = "" }) {
   const ref = useRef(null);
 
   useIsoLayoutEffect(() => {
-    const ctx = gsap.context(() => {
+    const ctx = gsap.context((ctx) => {
       if (prefersReducedMotion()) return;
 
       gsap.set(".bm-leaf-left", {
@@ -52,8 +52,7 @@ export default function BloomMark({ className = "" }) {
         transformOrigin: "50% 50%",
       });
 
-      let float;
-      const stopWaiting = onReady(() => {
+      ctx.add("bloom", () => {
         const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
         tl.to(
           ".bm-leaf-center",
@@ -83,22 +82,18 @@ export default function BloomMark({ className = "" }) {
             },
             0.8,
           );
-        tl.add(() => {
-          // gentle, endless float once open
-          float = gsap.to(".bm-dot", {
-            y: -7,
-            duration: 2.4,
-            ease: "sine.inOut",
-            yoyo: true,
-            repeat: -1,
-            stagger: 0.4,
-          });
+        tl.to(".bm-dot", {
+          y: -7,
+          duration: 2.4,
+          ease: "sine.inOut",
+          yoyo: true,
+          repeat: -1,
+          stagger: 0.4,
         });
       });
-      return () => {
-        stopWaiting();
-        float && float.kill();
-      };
+      return onReady(() => {
+        if (ref.current) ctx.bloom();
+      });
     }, ref);
     return () => ctx.revert();
   }, []);

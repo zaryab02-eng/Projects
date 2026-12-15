@@ -62,13 +62,22 @@ export function ContentProvider({ children }) {
     Promise.race([loadCloud(), timeout])
       .then(({ products, gallery, categories }) => {
         if (!alive) return;
-        setState(
-          buildContent(
-            products.length ? products : localProducts,
-            gallery.length ? gallery : localGallery,
-            categories || localCategories,
-          ),
+        const next = buildContent(
+          products.length ? products : localProducts,
+          gallery.length ? gallery : localGallery,
+          categories || localCategories,
         );
+        // Avoid tearing down an open photo or replaying the gallery intro
+        // when the live fetch returns exactly the pre-rendered posts.
+        setState((previous) => {
+          if (
+            JSON.stringify(previous.galleryItems) ===
+            JSON.stringify(next.galleryItems)
+          ) {
+            return { ...next, galleryItems: previous.galleryItems };
+          }
+          return next;
+        });
       })
       .catch(() => {
         if (alive)

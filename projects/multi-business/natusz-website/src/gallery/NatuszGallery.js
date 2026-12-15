@@ -18,12 +18,13 @@ export class NatuszGallery {
     this.items = items;
     this.destroyed = false;
     this.timers = [];
-    this.rafIds = [];
+    this.reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     this.cleanups = [];
     this.photoSwiper = null;
     this.handleSplitAreaClick = this.handleSplitAreaClick.bind(this);
     this.handleZoomKeys = this.handleZoomKeys.bind(this);
-    this.lastWidth = window.innerWidth;
     // DOM elements
     this.viewport = document.getElementById("viewport");
     this.canvasWrapper = document.getElementById("canvasWrapper");
@@ -38,10 +39,6 @@ export class NatuszGallery {
       typeof CustomEase !== "undefined"
         ? CustomEase.create("smooth", ".87,0,.13,1")
         : "power2.inOut";
-    this.centerEase =
-      typeof CustomEase !== "undefined"
-        ? CustomEase.create("center", ".25,.46,.45,.94")
-        : "power2.out";
     // Configuration
     this.config = {
       itemSize: 320,
@@ -54,6 +51,7 @@ export class NatuszGallery {
     // State
     this.zoomState = {
       isActive: false,
+      closing: false,
       selectedItem: null,
       flipAnimation: null,
       scalingOverlay: null,
@@ -109,7 +107,7 @@ export class NatuszGallery {
         if (this.zoomState.isActive) return;
         if (this.soundSystem.enabled) {
           // Delay sound to prevent flashing during visual updates
-          setTimeout(() => {
+          this.later(() => {
             this.soundSystem.play("click");
           }, 50);
         }
@@ -117,7 +115,7 @@ export class NatuszGallery {
     };
     // Preload sounds
     Object.values(this.soundSystem.sounds).forEach((audio) => {
-      audio.preload = "auto";
+      audio.preload = "none";
       audio.volume = 0.3;
     });
     // Initialize sound wave canvas animation
@@ -183,7 +181,7 @@ export class NatuszGallery {
           ctx.fillRect(i, Math.round(y), 1, 2);
         }
       }
-      requestAnimationFrame(animate);
+      this.waveFrame = requestAnimationFrame(animate);
     };
     animate();
   }
@@ -243,8 +241,8 @@ export class NatuszGallery {
   }
   calculateGapForZoom(zoomLevel) {
     if (zoomLevel >= 1.0) return 16;
-    else if (zoomLevel >= 0.6) return 32;
-    else return 64;
+    else if (zoomLevel >= 0.6) return 22;
+    else return 36;
   }
   calculateGridDimensions(gap = this.config.currentGap) {
     const totalWidth = this.config.cols * (this.config.itemSize + gap) - gap;
@@ -287,11 +285,20 @@ export class NatuszGallery {
           this.fashionImages[imageIndex % this.fashionImages.length];
         imageIndex++;
         const img = document.createElement("img");
+        img.decoding = "async";
         img.src = imageUrl;
         img.alt =
           this.items[(imageIndex - 1) % this.items.length]?.title ||
           `Natusz gallery photo ${imageIndex}`;
         item.appendChild(img);
+        item.setAttribute("role", "button");
+        item.tabIndex = -1;
+        item.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            item.click();
+          }
+        });
         const itemData = {
           element: item,
           img: img,
@@ -328,18 +335,19 @@ export class NatuszGallery {
           ) {
             return;
           }
+          entry.target.tabIndex = entry.isIntersecting ? 0 : -1;
           if (entry.isIntersecting) {
             entry.target.classList.remove("out-of-view");
             gsap.to(entry.target, {
               opacity: 1,
-              duration: 0.6,
+              duration: this.reduced ? 0.001 : 0.33,
               ease: "power2.out",
             });
           } else {
             entry.target.classList.add("out-of-view");
             gsap.to(entry.target, {
               opacity: 0.1,
-              duration: 0.6,
+              duration: this.reduced ? 0.001 : 0.33,
               ease: "power2.out",
             });
           }
@@ -359,10 +367,10 @@ export class NatuszGallery {
   updateTitleOverlay(imageIndex) {
     const data = this.imageData[imageIndex % this.imageData.length];
     const numberElement = document.querySelector("#imageSlideNumber span");
-    const titleElement = document.querySelector("#imageSlideTitle h1");
+    const titleElement = document.querySelector("#imageSlideTitle h2");
     const descriptionElement = document.getElementById("imageSlideDescription");
     if (numberElement && titleElement && descriptionElement) {
-      numberElement.textContent = data.number;
+      numberElement.textContent = data.number + " / " + this.imageData.length;
       titleElement.textContent = data.title;
       // Split description into lines
       this.descriptionLines = this.splitTextIntoLines(
@@ -407,18 +415,17 @@ export class NatuszGallery {
     const target = document.getElementById("zoomTarget");
     if (photos.length < 2 || !overlayImg || !target) return;
 
-    const rect = target.getBoundingClientRect();
     const z = parseInt(getComputedStyle(overlay).zIndex, 10);
     const layer = document.createElement("div");
     layer.className = "photo-swiper";
-    layer.style.cssText =
-      `position:fixed;left:${rect.left}px;top:${rect.top}px;` +
-      `width:${rect.width}px;height:${rect.height}px;` +
-      `z-index:${Number.isFinite(z) ? z + 1 : 1};touch-action:pan-y;`;
+    layer.style.zIndex = Number.isFinite(z) ? z + 1 : 1;
+    layer.style.position = "fixed";
+    layer.style.touchAction = "pan-y";
 
     let current = 0;
     const dots = [];
     const dotBox = document.createElement("div");
+    dotBox.className = "photo-position";
     dotBox.style.cssText =
       "position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px;pointer-events:none;";
     photos.forEach(() => {
@@ -428,17 +435,25 @@ export class NatuszGallery {
       dots.push(d);
       dotBox.appendChild(d);
     });
-    const paint = () =>
+    const paint = () => {
+      prev.hidden = current === 0;
+      next.hidden = current === photos.length - 1;
       dots.forEach((d, i) => {
         d.style.background = i === current ? "#062A2E" : "rgba(6,42,46,0.25)";
       });
+    };
     const show = (i) => {
       current = i;
       overlayImg.src = photos[i];
+      overlayImg.alt = `${this.zoomState.selectedItem.img.alt} (${i + 1} of ${photos.length})`;
       gsap.fromTo(
         overlayImg,
         { opacity: 0.15 },
-        { opacity: 1, duration: 0.35, ease: "power2.out" },
+        {
+          opacity: 1,
+          duration: this.reduced ? 0.001 : 0.193,
+          ease: "power2.out",
+        },
       );
       paint();
     };
@@ -448,14 +463,14 @@ export class NatuszGallery {
       show(n);
     };
 
-    const makeArrow = (label, side, dir) => {
+    function makeArrow(label, side, dir) {
       const b = document.createElement("button");
       b.type = "button";
       b.setAttribute("aria-label", dir > 0 ? "Next photo" : "Previous photo");
       b.textContent = label;
       b.style.cssText =
         `position:absolute;top:50%;${side}:8px;transform:translateY(-50%);` +
-        "width:36px;height:36px;border-radius:50%;border:0;cursor:pointer;" +
+        "width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;" +
         "background:rgba(255,255,255,0.9);color:#062A2E;font-size:22px;line-height:1;" +
         "box-shadow:0 2px 8px rgba(0,0,0,0.2);";
       ["pointerdown", "pointerup"].forEach((t) =>
@@ -466,7 +481,7 @@ export class NatuszGallery {
         step(dir);
       });
       return b;
-    };
+    }
 
     let startX = null;
     layer.addEventListener("pointerdown", (e) => {
@@ -482,8 +497,10 @@ export class NatuszGallery {
       startX = null;
     });
 
-    layer.appendChild(makeArrow("‹", "left", -1));
-    layer.appendChild(makeArrow("›", "right", 1));
+    const prev = makeArrow("‹", "left", -1);
+    const next = makeArrow("›", "right", 1);
+    layer.appendChild(prev);
+    layer.appendChild(next);
     layer.appendChild(dotBox);
     (document.querySelector(".gallery-root") || document.body).appendChild(
       layer,
@@ -496,6 +513,20 @@ export class NatuszGallery {
     });
     this.photoSwiper = { layer, step };
   }
+  // The image and swipe controls must follow the same box on rotation.
+  sizeOpenPhoto() {
+    const { left, top, width, height } = document
+      .getElementById("zoomTarget")
+      .getBoundingClientRect();
+    const bounds = { left, top, width, height };
+    gsap.set(this.zoomState.scalingOverlay, {
+      ...bounds,
+      x: 0,
+      y: 0,
+      scale: 1,
+    });
+    if (this.photoSwiper) gsap.set(this.photoSwiper.layer, bounds);
+  }
   teardownPhotoSwiper() {
     if (this.photoSwiper) {
       this.photoSwiper.layer.remove();
@@ -505,6 +536,7 @@ export class NatuszGallery {
   enterZoomMode(selectedItemData) {
     if (this.zoomState.isActive) return;
     this.zoomState.isActive = true;
+    this.viewport.inert = true;
     this.zoomState.selectedItem = selectedItemData;
     this.soundSystem.play("open");
     // Disable dragging
@@ -515,7 +547,7 @@ export class NatuszGallery {
     splitContainer.classList.add("active");
     gsap.to(splitContainer, {
       opacity: 1,
-      duration: 1.2,
+      duration: this.reduced ? 0.001 : 0.66,
       ease: this.customEase,
     });
     this.zoomState.scalingOverlay = this.createScalingOverlay(
@@ -528,19 +560,21 @@ export class NatuszGallery {
       this.zoomState.scalingOverlay,
       zoomTarget,
       {
-        duration: 1.2,
+        duration: this.reduced ? 0.001 : 0.66,
         ease: this.customEase,
         absolute: true,
         onComplete: () => {
           this.updateTitleOverlay(selectedItemData.index);
           this.setupPhotoSwiper(selectedItemData.index);
+          this.sizeOpenPhoto();
+          this.imageTitleOverlay.scrollTop = 0;
           const imageTitleOverlay = this.imageTitleOverlay;
           // Reset positions for animation
           gsap.set("#imageSlideNumber span", {
             y: 20,
             opacity: 0,
           });
-          gsap.set("#imageSlideTitle h1", {
+          gsap.set("#imageSlideTitle h2", {
             y: 60,
             opacity: 0,
           });
@@ -552,38 +586,39 @@ export class NatuszGallery {
           imageTitleOverlay.classList.add("active");
           gsap.to(imageTitleOverlay, {
             opacity: 1,
-            duration: 0.3,
+            duration: this.reduced ? 0.001 : 0.165,
             ease: "power2.out",
           });
           // Animate in number - much sooner
           gsap.to("#imageSlideNumber span", {
-            duration: 0.8,
+            duration: this.reduced ? 0.001 : 0.44,
             y: 0,
             opacity: 1,
             ease: this.customEase,
-            delay: 0.1,
+            delay: this.reduced ? 0.001 : 0.055,
           });
           // Animate in title - sooner
-          gsap.to("#imageSlideTitle h1", {
-            duration: 0.8,
+          gsap.to("#imageSlideTitle h2", {
+            duration: this.reduced ? 0.001 : 0.44,
             y: 0,
             opacity: 1,
             ease: this.customEase,
-            delay: 0.15,
+            delay: this.reduced ? 0.001 : 0.083,
           });
           // Animate description lines one by one - much sooner
           gsap.to(this.descriptionLines, {
-            duration: 0.8,
+            duration: this.reduced ? 0.001 : 0.44,
             y: 0,
             opacity: 1,
             ease: this.customEase,
-            delay: 0.2,
-            stagger: 0.15,
+            delay: this.reduced ? 0.001 : 0.11,
+            stagger: this.reduced ? 0 : 0.055,
           });
         },
       },
     );
     this.controlsContainer.classList.add("split-mode");
+    document.querySelector("header").inert = true;
     gsap.fromTo(
       this.closeButton,
       {
@@ -593,12 +628,13 @@ export class NatuszGallery {
       {
         x: 0,
         opacity: 1,
-        duration: 0.6,
+        duration: this.reduced ? 0.001 : 0.33,
         ease: "power2.out",
-        delay: 0.9,
+        delay: this.reduced ? 0.001 : 0.055,
       },
     );
     this.closeButton.classList.add("active");
+    this.closeButton.focus({ preventScroll: true });
     // Add event listeners
     document
       .getElementById("splitLeft")
@@ -616,10 +652,12 @@ export class NatuszGallery {
   exitZoomMode() {
     if (
       !this.zoomState.isActive ||
+      this.zoomState.closing ||
       !this.zoomState.selectedItem ||
       !this.zoomState.scalingOverlay
     )
       return;
+    this.zoomState.closing = true;
     this.soundSystem.play("close");
     // remove the swipe layer and put the cover photo back before shrinking to the grid
     this.teardownPhotoSwiper();
@@ -646,28 +684,28 @@ export class NatuszGallery {
     const overlayElement = this.imageTitleOverlay;
     gsap.to(overlayElement, {
       opacity: 0,
-      duration: 0.3,
+      duration: this.reduced ? 0.001 : 0.165,
       ease: "power2.out",
     });
     gsap.to("#imageSlideNumber span", {
-      duration: 0.4,
+      duration: this.reduced ? 0.001 : 0.22,
       y: -20,
       opacity: 0,
       ease: "power2.out",
     });
-    gsap.to("#imageSlideTitle h1", {
-      duration: 0.4,
+    gsap.to("#imageSlideTitle h2", {
+      duration: this.reduced ? 0.001 : 0.22,
       y: -60,
       opacity: 0,
       ease: "power2.out",
     });
     if (this.descriptionLines) {
       gsap.to(this.descriptionLines, {
-        duration: 0.4,
+        duration: this.reduced ? 0.001 : 0.22,
         y: -80,
         opacity: 0,
         ease: "power2.out",
-        stagger: -0.05,
+        stagger: this.reduced ? 0 : -0.025,
         onComplete: () => {
           overlayElement.classList.remove("active");
           // Reset all text elements
@@ -675,7 +713,7 @@ export class NatuszGallery {
             y: 20,
             opacity: 0,
           });
-          gsap.set("#imageSlideTitle h1", {
+          gsap.set("#imageSlideTitle h2", {
             y: 60,
             opacity: 0,
           });
@@ -687,7 +725,7 @@ export class NatuszGallery {
       });
     }
     gsap.to(this.closeButton, {
-      duration: 0.3,
+      duration: this.reduced ? 0.001 : 0.165,
       opacity: 0,
       x: 40,
       ease: "power2.in",
@@ -696,34 +734,46 @@ export class NatuszGallery {
     this.controlsContainer.classList.remove("split-mode");
     gsap.to(splitContainer, {
       opacity: 0,
-      duration: 0.8,
+      duration: this.reduced ? 0.001 : 0.44,
       ease: "power2.out",
     });
-    Flip.fit(this.zoomState.scalingOverlay, selectedElement, {
-      duration: 1.2,
-      ease: this.customEase,
-      absolute: true,
-      onComplete: () => {
-        gsap.set(selectedImg, {
-          opacity: 1,
-        });
-        if (this.zoomState.scalingOverlay) {
-          this.zoomState.scalingOverlay.remove();
-          this.zoomState.scalingOverlay = null;
-        }
-        splitContainer.classList.remove("active");
-        document.body.classList.remove("zoom-mode");
-        this.closeButton.classList.remove("active");
-        if (this.draggable) this.draggable.enable();
-        this.zoomState.isActive = false;
-        this.zoomState.selectedItem = null;
-        this.zoomState.flipAnimation = null;
+    this.zoomState.flipAnimation = Flip.fit(
+      this.zoomState.scalingOverlay,
+      selectedElement,
+      {
+        duration: this.reduced ? 0.001 : 0.66,
+        ease: this.customEase,
+        absolute: true,
+        onComplete: () => {
+          gsap.set(selectedImg, {
+            opacity: 1,
+          });
+          if (this.zoomState.scalingOverlay) {
+            this.zoomState.scalingOverlay.remove();
+            this.zoomState.scalingOverlay = null;
+          }
+          splitContainer.classList.remove("active");
+          document.body.classList.remove("zoom-mode");
+          this.closeButton.classList.remove("active");
+          document.querySelector("header").inert = false;
+          if (this.draggable) this.draggable.enable();
+          this.viewport.inert = false;
+          selectedElement.focus({ preventScroll: true });
+          this.zoomState.isActive = false;
+          this.zoomState.closing = false;
+          if (this.resizedWhileOpen) {
+            this.resizedWhileOpen = false;
+            this.resizeGrid();
+          }
+          this.zoomState.selectedItem = null;
+          this.zoomState.flipAnimation = null;
+        },
       },
-    });
+    );
     if (this.zoomState.scalingOverlay) {
       gsap.to(this.zoomState.scalingOverlay, {
         opacity: 0.4,
-        duration: 0.8,
+        duration: this.reduced ? 0.001 : 0.44,
         ease: "power2.out",
       });
     }
@@ -744,6 +794,10 @@ export class NatuszGallery {
     const { scaledWidth, scaledHeight } = this.gridDimensions;
     const marginX = this.config.currentGap * this.config.currentZoom;
     const marginY = this.config.currentGap * this.config.currentZoom;
+    if (this.fitting) {
+      const { x, y } = this.fitPosition;
+      return { minX: x, maxX: x, minY: y, maxY: y };
+    }
     let minX, maxX, minY, maxY;
     if (scaledWidth <= vw) {
       const centerX = (vw - scaledWidth) / 2;
@@ -773,7 +827,7 @@ export class NatuszGallery {
     this.calculateGridDimensions(this.config.currentGap);
     const bounds = this.calculateBounds();
 
-    const hasInertia = typeof InertiaPlugin !== "undefined";
+    const hasInertia = !this.reduced && typeof InertiaPlugin !== "undefined";
 
     this.draggable = Draggable.create(this.canvasWrapper, {
       type: "x,y",
@@ -820,12 +874,13 @@ export class NatuszGallery {
         }
       },
     })[0];
+    if (this.zoomState.isActive) this.draggable.disable();
   }
   handleMouseLeave() {
     if (document.body.classList.contains("dragging")) {
       document.body.classList.remove("dragging");
       gsap.to(this.canvasWrapper, {
-        duration: 0.6,
+        duration: this.reduced ? 0.001 : 0.33,
         x: this.lastValidPosition.x,
         y: this.lastValidPosition.y,
         ease: "power2.out",
@@ -835,21 +890,20 @@ export class NatuszGallery {
       }
     }
   }
-  calculateFitZoom() {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight - 80;
-    const currentGap = this.calculateGapForZoom(1.0);
-    const gridWidth =
-      this.config.cols * (this.config.itemSize + currentGap) - currentGap;
-    const gridHeight =
-      this.config.rows * (this.config.itemSize + currentGap) - currentGap;
-    const margin = 40;
-    const availableWidth = vw - margin * 2;
-    const availableHeight = vh - margin * 2;
-    const zoomToFitWidth = availableWidth / gridWidth;
-    const zoomToFitHeight = availableHeight / gridHeight;
-    const fitZoom = Math.min(zoomToFitWidth, zoomToFitHeight);
-    return Math.max(0.1, Math.min(2.0, fitZoom));
+  fitArea() {
+    const top =
+      document.querySelector("header").getBoundingClientRect().bottom + 12;
+    const hint = document
+      .querySelector(".gallery-hint")
+      .getBoundingClientRect();
+    const bottom =
+      Math.min(hint.top, this.controlsContainer.getBoundingClientRect().top) -
+      12;
+    return {
+      top,
+      width: window.innerWidth - 24,
+      height: Math.max(1, bottom - top),
+    };
   }
   playIntroAnimation() {
     const vw = window.innerWidth;
@@ -870,9 +924,9 @@ export class NatuszGallery {
     this.gridItems.forEach((itemData, index) => {
       const zIndex = this.gridItems.length - index;
       gsap.set(itemData.element, {
-        left: centerX,
-        top: centerY,
-        scale: 0.8,
+        x: (centerX - itemData.baseX) * 0.08,
+        y: (centerY - itemData.baseY) * 0.08,
+        scale: 0.93,
         zIndex: zIndex,
         opacity: 0, // Keep hidden, will fade in during animation
       });
@@ -882,15 +936,15 @@ export class NatuszGallery {
     gsap.to(
       this.gridItems.map((item) => item.element),
       {
-        duration: 0.2,
-        left: (index) => this.gridItems[index].baseX,
-        top: (index) => this.gridItems[index].baseY,
+        duration: this.reduced ? 0.001 : 0.28,
+        x: 0,
+        y: 0,
         scale: 1,
         opacity: 1, // Add fade in
         ease: "power2.out",
         stagger: {
-          amount: 1.5,
-          from: "start",
+          amount: this.reduced ? 0 : 0.21,
+          from: "center",
           grid: [this.config.rows, this.config.cols],
         },
         onComplete: () => {
@@ -923,7 +977,7 @@ export class NatuszGallery {
             this.controlsContainer,
             {
               opacity: 1,
-              duration: 0.5,
+              duration: this.reduced ? 0.001 : 0.275,
               ease: "power2.out",
             },
             0,
@@ -932,7 +986,7 @@ export class NatuszGallery {
             percentageIndicator,
             {
               x: 0,
-              duration: 0.2,
+              duration: this.reduced ? 0.001 : 0.11,
               ease: "power2.out",
             },
             0.25,
@@ -941,7 +995,7 @@ export class NatuszGallery {
             switchElement,
             {
               y: 0,
-              duration: 0.2,
+              duration: this.reduced ? 0.001 : 0.11,
               ease: "power2.out",
             },
             0.3,
@@ -950,7 +1004,7 @@ export class NatuszGallery {
             soundToggle,
             {
               x: 0,
-              duration: 0.2,
+              duration: this.reduced ? 0.001 : 0.11,
               ease: "power2.out",
             },
             0.35,
@@ -961,190 +1015,84 @@ export class NatuszGallery {
     );
   }
   autoFitZoom(buttonElement = null) {
-    if (this.zoomState.isActive) {
-      this.exitZoomMode();
-      return;
-    }
-    const fitZoom = this.calculateFitZoom();
-    this.config.currentZoom = fitZoom;
-    const newGap = this.calculateGapForZoom(fitZoom);
-    this.soundSystem.play(fitZoom < 0.6 ? "zoom-out" : "zoom-in");
-    this.calculateGridDimensions(this.config.currentGap);
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const currentScaledWidth =
-      this.gridDimensions.width * this.config.currentZoom;
-    const currentScaledHeight =
-      this.gridDimensions.height * this.config.currentZoom;
-    const centerX = (vw - currentScaledWidth) / 2;
-    const centerY = (vh - currentScaledHeight) / 2;
-    gsap.to(this.canvasWrapper, {
-      duration: 0.6,
-      x: centerX,
-      y: centerY,
-      ease: this.centerEase,
-      onComplete: () => {
-        if (newGap !== this.config.currentGap) {
-          this.gridItems.forEach((itemData) => {
-            const newX = itemData.col * (this.config.itemSize + newGap);
-            const newY = itemData.row * (this.config.itemSize + newGap);
-            itemData.baseX = newX;
-            itemData.baseY = newY;
-            gsap.to(itemData.element, {
-              duration: 1.0,
-              left: newX,
-              top: newY,
-              ease: this.customEase,
-            });
-          });
-          const newWidth =
-            this.config.cols * (this.config.itemSize + newGap) - newGap;
-          const newHeight =
-            this.config.rows * (this.config.itemSize + newGap) - newGap;
-          gsap.to(this.canvasWrapper, {
-            duration: 1.0,
-            width: newWidth,
-            height: newHeight,
-            ease: this.customEase,
-          });
-          this.config.currentGap = newGap;
-        }
-        this.calculateGridDimensions(newGap);
-        const finalScaledWidth = this.gridDimensions.width * fitZoom;
-        const finalScaledHeight = this.gridDimensions.height * fitZoom;
-        const finalCenterX = (vw - finalScaledWidth) / 2;
-        const finalCenterY = (vh - finalScaledHeight) / 2;
-        gsap.to(this.canvasWrapper, {
-          duration: 1.2,
-          scale: fitZoom,
-          x: finalCenterX,
-          y: finalCenterY,
-          ease: this.customEase,
-          onComplete: () => {
-            this.lastValidPosition.x = finalCenterX;
-            this.lastValidPosition.y = finalCenterY;
-            this.initDraggable();
-          },
-        });
-      },
-    });
-    this.updatePercentageIndicator(fitZoom);
-    document.querySelectorAll(".switch-button").forEach((btn) => {
-      btn.classList.remove("switch-button-current");
-    });
-    if (buttonElement) {
-      buttonElement.classList.add("switch-button-current");
-    }
+    // Use the widest tile spacing as an upper bound, even below 10% on phones.
+    const area = this.fitArea();
+    const { width, height } = this.calculateGridDimensions(
+      this.calculateGapForZoom(0),
+    );
+    this.setZoom(
+      Math.min(2, area.width / width, area.height / height),
+      buttonElement,
+      area,
+    );
   }
   updatePercentageIndicator(zoomLevel) {
-    const percentage = Math.round(zoomLevel * 100);
     document.getElementById("percentageIndicator").textContent =
-      `${percentage}%`;
+      `${Math.round(zoomLevel * 100)}%`;
   }
-  setZoom(zoomLevel, buttonElement = null) {
-    if (this.zoomState.isActive) {
-      this.exitZoomMode();
-      return;
-    }
-    const newGap = this.calculateGapForZoom(zoomLevel);
+  setZoom(zoomLevel, buttonElement = null, area = null) {
+    if (this.zoomState.isActive) return;
     const oldZoom = this.config.currentZoom;
     this.config.currentZoom = zoomLevel;
-    this.soundSystem.play(zoomLevel < oldZoom ? "zoom-out" : "zoom-in");
-    this.calculateGridDimensions(this.config.currentGap);
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const currentScaledWidth = this.gridDimensions.width * oldZoom;
-    const currentScaledHeight = this.gridDimensions.height * oldZoom;
-    const centerX = (vw - currentScaledWidth) / 2;
-    const centerY = (vh - currentScaledHeight) / 2;
-    gsap.to(this.canvasWrapper, {
-      duration: 0.6,
-      x: centerX,
-      y: centerY,
-      ease: this.centerEase,
-      onComplete: () => {
-        if (newGap !== this.config.currentGap) {
-          this.gridItems.forEach((itemData) => {
-            const newX = itemData.col * (this.config.itemSize + newGap);
-            const newY = itemData.row * (this.config.itemSize + newGap);
-            itemData.baseX = newX;
-            itemData.baseY = newY;
-            gsap.to(itemData.element, {
-              duration: 1.2,
-              left: newX,
-              top: newY,
-              ease: this.customEase,
-            });
-          });
-          const newWidth =
-            this.config.cols * (this.config.itemSize + newGap) - newGap;
-          const newHeight =
-            this.config.rows * (this.config.itemSize + newGap) - newGap;
-          gsap.to(this.canvasWrapper, {
-            duration: 1.2,
-            width: newWidth,
-            height: newHeight,
-            ease: this.customEase,
-          });
-          this.config.currentGap = newGap;
-        }
-        this.calculateGridDimensions(newGap);
-        const finalScaledWidth = this.gridDimensions.width * zoomLevel;
-        const finalScaledHeight = this.gridDimensions.height * zoomLevel;
-        const finalCenterX = (vw - finalScaledWidth) / 2;
-        const finalCenterY = (vh - finalScaledHeight) / 2;
-        gsap.to(this.canvasWrapper, {
-          duration: 1.2,
-          scale: zoomLevel,
-          x: finalCenterX,
-          y: finalCenterY,
-          ease: this.customEase,
-          onComplete: () => {
-            this.lastValidPosition.x = finalCenterX;
-            this.lastValidPosition.y = finalCenterY;
-            this.calculateGridDimensions(newGap);
-            this.initDraggable();
-          },
+    this.fitting = Boolean(area);
+    const gap = this.calculateGapForZoom(zoomLevel);
+    const { width, height, scaledWidth, scaledHeight } =
+      this.calculateGridDimensions(gap);
+    const x = (window.innerWidth - scaledWidth) / 2;
+    const y = area
+      ? area.top + (area.height - scaledHeight) / 2
+      : (window.innerHeight - scaledHeight) / 2;
+    if (area) this.fitPosition = { x, y };
+    if (oldZoom !== zoomLevel)
+      this.soundSystem.play(zoomLevel < oldZoom ? "zoom-out" : "zoom-in");
+
+    // A second zoom should take over the current animation, without queuing
+    // another centring pass or restoring the previous drag bounds.
+    this.draggable?.kill();
+    document.body.classList.remove("dragging");
+    this.draggable = null;
+    gsap.killTweensOf(this.canvasWrapper);
+    const transition = {
+      duration: this.reduced ? 0.001 : 0.55,
+      ease: this.customEase,
+      overwrite: "auto",
+    };
+    if (gap !== this.config.currentGap) {
+      this.config.currentGap = gap;
+      for (const item of this.gridItems) {
+        item.baseX = item.col * (this.config.itemSize + gap);
+        item.baseY = item.row * (this.config.itemSize + gap);
+        gsap.to(item.element, {
+          ...transition,
+          left: item.baseX,
+          top: item.baseY,
         });
-      },
-    });
-    this.updatePercentageIndicator(zoomLevel);
-    document.querySelectorAll(".switch-button").forEach((btn) => {
-      btn.classList.remove("switch-button-current");
-    });
-    if (buttonElement) {
-      buttonElement.classList.add("switch-button-current");
-    } else {
-      const buttons = document.querySelectorAll(".switch-button");
-      if (zoomLevel === 0.3) buttons[0].classList.add("switch-button-current");
-      else if (zoomLevel === 0.6)
-        buttons[1].classList.add("switch-button-current");
-      else if (zoomLevel === 1.0)
-        buttons[2].classList.add("switch-button-current");
+      }
     }
-  }
-  resetPosition() {
-    if (this.zoomState.isActive) {
-      this.exitZoomMode();
-      return;
-    }
-    this.calculateGridDimensions(this.config.currentGap);
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const { scaledWidth, scaledHeight } = this.gridDimensions;
-    const centerX = (vw - scaledWidth) / 2;
-    const centerY = (vh - scaledHeight) / 2;
     gsap.to(this.canvasWrapper, {
-      duration: 1.0,
-      x: centerX,
-      y: centerY,
-      ease: this.centerEase,
+      ...transition,
+      width,
+      height,
+      x,
+      y,
+      scale: zoomLevel,
       onComplete: () => {
-        this.lastValidPosition.x = centerX;
-        this.lastValidPosition.y = centerY;
+        this.lastValidPosition = { x, y };
         this.initDraggable();
       },
     });
+    this.updatePercentageIndicator(zoomLevel);
+    const buttons = this.controlsContainer.querySelectorAll(".switch-button");
+    const active =
+      buttonElement || buttons[area ? 3 : [0.3, 0.6, 1].indexOf(zoomLevel)];
+    buttons.forEach((button) => {
+      button.classList.toggle("switch-button-current", button === active);
+      button.setAttribute("aria-pressed", String(button === active));
+    });
+  }
+  resizeGrid() {
+    if (this.fitting) this.autoFitZoom();
+    else this.setZoom(this.config.currentZoom);
   }
   init() {
     this.config.currentGap = this.calculateGapForZoom(this.config.currentZoom);
@@ -1175,16 +1123,19 @@ export class NatuszGallery {
 
     // Fade in viewport, then play animations
     gsap.to(this.viewport, {
-      duration: 0.6,
+      duration: this.reduced ? 0.001 : 0.33,
       opacity: 1,
       ease: "power2.inOut",
       onComplete: () => {
         this.playIntroAnimation();
 
-        this.later(() => {
-          this.initDraggable();
-          this.setupViewportObserver();
-        }, 1500);
+        this.later(
+          () => {
+            this.initDraggable();
+            this.setupViewportObserver();
+          },
+          this.reduced ? 20 : 500,
+        );
       },
     });
   }
@@ -1200,13 +1151,19 @@ export class NatuszGallery {
     this.cleanups.push(() => target.removeEventListener(type, handler));
   }
   setupEventListeners() {
-    // Only re-centre when the width changes (ignores mobile address-bar resizing)
+    let lastWidth = window.innerWidth;
     this.listen(window, "resize", () => {
-      if (window.innerWidth === this.lastWidth) return;
-      this.lastWidth = window.innerWidth;
-      this.later(() => {
-        this.resetPosition();
-        this.initDraggable();
+      const widthChanged = lastWidth !== window.innerWidth;
+      lastWidth = window.innerWidth;
+      if (!widthChanged && !this.fitting && !this.zoomState.isActive) return;
+      clearTimeout(this.resizeTimer);
+      this.resizeTimer = setTimeout(() => {
+        if (this.zoomState.isActive) {
+          this.resizedWhileOpen = true;
+          if (!this.zoomState.closing) this.sizeOpenPhoto();
+        } else {
+          this.resizeGrid();
+        }
       }, 100);
     });
     this.listen(document, "mouseleave", () => this.handleMouseLeave());
@@ -1236,6 +1193,18 @@ export class NatuszGallery {
   // Called when leaving the Gallery page: stops everything this gallery started
   destroy() {
     this.destroyed = true;
+    const header = document.querySelector("header");
+    if (header) header.inert = false;
+    clearTimeout(this.resizeTimer);
+    this.closeButton.classList.remove("active");
+    this.splitScreenContainer.classList.remove("active");
+    this.imageTitleOverlay.classList.remove("active");
+    this.controlsContainer.classList.remove("split-mode", "visible");
+    this.viewport.inert = false;
+    cancelAnimationFrame(this.waveFrame);
+    gsap.killTweensOf(
+      this.viewport.closest(".gallery-root")?.querySelectorAll("*") || [],
+    );
     this.teardownPhotoSwiper();
     this.timers.forEach(clearTimeout);
     this.cleanups.forEach((fn) => fn());

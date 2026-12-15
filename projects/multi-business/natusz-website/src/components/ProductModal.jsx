@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import ProductVisual from "./ProductVisual";
@@ -6,6 +6,7 @@ import PhotoSlider from "./PhotoSlider";
 import WhatsAppIcon from "./WhatsAppIcon";
 import { useContent } from "../lib/content";
 import { productEnquiryLink } from "../lib/whatsapp";
+import { useIsoLayoutEffect } from "../lib/useIsoLayoutEffect";
 import { isHydrated } from "../lib/hydrated";
 
 // A detail named Price, MRP, Cost or Rate is shown in bold
@@ -36,19 +37,38 @@ export default function ProductModal({ product, onClose }) {
   // On the very first render (the pre-rendered HTML) the pop-up is drawn in place so search
   // engines can read it. Right after, and always on later opens, it moves to the page body.
   const [portal, setPortal] = useState(isHydrated);
-  useEffect(() => setPortal(true), []);
+  useIsoLayoutEffect(() => setPortal(true), []);
 
-  useEffect(() => {
-    if (!product) return;
-    const onKey = (e) => e.key === "Escape" && onClose();
+  useIsoLayoutEffect(() => {
+    if (!product || !portal) return;
+    const previous = document.activeElement;
+    const dialog = closeRef.current.closest('[role="dialog"]');
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+      if (e.key !== "Tab") return;
+      const controls = [...dialog.querySelectorAll("button, a[href]")].filter(
+        (el) => el.offsetWidth,
+      );
+      const first = controls[0],
+        last = controls.at(-1);
+      if (document.activeElement === (e.shiftKey ? first : last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+    };
     document.addEventListener("keydown", onKey);
+    const app = document.getElementById("root");
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    closeRef.current?.focus();
+    closeRef.current.focus({ preventScroll: true });
+    app.inert = true;
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
+      document.body.style.overflow = previousOverflow;
+      app.inert = false;
+      previous?.focus({ preventScroll: true });
     };
-  }, [product, onClose]);
+  }, [product?.slug, portal, onClose]);
 
   if (!product) return null;
 
@@ -64,29 +84,26 @@ export default function ProductModal({ product, onClose }) {
       aria-modal="true"
       aria-label={product.name}
     >
-      <div
-        className="absolute inset-0 bg-ink/70 backdrop-blur-sm"
-        onClick={onClose}
-      />
+      <div className="absolute inset-0 bg-ink/75" onClick={onClose} />
 
       {/* This box does not scroll, so the close button always stays visible. Only the content inside scrolls. */}
-      <div className="relative w-full max-w-4xl overflow-hidden rounded-t-3xl bg-paper sm:rounded-3xl">
+      <div className="relative w-full product-sheet max-w-5xl overflow-hidden rounded-t-3xl surface-sage sm:rounded-3xl">
         <button
           ref={closeRef}
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-ink shadow transition hover:bg-ink hover:text-white"
+          className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-ink text-paper shadow transition hover:bg-deep"
         >
           <X className="h-5 w-5" />
         </button>
 
-        <div className="grid max-h-[92dvh] overflow-y-auto overscroll-contain md:grid-cols-2">
+        <div className="grid min-h-0 overflow-y-auto overscroll-contain md:grid-cols-2">
           <div
-            className={`bg-mist ${product.image ? "p-5 sm:p-8" : "p-8 sm:p-12"}`}
+            className={`grid min-w-0 items-center bg-mist ${product.image ? "p-5 sm:p-8" : "p-8 sm:p-12"}`}
           >
             <div
-              className={`mx-auto aspect-square w-full ${product.image ? "max-w-[400px]" : "max-w-[320px]"}`}
+              className={`mx-auto aspect-square w-full ${product.image ? "max-w-[min(38dvh,400px)] md:max-w-[440px]" : "max-w-[320px]"}`}
             >
               {product.images?.length ? (
                 <PhotoSlider
@@ -100,13 +117,15 @@ export default function ProductModal({ product, onClose }) {
             </div>
           </div>
 
-          <div className="flex flex-col p-7 sm:p-10">
-            <p className="text-sm font-medium text-brand-dark">{cat?.name}</p>
+          <div className="product-details surface-sage flex min-w-0 flex-col p-5 sm:p-10 md:py-14">
+            <p className="pr-8 text-sm font-semibold text-brand-dark">
+              {cat?.name}
+            </p>
             <h2 className="mt-2 pr-8 text-3xl leading-tight sm:text-4xl">
               {product.name}
             </h2>
             {product.description && (
-              <p className="mt-4 leading-relaxed text-ink/70">
+              <p className="mt-4 leading-relaxed text-ink/85">
                 {product.description}
               </p>
             )}
@@ -115,11 +134,11 @@ export default function ProductModal({ product, onClose }) {
               {rows.map(([k, v], i) => (
                 <div
                   key={`${k}-${i}`}
-                  className="grid grid-cols-[110px_1fr] gap-3 py-3"
+                  className="grid grid-cols-[32%_minmax(0,1fr)] gap-3 py-3"
                 >
                   <dt
                     className={
-                      isPrice(k) ? "font-semibold text-ink" : "text-ink/50"
+                      isPrice(k) ? "font-semibold text-ink" : "text-ink/85"
                     }
                   >
                     {k}
@@ -137,12 +156,12 @@ export default function ProductModal({ product, onClose }) {
               href={productEnquiryLink(product, cat?.name)}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-3.5 text-sm font-semibold text-white transition hover:brightness-95"
+              className="mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-brand-dark px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-ink"
             >
               <WhatsAppIcon className="h-5 w-5" />
               Enquire on WhatsApp
             </a>
-            <p className="mt-3 text-xs text-ink/50">
+            <p className="mt-3 text-xs text-ink/85">
               Availability and details are shared on request.
             </p>
           </div>

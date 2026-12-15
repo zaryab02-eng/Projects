@@ -68,7 +68,7 @@ export default function Gallery() {
           <span>01</span>
         </div>
         <div className="image-slide-title" id="imageSlideTitle">
-          <h1>Title</h1>
+          <h2 />
         </div>
         <div className="image-slide-description" id="imageSlideDescription" />
       </div>
@@ -100,19 +100,19 @@ export default function Gallery() {
         </div>
         <div className="switch" id="controls">
           <button className="switch-button" onClick={(e) => zoom(0.3, e)}>
-            <span className="indicator-dot" /> ZOOM OUT
+            <span className="indicator-dot" /> Zoom out
           </button>
           <button
             className="switch-button switch-button-current"
             onClick={(e) => zoom(0.6, e)}
           >
-            <span className="indicator-dot" /> NORMAL
+            <span className="indicator-dot" /> Normal
           </button>
           <button className="switch-button" onClick={(e) => zoom(1.0, e)}>
-            <span className="indicator-dot" /> ZOOM IN
+            <span className="indicator-dot" /> Zoom in
           </button>
           <button className="switch-button" onClick={fit}>
-            <span className="indicator-dot" /> FIT
+            <span className="indicator-dot" /> Fit
           </button>
         </div>
         <button

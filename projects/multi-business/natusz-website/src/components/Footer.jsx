@@ -15,7 +15,7 @@ export default function Footer() {
   const { pathname } = useLocation();
   // About and Contact already show the contact details on the page itself,
   // so their footer is kept short: logo, description and the disclaimer only.
-  const minimal = pathname === "/about" || pathname === "/contact";
+  const minimal = ["about", "contact"].includes(pathname.split("/")[1]);
 
   const socials = [
     { href: site.social.instagram, Icon: Instagram, label: "Instagram" },
@@ -25,15 +25,15 @@ export default function Footer() {
 
   return (
     <footer className="bg-ink text-paper">
-      <div className="container-x py-12 sm:py-16">
+      <div className="container-x pb-24 pt-14 sm:py-16">
         <div className={minimal ? "" : "grid gap-10 lg:grid-cols-12 lg:gap-12"}>
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-5">
             <Logo
-              layout="stacked"
+              layout="horizontal"
               tone="light"
-              className="h-28 w-auto sm:h-32"
+              className="h-12 w-auto sm:h-14"
             />
-            <p className="mt-5 max-w-sm text-sm leading-relaxed text-paper/65">
+            <p className="mt-5 max-w-sm text-sm leading-relaxed text-paper/80">
               Marketing carefully chosen skin care and dermatology products,
               with honest information and a real person on the other end of
               every message.
@@ -41,9 +41,9 @@ export default function Footer() {
           </div>
 
           {!minimal && (
-            <div className="lg:col-span-5 lg:col-start-8">
-              <h3 className="font-display text-xl text-paper">Reach us</h3>
-              <ul className="mt-4 space-y-4 text-sm text-paper/70">
+            <div className="lg:col-span-7">
+              <h3 className="font-display text-3xl text-paper">Reach us</h3>
+              <ul className="mt-6 grid gap-5 text-[15px] sm:grid-cols-2 text-paper/70">
                 <li className="flex gap-3">
                   <Phone className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
                   <a
@@ -92,7 +92,7 @@ export default function Footer() {
         </div>
 
         <div
-          className={`border-t border-white/10 pt-6 text-xs leading-relaxed text-paper/50 ${minimal ? "mt-8" : "mt-10"}`}
+          className={`border-t border-white/10 pt-6 text-xs leading-relaxed text-paper/70 ${minimal ? "mt-8" : "mt-10"}`}
         >
           <p className="max-w-3xl">
             The information on this website is for general awareness and does

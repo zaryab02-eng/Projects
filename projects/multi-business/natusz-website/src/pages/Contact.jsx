@@ -15,16 +15,21 @@ const topics = [
 
 export default function Contact() {
   const [form, setForm] = useState({ name: "", topic: topics[0], message: "" });
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const [prepared, setPrepared] = useState(false);
+  const set = (k) => (e) => {
+    setPrepared(false);
+    setForm((f) => ({ ...f, [k]: e.target.value }));
+  };
 
+  const message =
+    `Hello ${site.name},\n` +
+    `My name is ${form.name.trim()}.\n` +
+    `Topic: ${form.topic}\n\n` +
+    `${form.message.trim()}`;
   const submit = (e) => {
     e.preventDefault();
-    const text =
-      `Hello ${site.name},\n` +
-      `My name is ${form.name.trim()}.\n` +
-      `Topic: ${form.topic}\n\n` +
-      `${form.message.trim()}`;
-    window.open(whatsappLink(text), "_blank", "noopener,noreferrer");
+    setPrepared(true);
+    window.open(whatsappLink(message), "_blank", "noopener,noreferrer");
   };
 
   const mapSrc = `https://www.google.com/maps?q=${encodeURIComponent(site.mapQuery)}&output=embed`;
@@ -78,7 +83,7 @@ export default function Contact() {
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-center justify-between rounded-2xl bg-[#25D366] p-5 text-white transition hover:brightness-95"
+              className="group flex items-center justify-between rounded-2xl bg-brand-dark p-6 text-white transition hover:brightness-95"
             >
               <div className="flex items-center gap-4">
                 <WhatsAppIcon className="h-9 w-9" />
@@ -102,8 +107,8 @@ export default function Contact() {
                     strokeWidth={1.6}
                   />
                   <div className="min-w-0">
-                    <dt className="text-sm text-ink/50">{label}</dt>
-                    <dd className="mt-1 break-words font-medium">
+                    <dt className="text-sm text-ink/80">{label}</dt>
+                    <dd className="mt-1 break-words font-semibold sm:text-lg">
                       {href ? (
                         <a
                           href={href}
@@ -124,10 +129,10 @@ export default function Contact() {
           {/* Form */}
           <form
             onSubmit={submit}
-            className="rounded-3xl border border-ink/10 bg-white p-5 sm:p-8 lg:col-span-7"
+            className="rounded-2xl bg-mist p-5 sm:p-10 lg:col-span-7"
           >
             <h2 className="text-2xl sm:text-3xl">Send us a message</h2>
-            <p className="mt-2 text-sm text-ink/60">
+            <p className="mt-2 text-sm text-ink/85">
               This opens WhatsApp with your message ready to send.
             </p>
 
@@ -139,7 +144,7 @@ export default function Contact() {
                   value={form.name}
                   onChange={set("name")}
                   autoComplete="name"
-                  className="mt-2 w-full rounded-xl border border-ink/15 bg-paper px-4 py-3 text-base outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+                  className="mt-2 w-full rounded-lg border border-ink/20 bg-paper px-4 py-3 text-base outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
                 />
               </label>
               <label className="block text-sm font-medium">
@@ -147,7 +152,7 @@ export default function Contact() {
                 <select
                   value={form.topic}
                   onChange={set("topic")}
-                  className="mt-2 w-full rounded-xl border border-ink/15 bg-paper px-4 py-3 text-base outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+                  className="mt-2 w-full rounded-lg border border-ink/20 bg-paper px-4 py-3 text-base outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
                 >
                   {topics.map((t) => (
                     <option key={t}>{t}</option>
@@ -161,7 +166,7 @@ export default function Contact() {
                   rows={5}
                   value={form.message}
                   onChange={set("message")}
-                  className="mt-2 w-full resize-y rounded-xl border border-ink/15 bg-paper px-4 py-3 text-base outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+                  className="mt-2 w-full resize-y rounded-lg border border-ink/20 bg-paper px-4 py-3 text-base outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
                 />
               </label>
             </div>
@@ -169,6 +174,20 @@ export default function Contact() {
             <button type="submit" className="btn-ink mt-6 w-full sm:w-auto">
               <WhatsAppIcon className="h-4 w-4" /> Send on WhatsApp
             </button>
+            {prepared && (
+              <p role="status" className="mt-4 text-sm">
+                Your message is ready. Finish sending in{" "}
+                <a
+                  className="underline"
+                  href={whatsappLink(message)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  WhatsApp
+                </a>
+                .
+              </p>
+            )}
           </form>
         </div>
       </section>
@@ -176,13 +195,21 @@ export default function Contact() {
       {/* Map */}
       <section className="pb-14 sm:pb-20">
         <div className="container-x">
-          <div className="overflow-hidden rounded-3xl border border-ink/10">
+          <a
+            href={mapSrc.replace("&output=embed", "")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mb-5 inline-flex items-center gap-2 font-semibold text-brand-dark"
+          >
+            Open in Google Maps <ArrowUpRight size={18} />
+          </a>
+          <div className="overflow-hidden rounded-2xl border border-ink/10">
             <iframe
               title={`${site.legalName} location`}
               src={mapSrc}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
-              className="h-[260px] w-full grayscale transition duration-500 hover:grayscale-0 sm:h-[360px]"
+              className="h-[260px] w-full  sm:h-[360px]"
             />
           </div>
         </div>

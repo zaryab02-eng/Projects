@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { Search, X } from "lucide-react";
 import PageHeader from "../components/PageHeader";
@@ -7,6 +7,7 @@ import WhatsAppIcon from "../components/WhatsAppIcon";
 import Seo from "../components/Seo";
 import { useContent } from "../lib/content";
 import { generalEnquiryLink, whatsappLink } from "../lib/whatsapp";
+import { useIsoLayoutEffect } from "../lib/useIsoLayoutEffect";
 import { site } from "../config/site";
 
 function productSeo(p, cat) {
@@ -25,7 +26,9 @@ function productSeo(p, cat) {
       "@type": "Product",
       name: p.name,
       description,
-      image: p.image ? [p.image] : undefined,
+      image: p.images?.length
+        ? p.images.map((src) => new URL(src, site.url).href)
+        : undefined,
       category: cat?.name,
       url: `${site.url}/products/${p.slug}`,
       brand: { "@type": "Brand", name: "Natusz" },
@@ -37,11 +40,43 @@ export default function Products() {
   const { products, categories, getCategory, loaded } = useContent();
   const { slug } = useParams();
   const [params, setParams] = useSearchParams();
-  const category = params.get("category") || "all";
-  const [query, setQuery] = useState(params.get("q") || "");
+  // The static HTML always contains the unfiltered list.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  const category = (ready && params.get("category")) || "all";
+  const query = (ready && params.get("q")) || "";
   const [sort, setSort] = useState("default");
 
   const current = slug ? products.find((p) => p.slug === slug) : null;
+
+  const toolbar = useRef(null);
+  const resultsSection = useRef(null);
+  const activeFilter = useRef(null);
+
+  // A smaller result set can leave the window down in the footer.
+  // Only move the page if the results start behind the sticky controls.
+  useIsoLayoutEffect(() => {
+    const top = resultsSection.current.getBoundingClientRect().top;
+    const styles = getComputedStyle(toolbar.current);
+    if (styles.position !== "sticky") return;
+    const bottom = parseFloat(styles.top) + toolbar.current.offsetHeight;
+    if (top < bottom - 1) {
+      window.scrollBy({ top: top - bottom, behavior: "instant" });
+    }
+  }, [category, query, sort]);
+
+  // A category opened from Home can be off the right edge of the filter row.
+  useIsoLayoutEffect(() => {
+    const button = activeFilter.current;
+    if (!button) return;
+    const row = button.parentElement;
+    const bounds = row.getBoundingClientRect();
+    const rect = button.getBoundingClientRect();
+    if (rect.left < bounds.left || rect.right > bounds.right) {
+      row.scrollLeft +=
+        rect.left - bounds.left - (row.clientWidth - rect.width) / 2;
+    }
+  }, [category, categories]);
 
   const setCategory = (id) => {
     const next = new URLSearchParams(params);
@@ -51,15 +86,13 @@ export default function Products() {
   };
 
   const changeQuery = (v) => {
-    setQuery(v);
     const next = new URLSearchParams(params);
-    if (v.trim()) next.set("q", v);
+    if (v) next.set("q", v);
     else next.delete("q");
     setParams(next, { replace: true });
   };
 
   const clearFilters = () => {
-    setQuery("");
     setParams(new URLSearchParams(), { replace: true });
   };
 
@@ -119,10 +152,13 @@ export default function Products() {
       />
 
       {/* Search + categories */}
-      <div className="sticky top-[104px] z-30 lg:top-[72px] border-b border-ink/10 bg-paper/90 backdrop-blur-md">
+      <div
+        ref={toolbar}
+        className="sticky top-[102px] z-30 lg:top-[72px] border-b border-ink/10 surface-sage"
+      >
         <div className="container-x py-3">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center">
-            <label className="relative block md:w-[380px]">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <label className="relative block lg:w-[330px]">
               <span className="sr-only">Search products</span>
               <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/45" />
               <input
@@ -130,8 +166,8 @@ export default function Products() {
                 inputMode="search"
                 value={query}
                 onChange={(e) => changeQuery(e.target.value)}
-                placeholder="Search by name or ingredient"
-                className="w-full rounded-full border border-ink/15 bg-white py-3 pl-11 pr-11 text-sm outline-none transition placeholder:text-ink/40 focus:border-brand focus:ring-2 focus:ring-brand/20"
+                placeholder="Search name or ingredient"
+                className="w-full rounded-full border border-ink/15 bg-paper py-3 pl-10 pr-9 text-base outline-none transition placeholder:text-ink/85 focus:border-brand focus:ring-2 focus:ring-brand/20"
               />
               {query && (
                 <button
@@ -145,11 +181,12 @@ export default function Products() {
               )}
             </label>
 
-            <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 md:mx-0 md:flex-1 md:px-0">
+            <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:flex-1 lg:px-0 category-filters">
               {[{ id: "all", name: "All" }, ...categories].map((c) => {
                 const on = category === c.id;
                 return (
                   <button
+                    ref={on ? activeFilter : null}
                     key={c.id}
                     type="button"
                     onClick={() => setCategory(c.id)}
@@ -157,11 +194,11 @@ export default function Products() {
                     className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium transition duration-300 ${
                       on
                         ? "border-ink bg-ink text-paper"
-                        : "border-ink/15 bg-white text-ink/75 hover:border-ink/40"
+                        : "border-ink/15 bg-paper text-ink/75 hover:border-ink/40"
                     }`}
                   >
                     {c.name}{" "}
-                    <span className={on ? "text-paper/60" : "text-ink/40"}>
+                    <span className={on ? "text-paper/85" : "text-ink/85"}>
                       {counts[c.id]}
                     </span>
                   </button>
@@ -173,14 +210,14 @@ export default function Products() {
       </div>
 
       {/* Results */}
-      <section className="py-8 sm:py-12">
+      <section ref={resultsSection} className="py-6 sm:py-9">
         <div className="container-x">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 className="text-2xl sm:text-4xl">
                 {activeCat ? activeCat.name : "All products"}
               </h2>
-              <p className="mt-2 max-w-lg text-sm text-ink/60">
+              <p role="status" className="mt-2 max-w-lg text-sm text-ink/75">
                 {activeCat
                   ? activeCat.blurb
                   : "Everything in the Natusz range."}{" "}
@@ -188,12 +225,12 @@ export default function Products() {
                 {results.length === 1 ? "product" : "products"}.
               </p>
             </div>
-            <label className="flex items-center gap-2 text-sm text-ink/60">
+            <label className="flex items-center gap-2 text-sm text-ink/75">
               Sort
               <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value)}
-                className="rounded-full border border-ink/15 bg-white px-4 py-2 text-sm text-ink outline-none focus:border-brand"
+                className="rounded-full border border-ink/15 bg-paper px-4 py-2 text-sm text-ink outline-none focus:border-brand"
               >
                 <option value="default">Recommended</option>
                 <option value="az">Name, A to Z</option>
@@ -202,15 +239,28 @@ export default function Products() {
           </div>
 
           {!loaded ? (
-            <p className="py-16 text-center text-sm text-ink/50">
-              Loading products…
-            </p>
-          ) : results.length > 0 ? (
+            <div
+              role="status"
+              className="grid grid-cols-2 gap-5 sm:grid-cols-4"
+            >
+              <span className="sr-only">Loading products…</span>
+              {[1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="aspect-square rounded-xl bg-mist motion-safe:animate-pulse"
+                />
+              ))}
+            </div>
+          ) : results.length > 0 || current ? (
             <ProductShowcase items={results} />
           ) : (
-            <div className="rounded-3xl border border-dashed border-ink/20 bg-white px-6 py-16 text-center">
-              <h3 className="text-2xl">Nothing matches “{query}”</h3>
-              <p className="mx-auto mt-3 max-w-md text-sm text-ink/60">
+            <div className="rounded-xl bg-mist px-6 py-16 text-center">
+              <h3 className="text-2xl">
+                {query
+                  ? `Nothing matches “${query}”`
+                  : "No products in this category"}
+              </h3>
+              <p className="mx-auto mt-3 max-w-md text-sm text-ink/75">
                 Try a different word, or ask us directly. We may be able to help
                 with a product that is not listed yet.
               </p>
@@ -245,7 +295,7 @@ export default function Products() {
               <h3 className="text-xl sm:text-3xl">
                 Need a bulk order or a product that is not listed?
               </h3>
-              <p className="mt-2 text-sm text-ink/65">
+              <p className="mt-2 text-sm text-ink/85">
                 Tell us what you need and we will get back to you.
               </p>
             </div>

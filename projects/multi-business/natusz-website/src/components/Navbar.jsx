@@ -23,7 +23,7 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // The bar is see-through only at the very top of the Home page (dark hero).
+  // The bar is see-through only at the very top of the Home page.
   // On every other page, and once you scroll, it is solid so the menu is always easy to read.
   const isHome = pathname === "/";
   const solid = scrolled || !isHome;
@@ -33,27 +33,27 @@ export default function Navbar() {
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
           solid
-            ? "border-b border-ink/10 bg-paper/95 text-ink shadow-sm backdrop-blur-md"
-            : "text-paper"
+            ? "border-b border-white/10 bg-ink text-paper"
+            : "text-paper border-b border-white/10"
         }`}
       >
-        <div className="container-x flex h-[60px] items-center justify-between lg:h-[72px]">
+        <div className="container-x flex h-[60px] items-center justify-center lg:justify-between lg:h-[72px]">
           <Link to="/" aria-label={`${site.name} home`} className="block">
             <Logo
               layout="horizontal"
-              tone={solid ? "dark" : "light"}
-              className="h-9 w-auto sm:h-10"
+              tone="light"
+              className="h-9 w-auto sm:h-11"
             />
           </Link>
 
-          <nav className="hidden items-center gap-9 lg:flex" aria-label="Main">
+          <nav className="hidden items-center gap-11 lg:flex" aria-label="Main">
             {navLinks.map((l) => (
               <NavLink
                 key={l.to}
                 to={l.to}
                 end={l.to === "/"}
                 className={({ isActive }) =>
-                  `relative py-2 text-sm font-medium transition-opacity after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:bg-current after:transition-transform after:duration-300 ${
+                  `relative py-2 text-[15px] font-semibold transition-opacity after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:bg-current after:transition-transform after:duration-300 ${
                     isActive
                       ? "after:scale-x-100"
                       : "opacity-80 after:scale-x-0 hover:opacity-100 hover:after:scale-x-100"
@@ -77,10 +77,10 @@ export default function Navbar() {
               to={l.to}
               end={l.to === "/"}
               className={({ isActive }) =>
-                `border-b-2 pb-2.5 pt-1.5 text-center text-[13px] tracking-wide transition ${
+                `border-b-2 py-2.5 text-center text-[13px] tracking-normal transition ${
                   isActive
                     ? "border-brand font-semibold"
-                    : `border-transparent font-medium ${solid ? "text-ink/60" : "text-paper/70"}`
+                    : `border-transparent font-medium text-paper/85`
                 }`
               }
             >

@@ -12,7 +12,7 @@ export default function Seo({
 }) {
   const clean = path === "/" ? "/" : path.replace(/\/$/, "");
   const url = `${site.url}${clean}`;
-  const img = image || `${site.url}/og-image.png`;
+  const img = new URL(image || "/og-image.png", site.url).href;
   return (
     <Head>
       <title>{title}</title>
@@ -26,21 +26,15 @@ export default function Seo({
       <meta property="og:description" content={description} />
       <meta property="og:url" content={url} />
       <meta property="og:image" content={img} />
-      <meta property="og:image:type" content="image/png" />
-      <meta property="og:image:width" content="1200" />
-      <meta property="og:image:height" content="630" />
-      <meta
-        property="og:image:alt"
-        content="Neu Natusz Healthcare — Skin care, practised with care."
-      />
+      {!image && <meta property="og:image:type" content="image/png" />}
+      {!image && <meta property="og:image:width" content="1200" />}
+      {!image && <meta property="og:image:height" content="630" />}
+      <meta property="og:image:alt" content={image ? title : site.tagline} />
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />
       <meta name="twitter:image" content={img} />
-      <meta
-        name="twitter:image:alt"
-        content="Neu Natusz Healthcare — Skin care, practised with care."
-      />
+      <meta name="twitter:image:alt" content={image ? title : site.tagline} />
       {jsonLd ? (
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       ) : null}

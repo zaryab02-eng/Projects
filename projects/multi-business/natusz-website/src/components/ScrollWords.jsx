@@ -11,7 +11,7 @@ export default function ScrollWords({ text, className = "" }) {
     const ctx = gsap.context(() => {
       gsap.fromTo(
         ".sw-word",
-        { opacity: 0.16 },
+        { opacity: 0.72 },
         {
           opacity: 1,
           ease: "none",

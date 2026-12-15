@@ -51,7 +51,7 @@ export default function About() {
           <div className="lg:col-span-5">
             <h2 className="text-3xl leading-tight sm:text-5xl">Who we are</h2>
           </div>
-          <div className="space-y-5 text-base leading-[1.75] text-ink/75 sm:text-lg lg:col-span-7">
+          <div className="story space-y-5 text-base leading-[1.75] text-ink/85 sm:text-lg lg:col-span-7">
             <p>
               {site.legalNameShort} markets skin care medicines and dermatology
               products from Dombivli, Thane. We work with doctors, pharmacists
@@ -74,15 +74,15 @@ export default function About() {
       </section>
 
       {/* Team note */}
-      <section className="bg-mist py-14 sm:py-24">
+      <section className="bg-ink text-paper py-14 sm:py-24">
         <div className="container-x grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
-            <blockquote className="font-display text-2xl leading-[1.3] sm:text-4xl lg:text-5xl">
+            <blockquote className="italic font-display text-2xl leading-[1.3] sm:text-4xl lg:text-5xl">
               “Trust is earned one honest conversation at a time. That is how we
               run Natusz.”
             </blockquote>
             <p className="mt-6 text-sm font-semibold">The Natusz Team</p>
-            <p className="text-sm text-ink/60">{site.legalName}</p>
+            <p className="text-sm text-paper/75">{site.legalName}</p>
           </div>
           <div className="lg:col-span-4 lg:col-start-9">
             <Logo
@@ -95,17 +95,17 @@ export default function About() {
       </section>
 
       {/* Values */}
-      <section className="bg-ink py-14 text-paper sm:py-24">
+      <section className="bg-mist py-14 sm:py-24">
         <div className="container-x">
           <h2 className="max-w-xl text-3xl leading-tight sm:text-5xl">
             What we stand for
           </h2>
           <div className="mt-8 grid gap-8 sm:mt-12 md:grid-cols-3 md:gap-10">
             {values.map(({ Icon, title, text }) => (
-              <div key={title} className="border-t border-white/15 pt-5">
-                <Icon className="h-6 w-6 text-brand" strokeWidth={1.5} />
+              <div key={title} className="border-t border-ink/20 pt-7">
+                <Icon className="h-6 w-6 text-brand-dark" strokeWidth={1.5} />
                 <h3 className="mt-4 font-display text-2xl">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-paper/65">
+                <p className="mt-2 text-sm leading-relaxed text-ink/85">
                   {text}
                 </p>
               </div>
@@ -137,17 +137,17 @@ export default function About() {
           </div>
           <dl className="divide-y divide-ink/10 border-y border-ink/10 text-base lg:col-span-7">
             <div className="grid gap-1 py-4 sm:grid-cols-[170px_1fr] sm:py-5">
-              <dt className="text-ink/50">Registered name</dt>
+              <dt className="text-ink/70">Registered name</dt>
               <dd className="font-medium">{site.legalName}</dd>
             </div>
             <div className="grid gap-1 py-4 sm:grid-cols-[170px_1fr] sm:py-5">
-              <dt className="flex items-center gap-2 text-ink/50">
+              <dt className="flex items-center gap-2 text-ink/70">
                 <MapPin className="h-4 w-4" /> Address
               </dt>
               <dd className="font-medium">{site.address.lines.join(" ")}</dd>
             </div>
             <div className="grid gap-1 py-4 sm:grid-cols-[170px_1fr] sm:py-5">
-              <dt className="flex items-center gap-2 text-ink/50">
+              <dt className="flex items-center gap-2 text-ink/70">
                 <Phone className="h-4 w-4" /> Customer care
               </dt>
               <dd className="font-medium">
@@ -155,7 +155,7 @@ export default function About() {
               </dd>
             </div>
             <div className="grid gap-1 py-4 sm:grid-cols-[170px_1fr] sm:py-5">
-              <dt className="flex items-center gap-2 text-ink/50">
+              <dt className="flex items-center gap-2 text-ink/70">
                 <Mail className="h-4 w-4" /> Email
               </dt>
               <dd className="break-all font-medium">
