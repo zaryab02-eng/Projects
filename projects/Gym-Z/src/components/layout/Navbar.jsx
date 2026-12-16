@@ -6,7 +6,7 @@ import { logout } from "../../firebase/auth.js";
 import { deleteGym } from "../../firebase/firestore.js";
 import Icon from "../ui/Icon.jsx";
 
-const PUBLIC_PATHS = new Set(["/", "/login", "/create-gym", "/rankings"]);
+const PUBLIC_PATHS = new Set(["/", "/login", "/create-gym"]);
 
 function isAppRoute(pathname) {
   return (
@@ -31,9 +31,7 @@ export default function Navbar() {
     user && !gym && location.pathname === "/create-gym",
   );
   const hasMenu = showGymActions || showUserMenu;
-  const showBack = ["/login", "/create-gym", "/rankings"].includes(
-    location.pathname,
-  );
+  const showBack = ["/login", "/create-gym"].includes(location.pathname);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -66,7 +64,12 @@ export default function Navbar() {
       `Delete "${gym.gymName}" and all its data? This cannot be undone.`,
     );
     if (!confirmed) return;
-    await deleteGym(gym.id, user.uid);
+    try {
+      await deleteGym(gym.id, user.uid);
+    } catch {
+      window.alert("Could not finish deleting this gym. Check your connection and try again.");
+      return;
+    }
     setGym(null);
     navigate("/create-gym");
   };
@@ -110,13 +113,6 @@ export default function Navbar() {
               <Icon name="chevronLeft" size={18} strokeWidth={2.2} />
               Back
             </button>
-          ) : !showGymActions ? (
-            <Link
-              to="/rankings"
-              className="text-sm font-medium text-ink-100 px-3 h-10 inline-flex gap-2 items-center hover:text-copper-400"
-            >
-              <Icon name="trophy" size={17} /> Rankings
-            </Link>
           ) : null}
 
           <button

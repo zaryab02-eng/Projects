@@ -1,4 +1,7 @@
 {
+  "redirects": [
+    { "source": "/rankings", "destination": "/", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/(.*)",

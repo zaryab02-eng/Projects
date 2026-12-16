@@ -1,31 +1,45 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
     match /users/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow create, update: if request.auth != null && request.auth.uid == userId;
       allow delete: if false;
     }
 
-    // gyms/{gymId} is the root of a gym's private workspace. Each gym stores
-    // the owner uid and is readable publicly for rankings while being writable
-    // only by the authenticated owner.
-    match /gyms/{gymId} {
-      // Public read of top-level gym fields powers the unauthenticated
-      // Gym Rankings page (name, city, state, activeMemberCount).
-      allow get, list: if true;
-      allow create: if request.auth != null;
-      allow update: if request.auth != null && request.resource.data.ownerUid == request.auth.uid;
-      allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+    function owns(data, id) {
+      // Only UID-keyed legacy profiles may lack ownerUid.
+      return request.auth != null && data.get('ownerUid', id) == request.auth.uid;
+    }
 
-      // Every subcollection (members, membershipPlans, blacklist, and each
-      // member's renewals) is private to that gym's own authenticated owner.
+    // Retired collection. Existing documents are left untouched.
+    match /gymRankings/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /gyms/{gymId} {
+      allow list: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+      allow get: if request.auth != null && (
+        (gymId == request.auth.uid && !exists(/databases/$(database)/documents/gyms/$(gymId)))
+        || owns(resource.data, gymId));
+
+      allow create: if request.auth != null
+        && request.resource.data.ownerUid == request.auth.uid;
+
+      // Legacy owners may set their missing UID once. Never transfer or remove it.
+      allow update: if owns(resource.data, gymId)
+        && request.resource.data.get('ownerUid', gymId) == request.auth.uid
+        && (!('ownerUid' in resource.data) || 'ownerUid' in request.resource.data);
+
+      allow delete: if owns(resource.data, gymId);
+
       match /{subcollection}/{docId} {
-        allow read, write: if request.auth != null && get(/databases/$(database)/documents/gyms/$(gymId)).data.ownerUid == request.auth.uid;
+        allow read, write: if request.auth != null
+          && owns(get(/databases/$(database)/documents/gyms/$(gymId)).data, gymId);
 
         match /{nestedCollection}/{nestedId} {
-          allow read, write: if request.auth != null && get(/databases/$(database)/documents/gyms/$(gymId)).data.ownerUid == request.auth.uid;
+          allow read, write: if request.auth != null
+            && owns(get(/databases/$(database)/documents/gyms/$(gymId)).data, gymId);
         }
       }
     }

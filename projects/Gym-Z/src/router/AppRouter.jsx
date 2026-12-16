@@ -7,7 +7,6 @@ import ProtectedRoute, {
 import Landing from "../pages/Landing.jsx";
 import Login from "../pages/Login.jsx";
 import CreateGym from "../pages/CreateGym.jsx";
-import GymRankings from "../pages/GymRankings.jsx";
 import Dashboard from "../pages/Dashboard.jsx";
 import Members from "../pages/Members.jsx";
 import AddMember from "../pages/AddMember.jsx";
@@ -36,7 +35,6 @@ export default function AppRouter() {
           </OnboardingRoute>
         }
       />
-      <Route path="/rankings" element={<GymRankings />} />
 
       <Route
         path="/dashboard"

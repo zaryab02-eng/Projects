@@ -27,12 +27,6 @@ const LINKS = [
     icon: "ban",
     match: (p) => p === "/blacklist",
   },
-  {
-    to: "/rankings",
-    label: "Gym Rankings",
-    icon: "trophy",
-    match: (p) => p === "/rankings",
-  },
 ];
 
 export default function Sidebar() {

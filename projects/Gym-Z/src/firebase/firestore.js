@@ -7,8 +7,9 @@
 // OFFLINE: Firestore's persistent cache (config.js) queues writes made
 // offline. A write promise only resolves once the SERVER confirms, so
 // awaiting it offline would hang the UI forever. Every write therefore
-// goes through commit(), which returns immediately when offline (or if
+// normally goes through commit(), which returns immediately when offline (or if
 // the server is slow) while the write stays queued and syncs later.
+// Online member removals and gym deletion wait for confirmation.
 import {
   collection,
   doc,
@@ -24,6 +25,7 @@ import {
   serverTimestamp,
   setDoc,
   writeBatch,
+  runTransaction,
   increment,
   arrayUnion,
   arrayRemove,
@@ -62,20 +64,14 @@ async function commit(promise) {
 
 export async function createGymDoc(uid, gymData) {
   const ref = doc(collection(db, "gyms"));
-  await commit(
-    setDoc(ref, {
-      ...gymData,
-      ownerUid: uid,
-      createdAt: serverTimestamp(),
-    }),
-  );
-  await commit(
-    setDoc(
-      doc(db, "users", uid),
-      { gymIds: arrayUnion(ref.id) },
-      { merge: true },
-    ),
-  );
+  const batch = writeBatch(db);
+  batch.set(ref, {
+    ...gymData,
+    ownerUid: uid,
+    createdAt: serverTimestamp(),
+  });
+  batch.set(doc(db, "users", uid), { gymIds: arrayUnion(ref.id) }, { merge: true });
+  await commit(batch.commit());
   return ref;
 }
 
@@ -130,7 +126,7 @@ async function deleteInChunks(refs) {
   for (let i = 0; i < refs.length; i += 400) {
     const batch = writeBatch(db);
     refs.slice(i, i + 400).forEach((ref) => batch.delete(ref));
-    await commit(batch.commit());
+    await batch.commit();
   }
 }
 
@@ -139,6 +135,9 @@ async function deleteInChunks(refs) {
  * children go first; the gym document goes last because security rules
  * check ownership through it. */
 export async function deleteGym(gymId, ownerUid) {
+  if (globalThis.navigator?.onLine === false) {
+    throw new Error("Gym deletion requires a connection");
+  }
   const refs = [];
 
   const membersSnap = await getDocs(membersCollection(gymId));
@@ -163,21 +162,14 @@ export async function deleteGym(gymId, ownerUid) {
   blacklistSnap.docs.forEach((d) => refs.push(d.ref));
 
   await deleteInChunks(refs);
-  await commit(deleteDoc(doc(db, "gyms", gymId)));
-  await commit(
-    updateDoc(doc(db, "users", ownerUid), { gymIds: arrayRemove(gymId) }),
+  const batch = writeBatch(db);
+  batch.delete(doc(db, "gyms", gymId));
+  batch.set(
+    doc(db, "users", ownerUid),
+    { gymIds: arrayRemove(gymId) },
+    { merge: true },
   );
-}
-
-/** Public, unauthenticated read for the Gym Rankings page. */
-export async function listRankedGyms() {
-  const q = query(
-    collection(db, "gyms"),
-    orderBy("activeMemberCount", "desc"),
-    limit(100),
-  );
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  await batch.commit();
 }
 
 // ---------- Membership Plans ----------
@@ -238,12 +230,12 @@ export async function findMemberByPhone(gymId, phone) {
 /** `documents` (optional) is a list of { id: "slot1"|"slot2", label,
  * imageData }, written in the same batch as the member. */
 export async function addMember(gymId, memberData, documents = []) {
-  const batch = writeBatch(db);
   const memberRef = doc(membersCollection(gymId));
   const renewalRef = doc(
     collection(db, "gyms", gymId, "members", memberRef.id, "renewals"),
   );
 
+  const batch = writeBatch(db);
   batch.set(memberRef, {
     ...memberData,
     lifetimeAmountPaid: memberData.membershipFee || 0,
@@ -270,7 +262,6 @@ export async function addMember(gymId, memberData, documents = []) {
       });
     });
   batch.update(doc(db, "gyms", gymId), { activeMemberCount: increment(1) });
-
   await commit(batch.commit());
   return memberRef;
 }
@@ -507,29 +498,43 @@ export async function getMemberRenewals(gymId, memberId) {
 }
 
 export async function deleteMember(gymId, memberId) {
-  const batch = writeBatch(db);
   const memberRef = doc(db, "gyms", gymId, "members", memberId);
 
   const [renewalsSnap, freezesSnap] = await Promise.all([
     getDocs(collection(db, "gyms", gymId, "members", memberId, "renewals")),
     getDocs(collection(db, "gyms", gymId, "members", memberId, "freezes")),
   ]);
-  renewalsSnap.docs.forEach((d) => batch.delete(d.ref));
-  freezesSnap.docs.forEach((d) => batch.delete(d.ref));
-
-  // Fixed ids: deleted without reading the (large) documents.
-  DOCUMENT_SLOT_IDS.forEach((slotId) =>
-    batch.delete(doc(memberRef, "documents", slotId)),
-  );
-
   const blacklistSnap = await getDocs(
     query(blacklistCollection(gymId), where("memberId", "==", memberId)),
   );
-  blacklistSnap.docs.forEach((blacklistDoc) => batch.delete(blacklistDoc.ref));
+  const gymRef = doc(db, "gyms", gymId);
+  function remove(batch, count) {
+    renewalsSnap.docs.forEach((d) => batch.delete(d.ref));
+    freezesSnap.docs.forEach((d) => batch.delete(d.ref));
 
-  batch.delete(memberRef);
-  batch.update(doc(db, "gyms", gymId), { activeMemberCount: increment(-1) });
-  await commit(batch.commit());
+    // Fixed ids: deleted without reading the (large) documents.
+    DOCUMENT_SLOT_IDS.forEach((slotId) =>
+      batch.delete(doc(memberRef, "documents", slotId)),
+    );
+
+    blacklistSnap.docs.forEach((blacklistDoc) => batch.delete(blacklistDoc.ref));
+
+    batch.delete(memberRef);
+    batch.update(gymRef, { activeMemberCount: count });
+  }
+
+  if (globalThis.navigator?.onLine === false) {
+    const batch = writeBatch(db);
+    remove(batch, increment(-1));
+    return commit(batch.commit());
+  }
+
+  // Two devices removing the same member must only decrement once.
+  await runTransaction(db, async (tx) => {
+    if (!(await tx.get(memberRef)).exists()) return;
+    const gym = await tx.get(gymRef);
+    remove(tx, Math.max(0, (gym.data().activeMemberCount ?? 0) - 1));
+  });
 }
 
 // ---------- Member documents (loaded only on the Member Profile) ----------

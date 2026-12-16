@@ -52,7 +52,6 @@ Gym-Z gives a gym owner a private, isolated workspace where they can:
 - Instantly search members by name or phone, fast even with thousands of records
 - **Work offline.** Members, plans and the dashboard open without internet, and changes made offline (adding members, renewing, blacklisting, removing) are saved on the device and **sync automatically** when the connection returns, even if the app was closed in between. A status banner shows "You're offline", "syncing" and "All changes synced" (see [Offline Mode and Sync](#offline-mode-and-sync))
 - **Download PDFs**: a single member's full report (details + renewal history) from the **PDF** tile on the member's profile, or a member list table from the **PDF** button on the Members page. The list export follows the current filter, search and sort. PDFs are generated on the device, so they also work offline (see [PDF Export](#pdf-export))
-- Appear on a public, no-login **Gym Rankings** leaderboard ranked by active member count. To protect each gym's privacy, the leaderboard shows the exact count only up to 20 and displays **20+** for anything above that
 - Use an Apple-inspired interface: system font stack, pill buttons, grouped lists, bottom-sheet modals on phones, a two-column profile on desktop, and persisted light/dark themes (see [Design System](#design-system))
 
 The app installs as a standalone PWA on Android. The service worker caches the app itself and Firestore's local cache keeps the data, so it opens and works with no connection once it has been opened online at least once on that device.
@@ -146,11 +145,9 @@ gym-z/
 │   │   ├── plans/
 │   │   │   ├── PlanCard.jsx
 │   │   │   └── PlanFormModal.jsx
-│   │   ├── blacklist/
+│   │   └── blacklist/
 │   │   │   ├── BlacklistEntryCard.jsx # Clickable card -> member profile, plus Remove from Blacklist button
 │   │   │   └── AddToBlacklistModal.jsx
-│   │   └── rankings/
-│   │       └── GymRankCard.jsx        # Shows member count capped at "20+"
 │   ├── pages/                  # One file per route
 │   │   ├── Landing.jsx
 │   │   ├── Login.jsx
@@ -161,7 +158,6 @@ gym-z/
 │   │   ├── MemberProfile.jsx          # Identity card + action tiles (Renew, Remind, PDF, More) + membership, personal info and history cards
 │   │   ├── MembershipPlans.jsx
 │   │   ├── Blacklist.jsx
-│   │   ├── GymRankings.jsx            # Public, no login required
 │   │   └── NotFound.jsx
 │   ├── context/
 │   │   ├── AuthContext.jsx            # Current user + their gym workspace (gym also cached in localStorage for offline)
@@ -195,13 +191,12 @@ gym-z/
 
 - **`src/firebase/config.js`**: the only place `initializeApp` is called. All other modules import `auth` and `db` from here. It creates Firestore with `persistentLocalCache` + `persistentMultipleTabManager`, which stores data in the browser's IndexedDB so it can be read offline and queues offline writes. If persistent cache can't start (e.g. a browser that blocks IndexedDB), it falls back to `getFirestore(app)` with the normal in-memory cache and logs a warning, so the app still runs, just without offline support.
 - **`src/firebase/auth.js`**: every auth operation (Google sign-in, logout) as a plain async function, so pages never talk to the Firebase SDK directly.
-- **`src/firebase/firestore.js`**: every Firestore read/write. This is the single source of truth for the database shape; if you're adding a new field or collection, start here. Every write goes through the internal `commit()` helper (see [Offline Mode and Sync](#offline-mode-and-sync)). `addMember`, `deleteMember`, `addToBlacklist`, `removeFromBlacklist` and `writeRenewal` each use one `writeBatch` so the member change, its history record and the `activeMemberCount` change succeed or fail together. Includes `deleteMember(gymId, memberId)`, which batch-deletes a member's document, their `renewals` subcollection, and any matching `blacklist` entry, and decrements the gym's `activeMemberCount` in that same batch. Also includes `removeFromBlacklist(gymId, memberId)`, which takes just the member id: it looks up and deletes the matching blacklist entry itself, so any screen holding a member (Member Profile included) can un-blacklist directly without first loading blacklist entries. `getMemberRenewals` sorts newest-first in JavaScript (not with a Firestore `orderBy`), because renewals created offline don't have a server timestamp yet and would otherwise be dropped from the query.
+- **`src/firebase/firestore.js`**: every Firestore read/write. This is the single source of truth for the database shape; if you're adding a new field or collection, start here. Most writes go through the internal `commit()` helper (see [Offline Mode and Sync](#offline-mode-and-sync)). `addMember`, `deleteMember`, `addToBlacklist`, `removeFromBlacklist` and `writeRenewal` each use an atomic batch or transaction so the member change, its history record and the `activeMemberCount` change succeed or fail together. Includes `deleteMember(gymId, memberId)`, which batch-deletes a member's document, their `renewals` subcollection, and any matching `blacklist` entry, and decrements the gym's `activeMemberCount` in that same batch. Also includes `removeFromBlacklist(gymId, memberId)`, which takes just the member id: it looks up and deletes the matching blacklist entry itself, so any screen holding a member (Member Profile included) can un-blacklist directly without first loading blacklist entries. `getMemberRenewals` sorts newest-first in JavaScript (not with a Firestore `orderBy`), because renewals created offline don't have a server timestamp yet and would otherwise be dropped from the query.
 - **`src/context/AuthContext.jsx`**: exposes `{ user, gym, gymId, loading, refreshGym, setGym }` app-wide via `useAuth()`. `gymId` is what every page uses to scope its Firestore queries to that gym's private subtree. The gym document is also saved in `localStorage` (key `gymz:gym`, tied to the user's uid). If the device is offline, or the gym can't be fetched, the saved copy is used, so an owner is never wrongly sent to **Create Gym** just because there is no internet.
 - **`src/router/ProtectedRoute.jsx`**: the gatekeeper for authenticated routes. It redirects signed-in users to the right workspace screen and sends first-time users to `/create-gym` until a gym exists.
 - **`src/utils/membershipUtils.js`**: turns an expiry date into an urgency bucket (expired / today / tomorrow / 3 days / 7 days / healthy) and into the validity bar's color + percentage. Also exports `getEffectiveExpiryDate(member)`, which returns a member's scheduled membership's expiry if one is queued (from a prior Extend), otherwise their plain `expiryDate`. Every urgency/attention calculation is based on this, not the raw field, so already-renewed members don't show as needing attention. `groupByUrgency()` buckets every member including a `healthy` group, but only `UrgencyMemberGroups.jsx` (Dashboard) consumes it. Members.jsx uses `sortByUrgency()` purely as one of its three sort options (the other two, Newest/Oldest, sort directly by `joiningDate` inline in `Members.jsx`, not via this file). This is the file to edit if you want to change the color thresholds.
 - **`src/firebase/firestore.js`** also owns scheduled-membership promotion: `computeScheduledPromotion()` is a pure function that decides whether a member's `scheduledMembership` (queued by an Extend renewal) is due to activate. Both `getMember` and `subscribeToMembers` call it, so Dashboard, Members list, and Member Profile can never show inconsistent membership state.
-- **`src/components/ui/Icon.jsx`**: the app's whole icon set as inline SVG, used as `<Icon name="users" size={20} />`. Available names: `home, users, plus, card, ban, trophy, check, clock, alert, download, file, more, sun, moon, chevronRight, chevronLeft, bell, refresh, trash, x, search, logout, chat, phone`. Icons inherit `currentColor`, so color them with a text class. To add an icon, add one entry to the `P` map. `StatCard` takes an icon **name** (a string), not an emoji.
-- **`src/components/rankings/GymRankCard.jsx`**: one row on the public Gym Rankings page. It formats the member count through `formatMemberCount()`, which shows the real number up to `MEMBER_COUNT_CAP` (20) and `20+` above it.
+- **`src/components/ui/Icon.jsx`**: the app's whole icon set as inline SVG, used as `<Icon name="users" size={20} />`. Available names: `home, users, plus, card, ban, check, clock, alert, download, file, more, sun, moon, chevronRight, chevronLeft, bell, refresh, trash, x, search, logout, chat, phone`. Icons inherit `currentColor`, so color them with a text class. To add an icon, add one entry to the `P` map. `StatCard` takes an icon **name** (a string), not an emoji.
 - **`src/utils/reminderUtils.js`**: everything about reminder text and links, with no React and no Firebase. `normalizePhone()` turns whatever is stored (spaces, dashes, `+`, a leading `0`, a bare 10-digit number) into a digits-only number with country code, or `null` if unusable. `buildReminderMessage(member, gymName)` builds the Hinglish message using the member's **effective** expiry date. `whatsappUrl`, `smsUrl` and `telUrl` build the links.
 - **`src/components/members/ReminderMenu.jsx`**: the Remind trigger and its sheet. The trigger has two layouts: `layout="button"` (default, a small pill used on Dashboard cards) and `layout="tile"` (the square icon tile used on the Member Profile action row). It renders the sheet through a React portal on `document.body` (so a parent card's CSS transform can't break the sheet's fixed positioning) and stops click events so tapping it inside a clickable card never opens the member profile. It also records `lastRemindedAt`.
 - **`src/components/layout/OfflineBanner.jsx`**: a thin status strip rendered at the top of `AppShell`. It listens to the browser's `online` / `offline` events. Offline it shows that changes are being saved on the device. When the connection returns it calls Firestore's `waitForPendingWrites(db)`, shows "syncing", then briefly shows "All changes synced". It renders nothing when everything is normal.
@@ -331,11 +326,10 @@ Gym-Z is built to keep working on weak or missing gym wifi, with two layers work
 - **Removing a member offline**: if that member's renewal history was never loaded on the device, the old renewal records can be left behind (the member itself is removed).
 - **WhatsApp / SMS reminders**: the Remind sheet opens and the message is ready, but WhatsApp needs internet to send. SMS only needs mobile network signal.
 - **Fresh Google sign-in**: an owner who is already signed in stays signed in offline, but a new sign-in needs internet.
-- **Gym Rankings**: needs live data from all gyms.
 
 ### How writes behave: the `commit()` helper
 
-A Firestore write promise only resolves once the **server** confirms it. Awaiting it while offline would freeze buttons and spinners forever. So every write in `src/firebase/firestore.js` goes through `commit(promise)`:
+A Firestore write promise only resolves once the **server** confirms it. Awaiting it while offline would freeze buttons and spinners forever. So most writes in `src/firebase/firestore.js` goes through `commit(promise)`:
 
 - **Offline** (`navigator.onLine === false`): returns immediately. The write stays queued in the local cache and syncs later. A failure after the fact is only logged to the console.
 - **Online**: waits for the server up to `SYNC_WAIT_MS` (4000 ms), so real errors such as permission denied still reach the UI. If the server is slow, it stops waiting after 4 seconds and the write continues in the background.
@@ -436,7 +430,8 @@ Vite only exposes env vars prefixed with `VITE_` to client code (see `src/fireba
 The full, ready-to-publish rules live in [`firestore.rules`](./firestore.rules). Summary of the contract they enforce:
 
 - `users/{ownerUid}`: stores the owner's personal list of gyms as a `gymIds` array so a single owner can manage multiple gym workspaces.
-- `gyms/{gymId}`: the top-level gym document is readable by everyone for rankings, but only the authenticated owner whose uid matches `ownerUid` can update or delete it. The app also writes the gym's `ownerUid` and a `createdAt` timestamp here.
+- `gyms/{gymId}` is owner-only. Queries filter on `ownerUid`. Direct lookup also supports legacy records keyed by the authenticated UID with no owner field.
+- `gymRankings` is retired. Rules deny every client read and write, including for authenticated owners. Existing documents stay in place.
 - `gyms/{gymId}/members/*`, `membershipPlans/*`, `blacklist/*`, and each member's nested `renewals/*`: readable/writable **only** by the authenticated owner whose uid matches the gym's `ownerUid`. This keeps each gym workspace private and prevents cross-gym data access. This same rule covers member deletion, scheduled-membership promotion, blacklist toggling and the `lastRemindedAt` stamp (plain fields on the already owner-scoped member doc), so no rule changes were needed for any of the renewal/removal/blacklist/reminder features.
 - **Offline mode, PDF export and the UI redesign need no rule changes.** Offline writes are queued on the device and, when they sync, go to the same paths and are checked by the same owner-only rules as online writes. PDFs are generated entirely in the browser.
 
@@ -457,7 +452,7 @@ gyms (collection)
 └── {gymId}                      # auto-generated Firestore document id
     ├── ownerUid, gymName, ownerName, ownerEmail, phone
     ├── city, state, shortAddress
-    ├── activeMemberCount (number, kept in sync on add/remove; shown publicly capped at "20+")
+    ├── activeMemberCount (private number, updated on member add/remove)
     ├── reminderTemplate (optional string; the owner's custom reminder wording. Empty/missing = use the built-in Hinglish default)
     ├── createdAt
     │
@@ -499,7 +494,7 @@ gyms (collection)
 
 **Effective expiry / urgency calculation**: `getEffectiveExpiryDate(member)` in `src/utils/membershipUtils.js` returns `member.scheduledMembership?.expiryDate || member.expiryDate`. `groupByUrgency`, `sortByUrgency`, the Dashboard stat cards, the Members page filters, the reminder message and the PDF list export all use this instead of the raw `expiryDate`, so a member who already renewed via Extend (and is just waiting on their scheduled start date) is correctly treated as covered, not as needing attention.
 
-**Gym Rankings** reads the root `gyms` collection ordered by `activeMemberCount desc`; this requires no composite index since it's a single-field sort. Sorting uses the real count; only the _displayed_ number is capped at `20+` (see `GymRankCard.jsx`). The cap is display-only: the real `activeMemberCount` is still stored on the publicly readable gym document, so it hides the number in the UI but does not make it secret. Truly hiding it would require storing a separate public field and keeping the real count out of public reads.
+**Private member count** tracks additions and removals. Dashboard status totals use the members’ dates and statuses separately. Renewing an existing member leaves the counter unchanged.
 
 ## Reusable Components
 
@@ -513,7 +508,7 @@ All components under `src/components/ui/` are intentionally generic (no Firebase
 - **`Badge`**: small status pill (`warn`, `critical`, `success`, `neutral`).
 - **`ValidityBar`**: the slim rounded membership-validity bar, driven entirely by `utils/membershipUtils.js`. Pass `showLabel={false}` for the compact version used on Dashboard cards.
 
-- **`LoadingRows`** supplies a loading status and three placeholder rows on Dashboard, Members, Membership Plans, Blacklist and Gym Rankings.
+- **`LoadingRows`** supplies a loading status and three placeholder rows on Dashboard, Members, Membership Plans and Blacklist.
 - **`WeightPlate`** draws the landing illustration in SVG with no external asset request.
 
 Feature-specific components (`components/members/*`, `components/plans/*`, etc.) compose these primitives with Firestore calls and are the layer to extend when adding member/plan/blacklist features.
@@ -524,7 +519,7 @@ Every route maps 1:1 to a file in `src/pages/`. To change what a screen shows:
 
 1. Open the matching file (e.g. `src/pages/Dashboard.jsx`).
 2. Pages read data via hooks (`useAuth()` for the current gym) and the functions exported from `src/firebase/firestore.js`; they don't call Firestore directly.
-3. Most pages wrap their content in `<AppShell>` (adds the offline banner/navbar/sidebar/bottom nav/footer). Public pages like `Landing`, `Login`, `GymRankings` instead compose `<Navbar>` + `<Footer>` directly since they don't need the authenticated app chrome.
+3. Most pages wrap their content in `<AppShell>` (adds the offline banner/navbar/sidebar/bottom nav/footer). Public pages like `Landing` and `Login` instead compose `<Navbar>` + `<Footer>` directly since they don't need the authenticated app chrome.
 4. `MemberProfile.jsx` is laid out as two columns on desktop (`lg:grid-cols-5`): the left column (3/5) holds the **identity card**, **membership card** and **personal info card**; the right column (2/5, sticky) holds **Renewal History**. On phones the columns stack. The **Edit** button opens the member form. The identity card ends with a row of **action tiles** (`ActionTile`, a small helper at the bottom of the file): **Renew** (primary, copper), **Remind** (rendered by `ReminderMenu` with `layout="tile"`, hidden for blacklisted members), **PDF** (calls `downloadMemberPdf` directly, shows "Preparing…" via `pdfBusy`) and **More**. The **More** dropdown groups secondary actions including freeze controls, the **Blacklist toggle** (label swaps between "Blacklist Member" and "Remove from Blacklist" based on `member.blacklisted`) and the destructive **Remove Member**, with its own outside-click-to-close handling. Remove Member is still gated behind a confirmation `<Modal>` before calling `deleteMember`; the blacklist toggle is a direct call (with a native `confirm()` when un-blacklisting) since it's non-destructive and already reversible.
 5. `AddMember.jsx` passes an `onCancel` handler into `MemberForm` that navigates back to `/members` without saving. `MemberForm` only renders the Cancel button when `onCancel` is supplied, so other callers of the form are unaffected.
 6. `Dashboard.jsx`'s **Needs Attention** section renders `ExpiryAttentionList.jsx`, which delegates to `UrgencyMemberGroups.jsx` (urgency headers + `MemberCard` grid, `includeHealthy=false`). A count pill next to the heading shows `expired + expiring soon`, and a **See all** link opens the Members page. `Members.jsx` intentionally does **not** use `UrgencyMemberGroups` or `MemberCard`: it renders `MemberListItem` rows inside one grouped `Card` (no validity bar, no urgency headers, no Remind button), with a search field, a sort `<select>`, and a horizontally scrollable row of **filter chips**, so alerts/urgency visuals stay exclusive to the Dashboard while Members stays simple and scannable. Its header also holds the **PDF** export button and the member count.
@@ -591,9 +586,8 @@ For destructive actions specifically (like Remove Member), follow the pattern al
 - **Add Member form** → `src/components/members/MemberForm.jsx` accepts an optional `onCancel` prop; when passed (currently only from `AddMember.jsx`), a ghost-styled **Cancel** button renders next to the submit button.
 - **Duplicate member popup** → `src/components/members/DuplicateMemberModal.jsx` shows Current Plan, Expiry Date and Lifetime Paid (the last spans both grid columns), plus **View Full History** and **Renew Membership** actions.
 - **Member list styles** → two different presentations, deliberately kept apart: `src/components/members/MemberCard.jsx` (avatar tinted by validity color, days-left chip, slim validity bar, plan name, optional Remind button) is used ONLY inside `UrgencyMemberGroups.jsx` on the Dashboard's Needs Attention section. `src/components/members/MemberListItem.jsx` is a plainer row (tinted avatar initial, name, phone/plan, days-left chip, chevron on larger screens; no validity bar) used ONLY by `Members.jsx`, which wraps all rows in one `Card` with `divide-y` so they read as a single grouped list. Keep this split if you want alerts/urgency visuals to stay exclusive to the Dashboard.
-- **Ranking member count display** → `src/components/rankings/GymRankCard.jsx` defines `MEMBER_COUNT_CAP` (default 20). Counts above it render as `20+`; counts at or below it show the real number. Change the constant to move the cap. This is display-only: the real `activeMemberCount` is still stored in Firestore and is publicly readable.
 - **Forms and headings** → edit `.field`, `.field-label`, `.form-error` and `.section-title` in `src/index.css`. Shared controls expose validation state through `aria-invalid`. Validation rules remain in the calling forms.
-- **Public pages** → Landing uses the shared Navbar and Footer. Edit `pages/Landing.jsx` for the hero and feature list, and `components/ui/WeightPlate.jsx` for the illustration. Login and Create Gym use centered cards. Rankings highlights the first three positions in `GymRankCard.jsx`.
+- **Public pages** → Landing uses the shared Navbar and Footer. Edit `pages/Landing.jsx` for the hero and feature list, and `components/ui/WeightPlate.jsx` for the illustration. Login and Create Gym use centered cards.
 - **Plan cards** → `PlanCard.jsx` pairs the plan name and duration above the fee. Edit and Delete share a separate action row. The plan form uses the shared dialog footer.
 
 ## Guide to Deploying Updates
@@ -626,7 +620,6 @@ The service worker (via `vite-plugin-pwa`, `registerType: 'autoUpdate'`) automat
 - A monthly revenue summary on the Dashboard, built from the existing renewal history amounts.
 - Multi-branch support for gym chains (a `branches` subcollection under a parent gym).
 - Server-side aggregation (Cloud Functions) for `activeMemberCount` instead of client-side `increment()`, to make it fully tamper-resistant.
-- A truly private member count for rankings: store a separate public field (e.g. a bucketed `memberCountBadge`) and keep the real `activeMemberCount` out of public reads, instead of only capping the displayed number.
 - Push notifications (via Firebase Cloud Messaging) for expiring memberships, once the PWA has a service worker already in place to extend.
 - Soft-delete / archive option for removed members (currently a hard delete) for gyms that want an audit trail before permanent removal.
 - Server-side (Cloud Function) promotion of scheduled memberships on a nightly schedule, as a backstop for gyms that go multiple days without opening the app (currently promotion only runs on page load, which is sufficient for daily-use gyms but has a theoretical gap for fully inactive ones).
@@ -637,3 +630,18 @@ The service worker (via `vite-plugin-pwa`, `registerType: 'autoUpdate'`) automat
 ---
 
 **Made by Zaryab**
+
+### Owner-only rollout
+
+Allow both owners to sync outstanding offline writes first. No backfill, record cleanup or Admin SDK is required.
+
+1. Deploy the updated app and refresh both owners’ tabs and installed PWAs. Vercel redirects the old `/rankings` URL to the home page. A client-side visit to a removed route shows **Back to Home**.
+2. Verify both owners reach their own dashboards, members and plans. If the currently deployed rules require a simultaneous ranking write, pause member count and gym changes until step 3. Those older rules can reject writes from this release.
+3. Publish [firestore.rules](./firestore.rules). The app release alone cannot restrict direct Firestore access.
+4. Repeat both owners’ checks. Confirm signed-out profile access, cross-owner access and all client access to the retired collection are denied. Verify normal member changes, renewal and reconnect with test data.
+
+If something fails, keep owner-only rules and the retired collection locked. Fix the client or roll back to a compatible private build. Never restore public gym profile reads.
+
+### Local access checks
+
+Use Node 22 and the installed app dependencies. Start a dedicated Firestore emulator for `demo-gym-z` at `127.0.0.1:8799`, then run `node scripts/test-owner-access.mjs`. The test resets only this local demo database, loads the rules and uses fake identities. It does not use Google sign-in or the app’s Firebase configuration.
