@@ -16,6 +16,7 @@ import {
   getEffectiveExpiryDate,
   getMemberStatus,
 } from "../utils/membershipUtils.js";
+import { memberMatchesSearch } from "../utils/memberSearch.js";
 import { daysUntil } from "../utils/dateUtils.js";
 import { downloadMembersListPdf } from "../utils/pdfUtils.js";
 
@@ -74,10 +75,7 @@ export default function Members() {
     }
 
     if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      list = list.filter(
-        (m) => m.fullName?.toLowerCase().includes(q) || m.phone?.includes(q),
-      );
+      list = list.filter(memberMatchesSearch(search));
     }
 
     // joiningDate is a plain "YYYY-MM-DD" string, so lexical comparison
