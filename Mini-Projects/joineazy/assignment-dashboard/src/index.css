@@ -1,0 +1,81 @@
+@import "tailwindcss";
+@theme {
+  --font-sans: "DM Sans Variable", sans-serif;
+  --color-ink: #142f39;
+  --color-pine: #006859;
+  --color-mist: #f2f6f5;
+}
+@layer base {
+  body {
+    @apply bg-mist text-ink antialiased;
+  }
+  h1 {
+    @apply text-2xl sm:text-4xl font-bold tracking-tight;
+  }
+  h2 {
+    @apply text-lg font-bold tracking-tight;
+  }
+  button,
+  select,
+  summary,
+  input[type="checkbox"] {
+    cursor: pointer;
+  }
+  button,
+  a {
+    @apply transition-colors motion-reduce:transition-none;
+  }
+  :focus-visible {
+    outline: 3px solid #1685bd;
+    outline-offset: 3px;
+  }
+  input:not([type="checkbox"]),
+  select,
+  textarea {
+    @apply min-w-0 rounded-lg bg-white border border-slate-300 px-3 py-2.5;
+  }
+  label {
+    @apply font-medium;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  dialog {
+    @apply m-auto w-[min(92vw,33rem)] max-h-[90dvh] rounded-2xl text-ink shadow-xl;
+  }
+  dialog::backdrop {
+    background: #102a35a8;
+  }
+  article,
+  dialog {
+    overflow-wrap: anywhere;
+  }
+}
+@layer components {
+  .btn,
+  .icon {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg text-sm font-semibold min-h-10 hover:bg-slate-100;
+  }
+  .btn {
+    @apply px-4 py-2 border border-slate-300 bg-white;
+  }
+  .icon {
+    @apply w-10 text-slate-600;
+  }
+  .primary {
+    @apply border-pine bg-pine text-white hover:bg-teal-900;
+  }
+  .danger {
+    @apply bg-red-700 border-red-700 text-white hover:bg-red-900;
+  }
+  .link {
+    @apply text-pine inline-flex gap-1 items-center text-sm font-semibold hover:underline;
+  }
+  .sheet {
+    @apply space-y-3;
+  }
+  .sheet > article,
+  .sheet > div {
+    @apply rounded-2xl border border-slate-200 bg-white shadow-[0_3px_12px_#16393106];
+  }
+}
