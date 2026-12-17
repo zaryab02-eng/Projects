@@ -1,11 +1,13 @@
 import { useApp } from "./context/useApp";
-import RoleSwitcher from "./components/layout/RoleSwitcher";
+import Login from "./pages/Login";
+import { LogOut } from "lucide-react";
 import { AppProvider } from "./context/AppContext";
 import AdminDashboard from "./pages/AdminDashboard";
 import StudentDashboard from "./pages/StudentDashboard";
 
 function Dashboard() {
-  const { user, error } = useApp();
+  const { user, error, logout } = useApp();
+  if (!user) return <Login />;
 
   return (
     <div className="min-h-screen">
@@ -15,7 +17,10 @@ function Dashboard() {
             <img width="36" alt="" src="/favicon.svg" />
             Joineazy
           </div>
-          <RoleSwitcher />
+          <button className="btn" onClick={logout}>
+            <LogOut size={16} />
+            Log out
+          </button>
         </div>
       </header>
       <main

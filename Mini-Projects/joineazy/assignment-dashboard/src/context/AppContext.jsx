@@ -7,7 +7,7 @@ import { forAdmin, forStudent } from "../utils/selectors";
 
 import { AppContext } from "./useApp";
 const DATA_KEY = "joineazy.assignments";
-const USER_KEY = "joineazy.userId";
+import { authenticate, currentAccount, rememberAccount } from "../utils/auth";
 
 // Read and initialize the demo once, outside React's render cycle.
 const initial = load(DATA_KEY, seedAssignments, (data) =>
@@ -21,25 +21,36 @@ const seedFailed =
   !save(DATA_KEY, initial.data);
 export function AppProvider({ children }) {
   const [list, setList] = useState(initial.data);
-  const [userId, selectUser] = useState(() => load(USER_KEY, "a1").data);
+  const [user, setUser] = useState(currentAccount);
   const [error, setError] = useState(seedFailed ? temporary : "");
-  const user = users.find((u) => u.id === userId) ?? users[0];
-  function setUserId(id) {
-    selectUser(id);
-    if (!save(USER_KEY, id)) setError("Account selection could not be saved.");
+  function login(email, password) {
+    const account = authenticate(email, password);
+    if (!account) return false;
+    if (!rememberAccount(account))
+      setError("Session storage unavailable. Refreshing will sign you out.");
+    setUser(account);
+    return true;
+  }
+  function logout() {
+    rememberAccount(null);
+    setUser(null);
   }
   function dispatch(action) {
     const next = updateAssignments(list, user, action);
     setList(next);
     if (!initial.error) setError(save(DATA_KEY, next) ? "" : temporary);
   }
-  const assignments =
-    user.role === "admin" ? forAdmin(list, user.id) : forStudent(list, user.id);
+  const assignments = !user
+    ? []
+    : user.role === "admin"
+      ? forAdmin(list, user.id)
+      : forStudent(list, user.id);
   return (
     <AppContext.Provider
       value={{
         user,
-        setUserId,
+        login,
+        logout,
         assignments,
         dispatch,
         error: initial.error

@@ -10,13 +10,19 @@ The original brief is `Frontend Task -1.pdf` in the owner's Downloads folder. Th
 
 The local implementation covers the required dashboard workflows. The previous starter had Tailwind installed but disconnected, no examples, and incomplete administrator controls.
 
-- The account menu has two professors and five students. Only created or assigned records appear. Check `src/context/AppContext.jsx` and `src/utils/actions.js` for the read and write rules.
+- The login dropdown has two professors and five students. Only created or assigned records appear. Check `src/context/AppContext.jsx` and `src/utils/actions.js` for the read and write rules.
 - Admins can create, edit, delete with confirmation, select all or individual recipients, inspect each recipient’s status and see a completion bar.
 - Students see title, description, deadline, status, Drive link and overall progress. The first button opens a final dialog. Only confirmation records a timestamp and optional work URL.
 - Both views support search, filtering, title and due-date sorting, overdue highlighting, responsive layouts and keyboard controls. Initial loading, empty lists, no matches, validation failures and unavailable or malformed storage have UI states.
 - No real login, backend, file upload or Drive API. JavaScript is intentional. Dark mode and TypeScript are optional extras left out.
 
 ## Latest UI update
+
+The dashboard switcher was removed. Use Login.jsx to choose an email and enter Class123. Try sharma.teacher@demo.test and aman.student@demo.test. Log out between accounts. The old localStorage user ID is ignored. The active account ID lives in sessionStorage under joineazy.session. Assignment storage and existing IDs are unchanged.
+
+The mock directory and password live in src/utils/auth.js. The issued account determines the role. Teacher maps to admin internally. For future integration replace the dropdown with email entry and connect to the institution’s authentication service. Keep real credentials out of client code.
+
+Chromium checks covered invalid passwords, both greetings, refresh while signed in, logout followed by refresh, and the existing assignment flows.
 
 Both roles now use DashboardHeader with an original study illustration on larger screens. Deadline labels distinguish upcoming, due soon and overdue work. StudentRoster in the admin components folder derives All, Submitted and Pending directly from the selected assignment’s current recipients. No storage migration is needed. The roster resets to All when closed. Confirmation times use the viewer’s local clock.
 
@@ -26,7 +32,7 @@ For the clearest demo, follow the Responsive portfolio example in README.md with
 
 From the app directory, run `npm ci` on a clean checkout, then `npm test`, `npm run lint`, `npm run build`. Use `npm run dev` for the walkthrough in README.md.
 
-On Node 22.22.1, five unit tests passed, lint was clean and the production build succeeded. A temporary Playwright script checked Chromium at 1300px and 320px. It exercised selected assignment creation, editing, role visibility, Escape cancellation, confirmation without a URL, refresh, roster progress, deletion and malformed storage recovery. The production build also passed checks for all three roster filters, names and counts, both empty categories and the narrow layout. The browser script is outside the repo. Real devices, other browsers, actual Drive permissions and a hosted deployment remain unverified.
+On Node 22.22.1, six unit tests passed, lint was clean and the production build succeeded. A temporary Playwright script checked Chromium at 1300px and 320px. It exercised selected assignment creation, editing, role visibility, Escape cancellation, confirmation without a URL, refresh, roster progress, deletion and malformed storage recovery. The production build also passed checks for all three roster filters, names and counts, both empty categories and the narrow layout. The browser script is outside the repo. Real devices, other browsers, actual Drive permissions and a hosted deployment remain unverified.
 
 ## Before recording
 

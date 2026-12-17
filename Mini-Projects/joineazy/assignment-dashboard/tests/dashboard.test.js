@@ -75,3 +75,16 @@ test("invalid storage and spoofed links are rejected", () => {
   ])
     assert.equal(isDriveUrl(url), false);
 });
+
+import { authenticate, demoPassword, accounts } from "../src/utils/auth.js";
+test("issued teacher and student emails open their assigned roles", () => {
+  for (const account of accounts) {
+    const role = account.email.includes(".teacher@") ? "admin" : "student";
+    assert.equal(authenticate(account.email, demoPassword).role, role);
+    assert.equal(authenticate(account.email, "wrong"), null);
+  }
+  assert.equal(
+    authenticate("unknown.teacher@demo.test", demoPassword),
+    null,
+  );
+});
