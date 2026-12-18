@@ -1,12 +1,5 @@
 # Gym-Z
 
-[Open Gym-Z](https://gymzee.pages.dev/)
-
-Gym-Z is an installable web app for independent gym owners. Start with a sample gym: create a plan, add a test member, check the expiry on the dashboard, and renew the membership. The app also supports PDF export and offline work in the installed or production build.
-
-**Stack:** React, Vite, Tailwind CSS, Firebase Auth and Firestore. For local setup, use the Installation and Firebase sections below. Use a separate Firebase project and sample members; don’t put real member records in a demo.
-
-
 A premium, mobile-first Progressive Web App for gym owners to manage members, renewals and expiries, without spreadsheets. It works offline and exports PDFs.
 
 Built with React, Vite, Tailwind CSS and Firebase (Authentication + Firestore).
