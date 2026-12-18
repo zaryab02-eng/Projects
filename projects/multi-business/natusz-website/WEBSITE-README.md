@@ -1,5 +1,12 @@
 # Neu Natusz Healthcare Private Limited: Website
 
+[Open the live Natusz catalogue](https://natusz.pages.dev/)
+
+Browse products by category, open a product to see its details, or head to the gallery. The public site reads catalogue content from the same Firebase project used by [StorePilot](../admin-app/ADMIN-README.md). Build-time snapshots support pre-rendered pages.
+
+**Stack:** React, Vite, Tailwind CSS, Firebase, and Vite React SSG. See Setup below for local development and production builds.
+
+
 Last updated: 15 Dec 2026
 
 A premium, multi-page website for **Neu Natusz Healthcare Private Limited** (short form: **Neu Natusz Healthcare Pvt Ltd**;
