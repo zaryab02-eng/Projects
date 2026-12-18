@@ -1,5 +1,10 @@
 ## AI Escape Room – Solo & Multiplayer
 
+A browser escape-room game with timed puzzles, mini-games, and live room scores. Try solo mode first, or create a multiplayer room and join with its room code in a second browser profile.
+
+**Stack:** React, Vite, Tailwind CSS, Firebase Realtime Database, and Google Generative AI. For local development, use your own test database and keep credentials out of Git. Do not put private AI keys in a public browser build.
+
+
 **AI Escape** is a React + Vite web app that lets players solve AI‑generated puzzles in a cyber‑style escape room. It supports:
 
 - **Solo mode** with a global leaderboard
