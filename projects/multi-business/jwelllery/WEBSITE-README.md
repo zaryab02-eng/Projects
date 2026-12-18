@@ -1,5 +1,12 @@
 # Gauri Shankar Prasad Saraf & Santosh Kumar Jewellers: Website
 
+[Open the showroom demo](https://jwelllery-rho.vercel.app/)
+
+Browse the collection, open a sample piece, and try the 3D viewer. The enquiry action includes the selected item in the WhatsApp message. This is a showroom demo with sample content, not a checkout or a live owner-admin integration.
+
+**Stack:** React, Vite, Tailwind CSS, GSAP, and React Three Fiber. See Run it below to start the site locally.
+
+
 Last updated 14 Dec 2026 (mobile scrolling and product viewer transitions, business logo)
 
 A black and gold jewellery website. Two pages:
