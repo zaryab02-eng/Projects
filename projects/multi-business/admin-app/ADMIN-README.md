@@ -1,5 +1,10 @@
 # StorePilot: one phone app for many websites
 
+StorePilot is a phone-friendly admin app for managing the products, categories, and photos behind a business catalogue. The [Natusz catalogue](https://natusz.pages.dev/) is the public-facing example. The admin itself requires an authorized account.
+
+**Stack:** React, Vite, Tailwind CSS, Firebase and Cloudinary. For a local walkthrough, follow the setup below with a test Firebase project and sample catalogue.
+
+
 Last updated: 15 Dec 2026
 
 (Earlier called "Website Admin". The app name is now **StorePilot** everywhere: login screen, installed app name, browser title.)
